@@ -5,7 +5,7 @@ body {
   }
 /* === header stuff === */
 header {
-    display: inline-block;
+    display: block;
     border: solid 1px white;
     padding: 12px;
     margin-bottom: 12px;
@@ -22,17 +22,18 @@ header {
     padding: 12px;
     margin-bottom: 12px;
 }
-#bits ul {
-    display: inline;
-    padding-inline-start: 1em;
+.bit {
+    display: inline-block;
+    height: 16px;
+    width: 8px;
+    border: 1px solid rgb(10,10,10);
+
 }
-#bits ul li {
-    display:inline;
-    padding: 0;
-    background-color: grey;
+#bits img:hover{
+    border: 1px solid rgb(4, 236, 4);
 }
-#bits ul li :hover {
-    background-color: rgb(4, 236, 4);
+#bits img:active{
+    border: 1px solid rgb(255, 255, 255);
 }
 /* === canvas stuff === */
 #canvas {
