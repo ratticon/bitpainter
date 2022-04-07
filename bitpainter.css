@@ -1,0 +1,44 @@
+body {
+    background-color: rgb(10, 10, 10);
+    font-family: Hack, monospace;
+    color: white;
+  }
+/* === header stuff === */
+header {
+    display: inline-block;
+    border: solid 1px white;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+#bitpainter-logo {
+    color: rgb(4, 236, 4);
+    text-transform: uppercase;
+    font-weight: bold;
+}
+/* === bitbox stuff ===*/
+#bits {
+    display: inline-block;
+    border: solid 1px white;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+#bits ul {
+    display: inline;
+    padding-inline-start: 1em;
+}
+#bits ul li {
+    display:inline;
+    padding: 0;
+    background-color: grey;
+}
+#bits ul li :hover {
+    background-color: rgb(4, 236, 4);
+}
+/* === canvas stuff === */
+#canvas {
+    display: block;
+    min-height: 480px;
+    min-width: none;
+    border: solid 1px white;
+    padding:12px;
+}
