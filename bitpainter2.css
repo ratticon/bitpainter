@@ -1,0 +1,48 @@
+body {
+    background-color: rgb(10, 10, 10);
+    font-family: Hack, monospace;
+    color: white;
+  }
+/* === header stuff === */
+header {
+    display: block;
+    border: 1px solid white;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+#bitpainter-logo {
+    color: rgb(4, 236, 4);
+    text-transform: uppercase;
+    font-weight: bold;
+}
+/* === bit pallete stuff ===*/
+#bitpallete-container {
+    background-color: rgb(30, 30, 30);
+    display: block;
+    border: 1px solid white;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+#bitpallete-container span {
+    vertical-align: top;
+}
+/* === bitcanvas stuff === */
+#bitcanvas-container {
+    background-color: rgb(30, 30, 30);
+    display: block;
+    min-height: 480px;
+    border: 1px solid white;
+    padding:12px;
+}
+/* === raw data stuff === */
+#raw-data {
+    display: block;
+    min-width: none;
+    border: 1px solid white;
+    border-top: 0;
+    padding:12px;
+}
+#raw-data textarea {
+    background-color: black;
+    color:rgb(4, 236, 4);
+}
