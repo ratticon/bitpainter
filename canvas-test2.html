@@ -51,14 +51,21 @@
     ];
 
     // Define tile image sources
-    var t0 = new Image(tileW,tileH); t0.src = 'bitsets/default/0.png';
-    var t1 = new Image(tileW,tileH); t1.src = 'bitsets/default/1.png';
-    var t2 = new Image(tileW,tileH); t2.src = 'bitsets/default/2.png';
-    var t3 = new Image(tileW,tileH); t3.src = 'bitsets/default/3.png';
-    var t4 = new Image(tileW,tileH); t4.src = 'bitsets/default/4.png';
-    var t5 = new Image(tileW,tileH); t5.src = 'bitsets/default/5.png';
-    var t6 = new Image(tileW,tileH); t6.src = 'bitsets/default/6.png';
-    var t7 = new Image(tileW,tileH); t7.src = 'bitsets/default/7.png';
+    function newImage(src){
+        var tmp = new Image();
+        tmp.src = src;
+        return tmp
+    }
+    var tiles = [
+        t0 = newImage('bitsets/default/0.png'),
+        t1 = newImage('bitsets/default/1.png'),
+        t2 = newImage('bitsets/default/2.png'),
+        t3 = newImage('bitsets/default/3.png'),
+        t4 = newImage('bitsets/default/4.png'),
+        t5 = newImage('bitsets/default/5.png'),
+        t6 = newImage('bitsets/default/6.png'),
+        t7 = newImage('bitsets/default/7.png'),
+    ];
 
     window.onload = function()
     {
@@ -97,27 +104,12 @@
     }
 
     function getTile(tile_index){
-        // Returns HTMLImageElement for requested tile_index
-        switch(tile_index){
-            case 0:
-                return t0;
-            case 1:
-                return t1;
-            case 2:
-                return t2;
-            case 3:
-                return t3;
-            case 4:
-                return t4;
-            case 5:
-                return t5;
-            case 6:
-                return t6;
-            case 7:
-                return t7;
-            default:
-                return t0;
+        // Returns HTMLImageElement for requested tile_index, defaulting to 0 if out of bounds
+        if (tile_index >= tiles.length) {
+            console.log("getTile was asked for tiles[" + tile_index + "] which doesn't exist. Defaulting to tiles[0]");
+            return tiles[0]
         }
+        return tiles[tile_index];
     }
 
     function drawArt(){
