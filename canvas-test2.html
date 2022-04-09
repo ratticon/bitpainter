@@ -79,10 +79,17 @@
             mousePos = getMousePos(bitcanvas, tileW, tileH, e);
             //console.log('Mouse position: ' + mousePos.x + ',' + mousePos.y);
         }, false);
+        // SET UP TILE WRITING
+        bitcanvas.addEventListener('mousedown', function(e) {
+            setTileValue(mousePos.row,mousePos.col,currentBrush);
+            console.log('Set ['+ mousePos.row + '][' + mousePos.col + '] to ' + currentBrush);
+        }, false);
     }
 
     function getMousePos(canvas, col_width_px, row_height_px, e){
         var rect = canvas.getBoundingClientRect();
+        col_x = 0;
+        row_y = 0;
         mouse_x = e.clientX - rect.left;
         mouse_y = e.clientY - rect.top;
         for (let c = 0; c < mouse_x; c+=col_width_px) {
@@ -103,13 +110,24 @@
         };
     }
 
-    function getTile(tile_index){
+    function getTileImage(tile_index){
         // Returns HTMLImageElement for requested tile_index, defaulting to 0 if out of bounds
         if (tile_index >= tiles.length) {
-            console.log("getTile was asked for tiles[" + tile_index + "] which doesn't exist. Defaulting to tiles[0]");
+            console.log("getTileImage was asked for tiles[" + tile_index + "] which doesn't exist. Defaulting to tiles[0]");
             return tiles[0]
         }
         return tiles[tile_index];
+    }
+
+    function getTileValue(row,column){
+        // Returns a tile value from the tileMap
+        return tileMap[row][column];
+    }
+
+    function setTileValue(row,column,newValue){
+        // Writes a tile value to the tileMap
+        //TODO - VALIDATE newValue IS A VALID TILE BEFORE SETTING
+        tileMap[row][column] = newValue;
     }
 
     function drawArt(){
@@ -128,21 +146,21 @@
         {
             for(var x = 0; x < mapColumns; ++x)
             {
-                ctx.drawImage(getTile(tileMap[y][x]), x*tileW, y*tileH);
+                ctx.drawImage(getTileImage(tileMap[y][x]), x*tileW, y*tileH);
             }
         }
-        // Draw tile frame under mouse cursor (TODO - FILL WITH CURRENT BRUSH)
+        // Draw tile frame and current brush under mouse cursor
         ctx.fillStyle = "#00ff00";
         ctx.fillRect(mousePos.col_x-1, mousePos.row_y-1, tileW+2, tileH+2);
         ctx.fillStyle = "#000000";
-        ctx.drawImage(getTile(currentBrush), mousePos.col_x, mousePos.row_y);
+        ctx.drawImage(getTileImage(currentBrush), mousePos.col_x, mousePos.row_y);
 
         // Draw FPS counter and mousePos
         ctx.fillStyle = "#00ff00";
         ctx.fillText(
             "FPS: " + framesLastSecond
             + "   mousePos x:" + mousePos.x + " y:"+ mousePos.y
-            + " [" + mousePos.col + "][" + mousePos.row + "]", 10, 20
+            + "   tileMap[" + mousePos.row + "][" + mousePos.col + "]=" + getTileValue(mousePos.row,mousePos.col), 10, 20
         );
         // Request next frame, looping this function
         requestAnimationFrame(drawArt);
