@@ -6,7 +6,7 @@ body {
 /* === header stuff === */
 header {
     display: block;
-    border: solid 1px white;
+    border: 1px solid white;
     padding: 12px;
     margin-bottom: 12px;
 }
@@ -18,9 +18,13 @@ header {
 /* === bitbox stuff ===*/
 #bits {
     display: inline-block;
-    border: solid 1px white;
+    border: 1px solid white;
     padding: 12px;
     margin-bottom: 12px;
+    height: 16px;
+}
+#bits span {
+    vertical-align: top;
 }
 .bit {
     display: inline-block;
@@ -36,10 +40,39 @@ header {
     border: 1px solid rgb(255, 255, 255);
 }
 /* === canvas stuff === */
-#canvas {
+#canvas-container {
     display: block;
+    position: relative;
+    left: 0px;
+    top: 0px;
     min-height: 480px;
     min-width: none;
-    border: solid 1px white;
+    border: 1px solid white;
     padding:12px;
+}
+#bitcanvas {
+    position: absolute;
+    z-index: 0;
+    left: 0px;
+    top: 0px;
+    background-color: rgb(30, 30, 30);
+}
+#cursor {
+    position: absolute;
+    z-index: 1;
+    left: 0px;
+    top: 0px;
+    /*background-color: red;*/
+}
+/* === raw data stuff === */
+#raw-data {
+    display: block;
+    min-width: none;
+    border: 1px solid white;
+    border-top: 0;
+    padding:12px;
+}
+#raw-data textarea {
+    background-color: black;
+    color:rgb(4, 236, 4);
 }

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>bitpainter - canvas test</title>
+    <link rel="stylesheet" href="bitpainter.css">
+    <link rel='stylesheet' href='cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/hack-subset.css'>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script type="text/javascript" src="js/main.js"></script>
+</head>
+<body>
+    <header class="header">
+        <span id="bitpainter-logo">bitpainter</span>
+        <span>canvas test by ratticon</span>
+    </header>
+    <div id="bits">
+        <span class="bits-label">bits</span>
+        <img class="bit" id="bit-0" src="bitsets/default/0.png" alt="0">
+        <img class="bit" id="bit-1" src="bitsets/default/1.png" alt="1">
+        <img class="bit" id="bit-2" src="bitsets/default/2.png" alt="2">
+        <img class="bit" id="bit-3" src="bitsets/default/3.png" alt="3">
+        <img class="bit" id="bit-4" src="bitsets/default/4.png" alt="4">
+    </div>
+    <!-------------------------- CANVAS -------------------------------->
+    <div id="canvas-container">
+        <canvas id="bitcanvas" width="640" height="480">
+            If you are seeing this text, your browser is unable to render a canvas element, sorry!
+        </canvas>
+        <canvas id="cursor" width="640" height="480"></canvas>
+    </div>
+    <!------------------------- RAW DATA ------------------------------->
+    <div id="raw-data">
+        <textarea id="hx" rows="30" cols=80"></textarea>
+    </div>
+</body>
+</html>
