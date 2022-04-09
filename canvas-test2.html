@@ -10,7 +10,9 @@
     var ctx = null;
     var mousePos = {x: 0, y: 0, col: 0, row: 0, col_x: 0, row_y: 0};
     var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
+    var showBrush = false;
     var currentBrush = 4;
+    var brushing = false;
 
     // Define tile map dimensions
     var tileW = 8, tileH = 16;
@@ -73,16 +75,29 @@
         ctx = document.getElementById('bitcanvas').getContext("2d");
         ctx.font = "bold 10pt sans-serif";
         requestAnimationFrame(drawArt);
-        // SET UP MOUSE TRACKING
+        // SET UP MOUSE TRACKING AND BRUSHING TRIGGERS
         var bitcanvas = document.getElementById("bitcanvas");
         bitcanvas.addEventListener('mousemove', function(e) {
             mousePos = getMousePos(bitcanvas, tileW, tileH, e);
+            if (brushing){
+                setTileValue(mousePos.row,mousePos.col,currentBrush);
+                console.log('Set ['+ mousePos.row + '][' + mousePos.col + '] to ' + currentBrush);
+            }
             //console.log('Mouse position: ' + mousePos.x + ',' + mousePos.y);
         }, false);
-        // SET UP TILE WRITING
+        bitcanvas.addEventListener('mouseenter', function(e) {
+            showBrush = true;
+        }, false);
+        bitcanvas.addEventListener('mouseleave', function(e) {
+            showBrush = false;
+        }, false);
         bitcanvas.addEventListener('mousedown', function(e) {
             setTileValue(mousePos.row,mousePos.col,currentBrush);
             console.log('Set ['+ mousePos.row + '][' + mousePos.col + '] to ' + currentBrush);
+            brushing = true;
+        }, false);
+        bitcanvas.addEventListener('mouseup', function(e){
+            brushing = false;
         }, false);
     }
 
@@ -149,18 +164,22 @@
                 ctx.drawImage(getTileImage(tileMap[y][x]), x*tileW, y*tileH);
             }
         }
-        // Draw tile frame and current brush under mouse cursor
-        ctx.fillStyle = "#00ff00";
-        ctx.fillRect(mousePos.col_x-1, mousePos.row_y-1, tileW+2, tileH+2);
-        ctx.fillStyle = "#000000";
-        ctx.drawImage(getTileImage(currentBrush), mousePos.col_x, mousePos.row_y);
+
+        // Draw tile frame and current brush under mouse cursor if showBrush is true
+        if (showBrush) {
+            ctx.fillStyle = "#00ff00";
+            ctx.fillRect(mousePos.col_x-1, mousePos.row_y-1, tileW+2, tileH+2);
+            ctx.fillStyle = "#000000";
+            ctx.drawImage(getTileImage(currentBrush), mousePos.col_x, mousePos.row_y);
+        }
 
         // Draw FPS counter and mousePos
         ctx.fillStyle = "#00ff00";
         ctx.fillText(
             "FPS: " + framesLastSecond
             + "   mousePos x:" + mousePos.x + " y:"+ mousePos.y
-            + "   tileMap[" + mousePos.row + "][" + mousePos.col + "]=" + getTileValue(mousePos.row,mousePos.col), 10, 20
+            + "   tileMap[" + mousePos.row + "][" + mousePos.col + "]=" + getTileValue(mousePos.row,mousePos.col)
+            + "   brushing=" + brushing,10, 20
         );
         // Request next frame, looping this function
         requestAnimationFrame(drawArt);
