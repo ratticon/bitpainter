@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>bitpainter - canvas test 2</title>
+    <title>bitpainter v0.3</title>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="bitpainter2.css">
+    <link rel="stylesheet" href="bitpainter.css">
     <script type="text/javascript">
     // Initialize variables and counters
     var bitcanvas_context = null;
@@ -13,7 +13,7 @@
     var mousePos = {x: 0, y: 0, col: 0, row: 0, col_x: 0, row_y: 0};
     var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
     var showBrush = false;
-    var currentBrush = 7;
+    var currentBrush = 4;
     var brushing = false;
 
     // Define tile map dimensions
@@ -79,9 +79,11 @@
         bitcanvas_context.font = "12px monospace";
         requestAnimationFrame(drawBitcanvas);
         // SET UP BIT PALLETE
-        var bitpallete = document.getElementById("bitpallete");
-        bitpallete_context = bitpallete.getContext("2d");
-        drawPallete();
+        // var bitpallete = document.getElementById("bitpallete");
+        // bitpallete_context = bitpallete.getContext("2d");
+        //drawPallete();
+        bitpallete = document.getElementById("bitpallete-container");
+        initializePallete();
 
         // SET UP BITCANVAS MOUSE TRACKING AND BRUSHING TRIGGERS
         bitcanvas.addEventListener('mousemove', function(e) {
@@ -106,6 +108,12 @@
         }, false);
         bitcanvas.addEventListener('mouseup', function(e){
             brushing = false;
+        }, false);
+
+        // SET UP BITPALLETE MOUSE TRACKING
+        bitpallete.addEventListener('mousemove', function(e){
+            // console.log('MOUSE IS IN THE PALLETE ZONE BABY!')
+
         }, false);
     }
 
@@ -172,6 +180,44 @@
         }
     }
 
+    function initializePallete(){
+        console.log("initializing pallete...")
+        // Draw bits
+        for(var t = 0; t < tiles.length; ++t){
+            console.log("initializePallete appending bit-" + t);
+            tile = getTileImage(t);
+            tile.classList.add("bit")
+            tile.id = 'bit-'+t;
+            tile.brushvalue = t;
+            tile.onclick = function() {
+                console.log("Changing selected bit to " + this.brushvalue);
+                changeBrush(this.brushvalue);
+            }
+            bitpallete.appendChild(tile);
+        }
+        // Draw highlight behind selected bit
+            console.log("initializePallete highlighting bit-" + currentBrush);
+            tile = document.getElementById("bit-" + currentBrush);
+            tile.classList.remove("bit");
+            tile.classList.add("bit-selected");
+    }
+
+    function changeBrush(new_value){
+        old_value = currentBrush;
+        // remove bit-selected class from old brush in bit-pallete
+        console.log("changeBrush unselecting bit-" + old_value + "'s classes");
+            tile = document.getElementById("bit-" + old_value);
+            tile.classList.remove("bit-selected");
+            tile.classList.add("bit");
+        // add bit-selected class to new brush in bit-pallete
+        console.log("changeBrush updating bit-" + new_value + "'s classes");
+            tile = document.getElementById("bit-" + new_value);
+            tile.classList.remove("bit");
+            tile.classList.add("bit-selected");
+        // update currentBrush
+        currentBrush = new_value;
+    }
+
     function drawBitcanvas(){
         if(bitcanvas_context==null) { return; }
         // Calculate FPS
@@ -191,7 +237,11 @@
 
         // Draw tile frame and current brush under mouse cursor if showBrush is true
         if (showBrush){
-            bitcanvas_context.fillStyle = "#00ff00";
+            if(brushing){
+                bitcanvas_context.fillStyle = "#ffffff";
+            } else{
+                bitcanvas_context.fillStyle = "#00ff00";
+            }
             bitcanvas_context.fillRect(mousePos.col_x-1, mousePos.row_y-1, tileW+2, tileH+2);
             bitcanvas_context.fillStyle = "#000000";
             bitcanvas_context.drawImage(getTileImage(currentBrush), mousePos.col_x, mousePos.row_y);
@@ -204,7 +254,7 @@
             + "   mousePos x:" + mousePos.x + " y:"+ mousePos.y
             + "   tileMap[" + mousePos.row + "][" + mousePos.col + "]=" + getTileValue(mousePos.row,mousePos.col)
             + "   brush=" + currentBrush
-            + "   brushing=" + brushing,8,16 
+            + "   brushing=" + brushing,8,16
         );
         // Request next frame, looping this function
         requestAnimationFrame(drawBitcanvas);
@@ -215,12 +265,11 @@
 <body>
     <header class="header">
         <span id="bitpainter-logo">bitpainter</span>
-        <span>canvas test 2 by ratticon</span>
+        <span>0.3 by ratticon</span>
+        <div id="bitpallete-container">
+            <span class="bits-label">bits</span>
+        </div>
     </header>
-    <div id="bitpallete-container">
-        <span class="bits-label">bits</span>
-        <canvas id="bitpallete" width="256" height="18">bitpainter bit pallete</canvas>
-    </div>
     <div id="bitcanvas-container">
         <canvas id="bitcanvas" width="640" height="480">bitpainter canvas</canvas>
     </div>

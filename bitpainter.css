@@ -1,0 +1,73 @@
+body {
+    background-color: rgb(10, 10, 10);
+    font-family: Hack, monospace;
+    color: white;
+    font-size: 16px;
+  }
+/* === header stuff === */
+header {
+    display: inline-block;
+    background-color: rgb(4, 236, 4);
+    color: black;
+    padding: 12px;
+    margin-bottom: 12px;
+    width: fit-content;
+    min-width: 638px;
+}
+#bitpainter-logo {
+    color:black;
+    text-transform: uppercase;
+    font-weight: bold;
+}
+/* === bit pallete stuff ===*/
+#bitpallete-container {
+    display: inline-block;
+    background-color: rgb(4, 236, 4);
+    margin-left: 48px;
+    width: fit-content;
+    height:16px;
+}
+#bitpallete-container span {
+    color:rgb(0,0,0);
+    text-transform: uppercase;
+}
+#bitpallete-container .bit {
+    border: 1px solid rgb(0, 0, 0);
+    vertical-align: text-top;
+    margin-left: 3px;
+}
+.bit-selected {
+    border: 1px solid rgb(4, 236, 4);
+    vertical-align: text-top;
+    margin-left: 3px;
+}
+#bitpallete-container img:hover{
+    border: 1px solid rgb(4, 236, 4);
+    vertical-align: text-top;
+}
+#bitpallete-container img:active{
+    border: 1px solid rgb(255, 255, 255);
+    vertical-align: text-top;
+}
+/* === bitcanvas stuff === */
+#bitcanvas-container {
+    background-color: rgb(30, 30, 30);
+    display: block;
+    min-height: 480px;
+    /* border: 1px solid white; */
+    border-top: 0;
+    padding:12px;
+    width: fit-content;
+}
+/* === raw data stuff === */
+#raw-data {
+    display: block;
+    min-width: none;
+    border: 1px solid white;
+    border-top: 0;
+    padding:12px;
+}
+#raw-data textarea {
+    background-color: black;
+    color:rgb(4, 236, 4);
+}
