@@ -21,6 +21,7 @@
     var mapColumns = 80, mapRows = 30;
 
     // Define initial tile map
+    // TODO - Add "CLEAR" button to toolbar to clear canvas
     var tileMap = [
         [4,4,4,0,0,1,0,0,0,0,0,1,2,2,3,3,2,2,1,0,0,1,0,1,0,0,0,1,1,0,0,1,0,1,0,1,0,0,1,0,0,1,1,1,1,1,1,1,1,0,0,1,0,0,0,0,0,1,0,0,0,1,1,1,0,1,1,1,1,0,0,0,0,0,0,0,0,4,4,4],
         [4,1,0,0,0,1,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,1,0,1,0,0,0,1,1,0,0,1,0,1,0,1,0,0,1,0,0,1,1,1,1,1,1,1,1,0,0,1,0,0,0,0,0,1,0,0,0,1,1,1,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,4],
@@ -78,10 +79,8 @@
         bitcanvas_context = bitcanvas.getContext("2d");
         bitcanvas_context.font = "12px monospace";
         requestAnimationFrame(drawBitcanvas);
+
         // SET UP BIT PALLETE
-        // var bitpallete = document.getElementById("bitpallete");
-        // bitpallete_context = bitpallete.getContext("2d");
-        //drawPallete();
         bitpallete = document.getElementById("bitpallete-container");
         initializePallete();
 
@@ -108,12 +107,6 @@
         }, false);
         bitcanvas.addEventListener('mouseup', function(e){
             brushing = false;
-        }, false);
-
-        // SET UP BITPALLETE MOUSE TRACKING
-        bitpallete.addEventListener('mousemove', function(e){
-            // console.log('MOUSE IS IN THE PALLETE ZONE BABY!')
-
         }, false);
     }
 
@@ -181,6 +174,7 @@
     }
 
     function initializePallete(){
+        // TODO - REPLACE SELECTED BIT HIGHLIGHTING WITH "CURRENT BRUSH" SECTION
         console.log("initializing pallete...")
         // Draw bits
         for(var t = 0; t < tiles.length; ++t){
