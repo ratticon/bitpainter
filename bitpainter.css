@@ -9,7 +9,7 @@ header {
     display: block;
     background-color: rgb(4, 236, 4);
     color: black;
-    padding: 12px;
+    padding: 8px;
     width: fit-content;
     min-width: 640px;
 }
@@ -26,7 +26,7 @@ header {
     min-height: 480px;
     /* border: 1px solid white; */
     border-top: 0;
-    padding:12px;
+    padding:8px;
     width: fit-content;
 }
 /* === controls stuff === */
@@ -34,18 +34,18 @@ header {
     display: block;
     background-color: black;
     color: black;
-    padding: 12px;
-    /* margin-top: 12px; */
+    padding: 8px;
+    /* margin-top: 8px; */
     width: fit-content;
     min-width: 640px;
 }
 #controls-container .btn {
     appearance: none;
     border: 1px solid black;
-    padding-bottom: 5px;
-    padding-top: 5px;
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-bottom: 4px;
+    padding-top: 4px;
+    padding-left: 12px;
+    padding-right: 12px;
     text-decoration: none;
     font-size: 14px;
     color: white;
@@ -64,7 +64,7 @@ header {
     display: inline-block;
     /* background-color: rgb(4, 236, 4); */
     background-color: gray;
-    padding: 12px;
+    padding: 8px;
     /* width: fit-content; */
     min-width: 640px;
 }
@@ -97,7 +97,7 @@ header {
     min-width: none;
     border: 1px solid white;
     border-top: 0;
-    padding:12px;
+    padding:8px;
 }
 #raw-data textarea {
     background-color: black;
