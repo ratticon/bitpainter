@@ -8,16 +8,16 @@
 // - 80 columns and 30 rows for 2400 characters
 
 // Initialize variables and counters
-var bitcanvas_context = null;
-var bitpallete_context = null;
-var mousePos = {x: 0, y: 0, col: 0, row: 0, col_x: 0, row_y: 0};
+var bitcanvasContext = null;
+var bitpalleteContext = null;
+var mousePosition = {x: 0, y: 0, col: 0, row: 0, col_x: 0, row_y: 0};
 var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
 var showBrush = false;
 var currentBrush = 0;
 var brushing = false;
 
 // Define tile map dimensions
-var tileW = 8, tileH = 16;
+var tileWidth = 8, tileHeight = 16;
 var mapColumns = 80, mapRows = 30;
 
 // Define initial tile map
@@ -61,29 +61,29 @@ function newImage(src){
     tmp.src = src;
     return tmp
 }
-var bitsets_catalog_path = 'bitsets/bitset_index.json';
+var bitsetsIndexPath = 'bitsets/bitsets_index.json';
 var bitsets = new Array();
 var tiles = new Array();
-function loadBitsetCatalog(loadDefault=true) {
-    // Loads bitset_index data into bitsets object
-    fetch(bitsets_catalog_path)
+function loadBitsetsIndex(loadDefault=true) {
+    // Loads bitsets_index data into bitsets object
+    fetch(bitsetsIndexPath)
     .then(function (response){
         return response.json();
     })
     .then(function (data){
         bitsets = data.bitsets;
-        console.log(bitsets_catalog_path + ' defines ' + bitsets.length + ' bitsets');
+        console.log(`${bitsetsIndexPath} defines ${bitsets.length} bitsets`);
         tmp = [];
         for (let i = 0; i < bitsets.length; i++) {
             tmp.push(bitsets[i].name)
         }
-        console.log('Available bitsets: ' + tmp);
+        console.log(`Available bitsets: ${tmp}`);
         if(loadDefault){
             loadBitset('default');
         }
     })
     .catch(function (error){
-        console.log('Failed to load ' + bitsets_catalog_path + ': ' + error);
+        console.log(`Failed to load ${bitsetsIndexPath}: ${error}`);
     });
 }
 function loadBitset(name) {
@@ -91,11 +91,11 @@ function loadBitset(name) {
     // Fail early if bitsets[] is empty or undefined
     try {
         if(bitsets.length < 1){
-            console.error('loadBitset(\'' + name + '\') failed: bitsets[] is empty');
+            console.error(`loadBitset(\'${name}\') failed: bitsets[] is empty`);
             return
         }
     } catch (error) {
-        console.error('loadBitset(\'' + name + '\') failed: ' + error)
+        console.error(`loadBitset(\'${name}\') failed: ${error}`)
         return
     }
     // Locate index of requested bitset
@@ -103,32 +103,32 @@ function loadBitset(name) {
     var set_index = -1;
     for (let i = 0; i < bitsets.length; i++) {
         if (bitsets[i].name == name){
-            console.log('loadBitset found \'' + name + '\' at bitsets[' + i + ']');
+            console.log(`loadBitset found \'${name}\' at bitsets[${i}]`);
             set_index = i;
             break
         }
     }
     if(set_index < 0){
-        console.error('loadBitset(\'' + name + '\') failed: \'' + name + '\' not found in bitsets[]');
+        console.error(`loadBitset(\'${name}\') failed: \'${name}\' not found in bitsets[]`);
         return
     }
     // Load the bitset bits into tiles[]
-    console.log('bitset \'' + name + '\' contains ' + bitsets[set_index].bits.length + ' tiles');
+    console.log(`bitset \'${name}\' contains ${bitsets[set_index].bits.length} tiles`);
     tiles = [];
     for (let t = 0; t < bitsets[set_index].bits.length; t++) {
-        tile_path = 'bitsets/' + bitsets[set_index].path + '/' + bitsets[set_index].bits[t];
-        console.log('loadBitset appending tile ' + tile_path);
+        tile_path = `bitsets/${bitsets[set_index].path}/${bitsets[set_index].bits[t]}`;
+        console.log(`loadBitset appending tile ${tile_path}`);
         tiles.push(newImage(tile_path));
     }
 }
-loadBitsetCatalog();
+loadBitsetsIndex();
 
 window.onload = function()
 {
     // SET UP BITCANVAS
     var bitcanvas = document.getElementById("bitcanvas");
-    bitcanvas_context = bitcanvas.getContext("2d");
-    bitcanvas_context.font = "12px monospace";
+    bitcanvasContext = bitcanvas.getContext("2d");
+    bitcanvasContext.font = "12px monospace";
     requestAnimationFrame(drawBitcanvas);
 
     // SET UP BIT PALLETE
@@ -137,12 +137,12 @@ window.onload = function()
 
     // SET UP BITCANVAS MOUSE TRACKING AND BRUSHING TRIGGERS
     bitcanvas.addEventListener('mousemove', function(e) {
-        mousePos = getMousePos(bitcanvas, tileW, tileH, e);
+        mousePosition = getmousePosition(bitcanvas, tileWidth, tileHeight, e);
         if (brushing){
-            setTileValue(mousePos.row,mousePos.col,currentBrush);
-            console.log('Set ['+ mousePos.row + '][' + mousePos.col + '] to ' + currentBrush);
+            setTileValue(mousePosition.row,mousePosition.col,currentBrush);
+            console.log(`Set [${mousePosition.row}][${mousePosition.col}] to ${currentBrush}`);
         }
-        //console.log('Mouse position: ' + mousePos.x + ',' + mousePos.y);
+        //console.log('Mouse position: ' + mousePosition.x + ',' + mousePosition.y);
     }, false);
     bitcanvas.addEventListener('mouseenter', function(e) {
         showBrush = true;
@@ -152,8 +152,8 @@ window.onload = function()
         brushing = false;
     }, false);
     bitcanvas.addEventListener('mousedown', function(e) {
-        setTileValue(mousePos.row,mousePos.col,currentBrush);
-        console.log('Set ['+ mousePos.row + '][' + mousePos.col + '] to ' + currentBrush);
+        setTileValue(mousePosition.row,mousePosition.col,currentBrush);
+        console.log(`Set [${mousePosition.row}][${mousePosition.col}] to ${currentBrush}`);
         brushing = true;
     }, false);
     bitcanvas.addEventListener('mouseup', function(e){
@@ -161,7 +161,7 @@ window.onload = function()
     }, false);
 }
 
-function getMousePos(canvas, col_width_px, row_height_px, e){
+function getmousePosition(canvas, col_width_px, row_height_px, e){
     var rect = canvas.getBoundingClientRect();
     col_x = 0;
     row_y = 0;
@@ -188,7 +188,7 @@ function getMousePos(canvas, col_width_px, row_height_px, e){
 function getTileImage(tile_index){
     // Returns HTMLImageElement for requested tile_index, defaulting to 0 if out of bounds
     if (tile_index >= tiles.length) {
-        console.log("getTileImage was asked for tiles[" + tile_index + "] which doesn't exist. Defaulting to tiles[0]");
+        console.log(`getTileImage was asked for tiles[${tile_index}] which doesn't exist. Defaulting to tiles[0]`);
         return tiles[0]
     }
     return tiles[tile_index];
@@ -210,17 +210,17 @@ function setTileValue(row,column,newValue){
 }
 
 function drawPallete(){
-    if(bitpallete_context==null) { return; }
+    if(bitpalleteContext==null) { return; }
     // Set padding
     pad = 8;
     // Draw highlight behind selected bit
-    console.log("drawPallete highlighting bit " + currentBrush);
-    bitpallete_context.fillStyle = "#00ff00";
-    bitpallete_context.fillRect(currentBrush*(tileW+pad)-1, -1, tileW+2, tileH+3);
+    console.log(`drawPallete highlighting bit ${currentBrush}`);
+    bitpalleteContext.fillStyle = "#00ff00";
+    bitpalleteContext.fillRect(currentBrush*(tileWidth+pad)-1, -1, tileWidth+2, tileHeight+3);
     // Draw bits
     for(var t = 0; t < tiles.length; ++t){
-        console.log("drawPallete drawing bit " + t);
-        bitpallete_context.drawImage(getTileImage(t), (t*(tileW+pad)), 1);
+        console.log(`drawPallete drawing bit ${t}`);
+        bitpalleteContext.drawImage(getTileImage(t), (t*(tileWidth+pad)), 1);
     }
 }
 
@@ -229,20 +229,20 @@ function initializePallete(){
     console.log("initializing pallete...")
     // Draw bits
     for(var t = 0; t < tiles.length; ++t){
-        console.log("initializePallete appending bit-" + t);
+        console.log(`initializePallete appending bit-${t}`);
         tile = getTileImage(t);
         tile.classList.add("bit")
         tile.id = 'bit-'+t;
         tile.brushvalue = t;
         tile.onclick = function() {
-            console.log("Changing selected bit to " + this.brushvalue);
+            console.log(`Changing selected bit to ${this.brushvalue}`);
             changeBrush(this.brushvalue);
         }
         bitpallete.appendChild(tile);
     }
     // Draw highlight behind selected bit
-        console.log("initializePallete highlighting bit-" + currentBrush);
-        tile = document.getElementById("bit-" + currentBrush);
+        console.log(`initializePallete highlighting bit-${currentBrush}`);
+        tile = document.getElementById(`bit-${currentBrush}`);
         tile.classList.remove("bit");
         tile.classList.add("bit-selected");
 }
@@ -250,13 +250,13 @@ function initializePallete(){
 function changeBrush(new_value){
     old_value = currentBrush;
     // remove bit-selected class from old brush in bit-pallete
-    console.log("changeBrush unselecting bit-" + old_value + "'s classes");
-        tile = document.getElementById("bit-" + old_value);
+    console.log(`changeBrush unselecting bit-${old_value}'s classes`);
+        tile = document.getElementById(`bit-${old_value}`);
         tile.classList.remove("bit-selected");
         tile.classList.add("bit");
     // add bit-selected class to new brush in bit-pallete
-    console.log("changeBrush updating bit-" + new_value + "'s classes");
-        tile = document.getElementById("bit-" + new_value);
+    console.log(`changeBrush updating bit-${new_value}'s classes`);
+        tile = document.getElementById(`bit-${new_value}`);
         tile.classList.remove("bit");
         tile.classList.add("bit-selected");
     // update currentBrush
@@ -264,7 +264,7 @@ function changeBrush(new_value){
 }
 
 function drawBitcanvas(){
-    if(bitcanvas_context==null) { return; }
+    if(bitcanvasContext==null) { return; }
     // Calculate FPS
     var sec = Math.floor(Date.now()/1000);
     if(sec!=currentSecond){
@@ -276,28 +276,28 @@ function drawBitcanvas(){
     // Draw tiles per tileMap
     for(var y = 0; y < mapRows; ++y){
         for(var x = 0; x < mapColumns; ++x){
-            bitcanvas_context.drawImage(getTileImage(tileMap[y][x]), x*tileW, y*tileH);
+            bitcanvasContext.drawImage(getTileImage(tileMap[y][x]), x*tileWidth, y*tileHeight);
         }
     }
 
     // Draw tile frame and current brush under mouse cursor if showBrush is true
     if (showBrush){
         if(brushing){
-            bitcanvas_context.fillStyle = "#ffffff";
+            bitcanvasContext.fillStyle = "#ffffff";
         } else{
-            bitcanvas_context.fillStyle = "#00ff00";
+            bitcanvasContext.fillStyle = "#00ff00";
         }
-        bitcanvas_context.fillRect(mousePos.col_x-1, mousePos.row_y-1, tileW+2, tileH+2);
-        bitcanvas_context.fillStyle = "#000000";
-        bitcanvas_context.drawImage(getTileImage(currentBrush), mousePos.col_x, mousePos.row_y);
+        bitcanvasContext.fillRect(mousePosition.col_x-1, mousePosition.row_y-1, tileWidth+2, tileHeight+2);
+        bitcanvasContext.fillStyle = "#000000";
+        bitcanvasContext.drawImage(getTileImage(currentBrush), mousePosition.col_x, mousePosition.row_y);
     }
 
-    // Draw FPS counter and mousePos
-    bitcanvas_context.fillStyle = "#00ff00";
-    bitcanvas_context.fillText(
+    // Draw FPS counter and mousePosition
+    bitcanvasContext.fillStyle = "#00ff00";
+    bitcanvasContext.fillText(
         "FPS: " + framesLastSecond
-        + "   mousePos x:" + mousePos.x + " y:"+ mousePos.y
-        + "   tileMap[" + mousePos.row + "][" + mousePos.col + "]=" + getTileValue(mousePos.row,mousePos.col)
+        + "   mousePosition x:" + mousePosition.x + " y:"+ mousePosition.y
+        + "   tileMap[" + mousePosition.row + "][" + mousePosition.col + "]=" + getTileValue(mousePosition.row,mousePosition.col)
         + "   brush=" + currentBrush
         + "   brushing=" + brushing,8,16
     );
