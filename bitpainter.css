@@ -59,6 +59,36 @@ header {
     padding:12px;
     width: fit-content;
 }
+/* === controls stuff === */
+#controls-container {
+    display: inline-block;
+    /* background-color: rgb(4, 236, 4); */
+    background-color: black;
+    color: black;
+    padding: 12px;
+    margin-top: 12px;
+    width: fit-content;
+    min-width: 640px;
+}
+#controls-container .btn {
+    appearance: none;
+    border: 1px solid black;
+    padding-bottom: 5px;
+    padding-top: 5px;
+    padding-left: 16px;
+    padding-right: 16px;
+    text-decoration: none;
+    font-size: 14px;
+    color: white;
+}
+#controls-container .btn:hover{
+    background-color: rgb(4, 236, 4);
+    color: black;
+}
+#controls-container .btn:active{
+    background-color: black;
+    color: rgb(4, 236, 4);
+}
 /* === raw data stuff === */
 #raw-data {
     display: block;
