@@ -7,6 +7,11 @@
 // - VGA 640x480 pixel resolution
 // - 80 columns and 30 rows for 2400 characters
 
+// TODO - Write save function
+// TODO - Write load function
+// TODO - Add raw data view
+// TODO - Write bitset changing (dropdown list with selectable bitsets - needs to handle missing tiles though)
+
 // Initialize variables and counters
 var bitcanvasContext = null;
 var bitpalleteContext = null;
