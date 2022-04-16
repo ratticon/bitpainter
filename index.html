@@ -22,7 +22,7 @@
     var mapColumns = 80, mapRows = 30;
 
     // Define initial tile map
-    // TODO - Add "CLEAR" button to toolbar to clear canvas
+    // TODO - Make "CLEAR" button clear canvas
     var tileMap = [
         [4,4,4,0,0,1,0,0,0,0,0,1,2,2,3,3,2,2,1,0,0,1,0,1,0,0,0,1,1,0,0,1,0,1,0,1,0,0,1,0,0,1,1,1,1,1,1,1,1,0,0,1,0,0,0,0,0,1,0,0,0,1,1,1,0,1,1,1,1,0,0,0,0,0,0,0,0,4,4,4],
         [4,1,0,0,0,1,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,1,0,1,0,0,0,1,1,0,0,1,0,1,0,1,0,0,1,0,0,1,1,1,1,1,1,1,1,0,0,1,0,0,0,0,0,1,0,0,0,1,1,1,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,4],
@@ -318,6 +318,11 @@
     </header>
     <div id="bitcanvas-container">
         <canvas id="bitcanvas" width="640" height="480">bitpainter canvas</canvas>
+    </div>
+    <div id="controls-container">
+        <a class="btn" href="#load">load</a>
+        <a class="btn" href="#save">save</a>
+        <a class="btn" href="#clear">clear</a>
     </div>
 </body>
 </html>
