@@ -7,13 +7,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="bitpainter.css">
     <script type="text/javascript">
+    // TODO - Move JS into modules
     // Initialize variables and counters
     var bitcanvas_context = null;
     var bitpallete_context = null;
     var mousePos = {x: 0, y: 0, col: 0, row: 0, col_x: 0, row_y: 0};
     var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
     var showBrush = false;
-    var currentBrush = 4;
+    var currentBrush = 0;
     var brushing = false;
 
     // Define tile map dimensions
@@ -61,16 +62,67 @@
         tmp.src = src;
         return tmp
     }
-    var tiles = [
-        t0 = newImage('bitsets/default/0.png'),
-        t1 = newImage('bitsets/default/1.png'),
-        t2 = newImage('bitsets/default/2.png'),
-        t3 = newImage('bitsets/default/3.png'),
-        t4 = newImage('bitsets/default/4.png'),
-        t5 = newImage('bitsets/default/5.png'),
-        t6 = newImage('bitsets/default/6.png'),
-        t7 = newImage('bitsets/default/7.png'),
-    ];
+    var bitsets_catalog_path = 'bitsets/bitset_index.json';
+    var bitsets = new Array();
+    var tiles = new Array();
+    function loadBitsetCatalog(loadDefault=true) {
+        // Loads bitset_index data into bitsets object
+        fetch(bitsets_catalog_path)
+        .then(function (response){
+            return response.json();
+        })
+        .then(function (data){
+            bitsets = data.bitsets;
+            console.log(bitsets_catalog_path + ' defines ' + bitsets.length + ' bitsets');
+            tmp = [];
+            for (let i = 0; i < bitsets.length; i++) {
+                tmp.push(bitsets[i].name)
+            }
+            console.log('Available bitsets: ' + tmp);
+            if(loadDefault){
+                loadBitset('default');
+            }
+        })
+        .catch(function (error){
+            console.log('Failed to load ' + bitsets_catalog_path + ': ' + error);
+        });
+    }
+    function loadBitset(name) {
+        // Loads a bitset {name} into the tiles array
+        // Fail early if bitsets[] is empty or undefined
+        try {
+            if(bitsets.length < 1){
+                console.error('loadBitset(\'' + name + '\') failed: bitsets[] is empty');
+                return
+            }
+        } catch (error) {
+            console.error('loadBitset(\'' + name + '\') failed: ' + error)
+            return
+        }
+        // Locate index of requested bitset
+        // Fail if requested bitset not found in bitsets[]
+        var set_index = -1;
+        for (let i = 0; i < bitsets.length; i++) {
+            if (bitsets[i].name == name){
+                console.log('loadBitset found \'' + name + '\' at bitsets[' + i + ']');
+                set_index = i;
+                break
+            }
+        }
+        if(set_index < 0){
+            console.error('loadBitset(\'' + name + '\') failed: \'' + name + '\' not found in bitsets[]');
+            return
+        }
+        // Load the bitset bits into tiles[]
+        console.log('bitset \'' + name + '\' contains ' + bitsets[set_index].bits.length + ' tiles');
+        tiles = [];
+        for (let t = 0; t < bitsets[set_index].bits.length; t++) {
+            tile_path = 'bitsets/' + bitsets[set_index].path + '/' + bitsets[set_index].bits[t];
+            console.log('loadBitset appending tile ' + tile_path);
+            tiles.push(newImage(tile_path));
+        }
+    }
+    loadBitsetCatalog();
 
     window.onload = function()
     {
