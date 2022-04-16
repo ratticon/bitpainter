@@ -56,16 +56,16 @@ var tileMap = [
 ];
 
 // Define tile image sources
-function newImage(src){
-    var tmp = new Image();
-    tmp.src = src;
-    return tmp
-}
 var bitsetsIndexPath = 'bitsets/bitsets_index.json';
 var bitsets = new Array();
 var tiles = new Array();
+loadBitsetsIndex();
+
+/**
+ * Fetches data from bitsets/bitsets_index.json and loads into bitsets[] Array.
+ * @param {boolean} loadDefault defaults to True. Loads 'default' bitset into tiles array after loading Bitsets index
+ */
 function loadBitsetsIndex(loadDefault=true) {
-    // Loads bitsets_index data into bitsets object
     fetch(bitsetsIndexPath)
     .then(function (response){
         return response.json();
@@ -86,17 +86,22 @@ function loadBitsetsIndex(loadDefault=true) {
         console.log(`Failed to load ${bitsetsIndexPath}: ${error}`);
     });
 }
+
+/**
+ * Loads a bitset {name} into the tiles array
+ * @param {string} name name of bitset to load (as defined by name property in bitsets_index.json)
+ * @returns {boolean} true if successful
+ */
 function loadBitset(name) {
-    // Loads a bitset {name} into the tiles array
-    // Fail early if bitsets[] is empty or undefined
     try {
         if(bitsets.length < 1){
             console.error(`loadBitset(\'${name}\') failed: bitsets[] is empty`);
-            return
+            return false
         }
     } catch (error) {
+        // Fail early if bitsets[] is empty or undefined
         console.error(`loadBitset(\'${name}\') failed: ${error}`)
-        return
+        return false
     }
     // Locate index of requested bitset
     // Fail if requested bitset not found in bitsets[]
@@ -110,7 +115,7 @@ function loadBitset(name) {
     }
     if(set_index < 0){
         console.error(`loadBitset(\'${name}\') failed: \'${name}\' not found in bitsets[]`);
-        return
+        return false
     }
     // Load the bitset bits into tiles[]
     console.log(`bitset \'${name}\' contains ${bitsets[set_index].bits.length} tiles`);
@@ -120,11 +125,10 @@ function loadBitset(name) {
         console.log(`loadBitset appending tile ${tile_path}`);
         tiles.push(newImage(tile_path));
     }
+    return true
 }
-loadBitsetsIndex();
 
-window.onload = function()
-{
+window.onload = function() {
     // SET UP BITCANVAS
     var bitcanvas = document.getElementById("bitcanvas");
     bitcanvasContext = bitcanvas.getContext("2d");
@@ -303,4 +307,16 @@ function drawBitcanvas(){
     );
     // Request next frame, looping this function
     requestAnimationFrame(drawBitcanvas);
+}
+
+
+/**
+ * Lazy HTML Image Element constructor
+ * @param {string} src filepath to image source
+ * @returns {HTMLImageElement} a new HTMLImageElement with the given src property
+ */
+ function newImage(src){
+    var tmp = new Image();
+    tmp.src = src;
+    return tmp
 }
