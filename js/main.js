@@ -21,7 +21,6 @@ var tileWidth = 8, tileHeight = 16;
 var mapColumns = 80, mapRows = 30;
 
 // Define initial tile map
-// TODO - Make "CLEAR" button clear canvas
 var tileMap = [
     [4,4,4,0,0,1,0,0,0,0,0,1,2,2,3,3,2,2,1,0,0,1,0,1,0,0,0,1,1,0,0,1,0,1,0,1,0,0,1,0,0,1,1,1,1,1,1,1,1,0,0,1,0,0,0,0,0,1,0,0,0,1,1,1,0,1,1,1,1,0,0,0,0,0,0,0,0,4,4,4],
     [4,1,0,0,0,1,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,1,0,1,0,0,0,1,1,0,0,1,0,1,0,1,0,0,1,0,0,1,1,1,1,1,1,1,1,0,0,1,0,0,0,0,0,1,0,0,0,1,1,1,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,4],
@@ -265,6 +264,22 @@ function changeBrush(new_value){
         tile.classList.add("bit-selected");
     // update currentBrush
     currentBrush = new_value;
+}
+
+/**
+ * Clears the tilemap
+ */
+function clearTilemap(){
+    var rowCount = 0;
+    for (let y in tileMap) {
+        rowCount++;
+        var columnCount = 0;
+        for (let x in tileMap[y]) {
+            columnCount++;
+            tileMap[y][x] = 0;
+        }
+    }
+    console.log(`clearTilemap() cleared ${rowCount} rows of ${columnCount} tiles`);
 }
 
 function drawBitcanvas(){
