@@ -15,9 +15,18 @@
 
     </header>
     <div id="controls-container">
-        <a id="newButton" class="btn" href="javascript:void(0)" onclick="clearTilemap()">new</a>
+        <a id="newButton" class="btn" href="javascript:void(0)" onclick="newCanvas()">new</a>
         <a id="loadButton" class="btn" href="#load">load</a>
         <a id="saveButton" class="btn" href="#save">save</a>
+    </div>
+    <div id="confirm-container" hidden>
+        <div id="confirm-text">
+            <span id="confirm-message">warning message</span>
+        </div>
+        <div id="confirm-controls">
+            <a id="confirm-yesButton" class="btn" href="javascript:void(0)" onclick="">OK</a>
+            <a id="confirm-noButton" class="btn" href="javascript:void(0)" onclick="">CANCEL</a>
+        </div>
     </div>
     <div id="bitcanvas-container">
         <canvas id="bitcanvas" width="640" height="480">bitpainter canvas</canvas>
