@@ -15,7 +15,7 @@
 
     </header>
     <div id="controls-container">
-        <a id="newButton" class="btn" onclick="clearTilemap()">new</a>
+        <a id="newButton" class="btn" href="javascript:void(0)" onclick="clearTilemap()">new</a>
         <a id="loadButton" class="btn" href="#load">load</a>
         <a id="saveButton" class="btn" href="#save">save</a>
     </div>
@@ -24,6 +24,10 @@
     </div>
     <div id="bitpallete-container">
         <span class="bits-label">bits</span>
+    </div>
+    <div id="rawdata-container">
+        <label for="rawText">raw data</label>
+        <textarea id="rawText" rows="30" cols="164" readonly="true" wrap="hard">raw data goes here</textarea>
     </div>
 </body>
 </html>

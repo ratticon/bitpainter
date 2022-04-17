@@ -92,14 +92,28 @@ header {
 }
 
 /* === raw data stuff === */
-#raw-data {
+#rawdata-container {
     display: block;
-    min-width: none;
-    border: 1px solid white;
-    border-top: 0;
+    width: fit-content;
+    min-width: 640px;
     padding:8px;
+    background-color: rgb(30, 30, 30);
+    height: max-content;
+    font-size: 14px;
 }
-#raw-data textarea {
+#rawdata-container label {
+    color: gray;
+    display: block;
+    font-size: 12px;
+}
+#rawdata-container textarea {
+    display: block;
+    margin-top: 8px;
+    border:none;
     background-color: black;
     color:rgb(4, 236, 4);
+    /* color: rgb(200, 200, 200); */
+    font-family: Hack, monospace;
+    font-size: 10px;
+    resize: none;
 }

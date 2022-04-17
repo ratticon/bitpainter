@@ -9,7 +9,7 @@
 
 // TODO - Write save function
 // TODO - Write load function
-// TODO - Add raw data view
+// TODO - Write missing tile handling
 // TODO - Write bitset changing (dropdown list with selectable bitsets - needs to handle missing tiles though)
 
 // Initialize variables and counters
@@ -167,6 +167,14 @@ window.onload = function() {
     bitcanvas.addEventListener('mouseup', function(e){
         brushing = false;
     }, false);
+
+    // SET UP RAW DATA TEXTAREA
+    var rawText = document.getElementById("rawText");
+    updateRawText();
+}
+
+function updateRawText(){
+    rawText.textContent = JSON.stringify(tileMap);
 }
 
 function getmousePosition(canvas, col_width_px, row_height_px, e){
@@ -325,6 +333,10 @@ function drawBitcanvas(){
         + "   brush=" + currentBrush
         + "   brushing=" + brushing,8,16
     );
+
+    // Update rawText area
+    updateRawText();
+
     // Request next frame, looping this function
     requestAnimationFrame(drawBitcanvas);
 }
