@@ -7,8 +7,7 @@
 // - VGA 640x480 pixel resolution
 // - 80 columns and 30 rows for 2400 characters
 
-// TODO - Write save function
-// TODO - Write load function
+// TODO - Write raster function to save bitmap/png etc.
 // TODO - Write missing tile handling
 // TODO - Write bitset changing (dropdown list with selectable bitsets - needs to handle missing tiles though)
 
@@ -20,6 +19,8 @@ var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
 var showBrush = false;
 var currentBrush = 0;
 var brushing = false;
+var currentFilename = getTimestamp();
+console.log(`Setting currentFilename to \'${currentFilename}\'`)
 
 // Define tile map dimensions
 var tileWidth = 8, tileHeight = 16;
@@ -336,4 +337,53 @@ function drawBitcanvas(){
     var tmp = new Image();
     tmp.src = src;
     return tmp
+}
+
+function getTimestamp(){
+    var t = new Date();
+    var dd = String(t.getDate()).padStart(2,'0');
+    var mm = String(t.getMonth() + 1).padStart(2,'0');
+    var yyyy = t.getFullYear();
+    var hh = String(t.getHours()).padStart(2,'0');
+    var mi = String(t.getMinutes()).padStart(2,'0');
+    return (`${yyyy}-${mm}-${dd} ${hh}${mi}`);
+}
+
+function downloadJSON(data, filename) {
+    var json = JSON.stringify(data);
+    var blob = new Blob([json], { type: "text/plain;charset=utf-8" });
+    var e = document.createElement('a');
+    e.href = URL.createObjectURL(blob);
+    e.setAttribute('download', filename);
+    e.click();
+}
+
+function openCanvas(){
+    var e = document.createElement('div');
+    e.innerHTML = '<input type="file">';
+    var fileInput = e.firstChild;
+
+    fileInput.addEventListener('change', function() {
+        var file = fileInput.files[0];
+        console.log(`openCanvas opening ${file.name}...`);
+        if (file.name.match(/\.(txt|json)$/)) {
+            var reader = new FileReader();
+
+            reader.onload = function() {
+                // console.log(reader.result);
+                var blob = reader.result;
+                var json = JSON.parse(blob);
+                tileMap = json;
+            };
+            reader.readAsText(file);
+        } else {
+            alert("File not supported, .txt or .json files only");
+        }
+    });
+    fileInput.click();
+}
+
+function saveCanvas(filename=currentFilename){
+    console.log(`saveCanvas saving tileMap -> ${filename}`);
+    downloadJSON(tileMap, filename);
 }
