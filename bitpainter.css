@@ -50,6 +50,9 @@ header {
     text-decoration: none;
     color: white;
 }
+#controls-container .btn.faded {
+    color:grey;
+}
 #controls-container .btn:hover{
     background-color: rgb(4, 236, 4);
     color: black;
@@ -127,7 +130,6 @@ header {
 
 /* === raw data stuff === */
 #rawdata-container {
-    /* display: block; */
     width: fit-content;
     min-width: 640px;
     padding:8px;
@@ -136,16 +138,15 @@ header {
 }
 #rawdata-container label {
     color: gray;
-    /* display: block; */
+    display: block;
     font-size: 12px;
 }
 #rawdata-container textarea {
-    /* display: block; */
+    display: block;
     margin-top: 8px;
     border:none;
     background-color: black;
-    color:rgb(4, 236, 4);
-    /* color: rgb(200, 200, 200); */
+    color: rgb(200, 200, 200);
     font-family: Hack, monospace;
     font-size: 10px;
     resize: none;

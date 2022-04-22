@@ -20,6 +20,7 @@
         <a id="saveButton" class="btn" href="javascript:void(0)" onclick="saveCanvas()">save.json</a>
         <a id="exportButton" class="btn" href="javascript:void(0)" onclick="exportCanvas()">export.png</a>
         <a id="toggleRawButton" class="btn" href="javascript:void(0)" onclick="toggleRaw()">raw</a>
+        <a id="toggleDebugButton" class="btn faded" href="javascript:void(0)" onclick="toggleDebug()">debug</a>
     </div>
     <div id="confirm-container" hidden>
         <div id="confirm-text">
@@ -37,7 +38,7 @@
         <span class="bits-label">bits</span>
     </div>
     <div id="rawdata-container" hidden>
-        <label for="rawText">raw data</label>
+        <label for="rawText">raw:</label>
         <textarea id="rawText" rows="30" cols="164" readonly="true" wrap="hard">raw data goes here</textarea>
     </div>
 </body>
