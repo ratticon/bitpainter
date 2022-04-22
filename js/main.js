@@ -8,7 +8,6 @@
 // - 80 columns and 30 rows for 2400 characters
 
 // TODO - Write toggle for green debug data (FPS etc) and default to off
-// TODO - Write toggle for raw data section
 // TODO - Figure out how to save the filename used after saving and exporting
 // TODO - Write missing tile handling
 // TODO - Write bitset changing (dropdown list with selectable bitsets - needs to handle missing tiles though)
