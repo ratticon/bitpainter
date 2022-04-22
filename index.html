@@ -19,6 +19,7 @@
         <a id="loadButton" class="btn" href="javascript:void(0)" onclick="openCanvas()">load.json</a>
         <a id="saveButton" class="btn" href="javascript:void(0)" onclick="saveCanvas()">save.json</a>
         <a id="exportButton" class="btn" href="javascript:void(0)" onclick="exportCanvas()">export.png</a>
+        <a id="toggleRawButton" class="btn" href="javascript:void(0)" onclick="toggleRaw()">raw</a>
     </div>
     <div id="confirm-container" hidden>
         <div id="confirm-text">
@@ -35,7 +36,7 @@
     <div id="bitpallete-container">
         <span class="bits-label">bits</span>
     </div>
-    <div id="rawdata-container">
+    <div id="rawdata-container" hidden>
         <label for="rawText">raw data</label>
         <textarea id="rawText" rows="30" cols="164" readonly="true" wrap="hard">raw data goes here</textarea>
     </div>

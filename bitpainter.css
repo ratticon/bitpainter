@@ -59,6 +59,11 @@ header {
     color: rgb(4, 236, 4);
 }
 
+#controls-container .btn.button-toggled{
+    background-color: rgb(4, 236, 4);
+    color:black;
+}
+
 /* === confirm-container stuff ===*/
 #confirm-container {
     background-color: rgb(150,0,0);
@@ -122,7 +127,7 @@ header {
 
 /* === raw data stuff === */
 #rawdata-container {
-    display: block;
+    /* display: block; */
     width: fit-content;
     min-width: 640px;
     padding:8px;
@@ -131,11 +136,11 @@ header {
 }
 #rawdata-container label {
     color: gray;
-    display: block;
+    /* display: block; */
     font-size: 12px;
 }
 #rawdata-container textarea {
-    display: block;
+    /* display: block; */
     margin-top: 8px;
     border:none;
     background-color: black;

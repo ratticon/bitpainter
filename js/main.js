@@ -19,6 +19,7 @@ var bitpalleteContext = null;
 var mousePosition = {x: 0, y: 0, col: 0, row: 0, col_x: 0, row_y: 0};
 var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
 var showBrush = false;
+var showRaw = false;
 var currentBrush = 0;
 var brushing = false;
 var currentFilename = getTimestamp();
@@ -109,7 +110,6 @@ window.onload = function() {
     var bitcanvas = document.getElementById("bitcanvas");
     bitcanvasContext = bitcanvas.getContext("2d");
     bitcanvasContext.font = "12px monospace";
-    requestAnimationFrame(drawBitcanvas);
 
     // SET UP BIT PALLETE
     bitpallete = document.getElementById("bitpallete-container");
@@ -142,11 +142,36 @@ window.onload = function() {
 
     // SET UP RAW DATA TEXTAREA
     var rawText = document.getElementById("rawText");
+    var rawdataContainer = document.getElementById("rawdata-container");
+    // document.getElementById("rawdata-container").hidden=false;
     updateRawText();
+
+    // BEGIN CANVAS DRAWING LOOP
+    requestAnimationFrame(drawBitcanvas);
 }
 
 function updateRawText(){
-    rawText.textContent = JSON.stringify(tileMap);
+    if (showRaw){
+        document.getElementById("rawdata-container").hidden=false;
+        rawText.textContent = JSON.stringify(tileMap);
+    }
+}
+
+function toggleRaw(){
+    rawButton = document.getElementById("toggleRawButton");
+    if(showRaw){
+        document.getElementById("rawdata-container").hidden=true;
+        showRaw = false;
+        rawButton.classList.remove("button-toggled");
+        // tile.classList.remove("bit");
+        // tile.classList.add("bit-selected");
+        rawButton.textContent="raw";
+    } else {
+        document.getElementById("rawdata-container").hidden=false;
+        showRaw = true;
+        rawButton.classList.add("button-toggled");
+        rawButton.textContent="raw_on";
+    }
 }
 
 function getmousePosition(canvas, col_width_px, row_height_px, e){
