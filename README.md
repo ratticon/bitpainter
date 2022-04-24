@@ -1,5 +1,6 @@
 # bitpainter
 a browser-based WYSIWYG bitmap editor inspired by ASCII/demoscene art.
+
 ![Sample - bitpainter test 1.png](/samples/bitpainter%20test%201.png?raw=true)
 
 Designed around:
