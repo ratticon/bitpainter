@@ -22,7 +22,7 @@ var mousePosition = {x: 0, y: 0, col: 0, row: 0, col_x: 0, row_y: 0};
 var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
 var showBrush = false;
 var showRaw = false;
-var currentBrush = 0;
+var currentBrush = '0xdb';
 var brushing = false;
 var currentFilename = getTimestamp();
 if (debug) console.log(`CurrentFilename set to \'${currentFilename}\'`)
@@ -32,7 +32,6 @@ var tileWidth = 8, tileHeight = 16;
 var mapColumns = 80, mapRows = 30;
 
 // Define initial tile map
-// var tileMap = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,4,0,0,0,4,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,0,4,0,4,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,0,0,4,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,4,4,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,4,4,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,4,4,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,4,4,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,4,0,0,0,4,0,0,0,0,0,0,0,0,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,4,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,4,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,4,0,0,0,4,0,0,0,0,0,0,0,0,4,4,4,4,4,4,0,0,0,0,0,0,4,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,4,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,4,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,4,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,4,4,4,0,0,0,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]];
 var tileMapString = `1/-#--------------------------------------------------------------------------80
 2-----------------------------------------------------------------------------80
 3-----------------------------------------------------------------------------80
@@ -64,30 +63,18 @@ var tileMapString = `1/-#-------------------------------------------------------
 29----------------------------------------------------------------------------80
 30----------------------------------------------------------------------------80`;
 // TEST - Convert tileMapString to tileMap arrays
-tileMap = tileMapString.split("\n");
+var tileMapLines = tileMapString.split('\n');
+var tileMap = [];
+for (let row = 0; row < tileMapLines.length; row++) {
+    tileMap.push(tileMapLines[row].split(''));
+}
+// tileMap = tileMapString.split('\n');
 console.log(tileMap);
-
-// // TEST - Convert textfile to Byte Array
-// fetch('textfile')
-// .then(function (response){
-//     return response.arrayBuffer();
-// })
-// .then(function (data){
-//     const fileByteArray = [];
-//     const arrayBuffer = data, array = new Uint8Array(arrayBuffer);
-//     for (const a of array) {
-//             fileByteArray.push(a);
-//     }
-//     console.log(fileByteArray);
-// })
-// .catch(function (error){
-//     console.error(`Failed to load textfile}: ${error}`);
-// });
 
 // Define tile image sources
 var bitsetsIndexPath = 'bitsets/bitsets_index.json';
 var bitsets = new Array();
-var tiles = new Array();
+var tiles = {};
 loadBitsetsIndex();
 
 // Define tile brightness (DOS-like gray = 68%)
@@ -152,11 +139,12 @@ function loadBitset(name) {
     }
     // Load the bitset bits into tiles[]
     if (debug) console.log(`bitset \'${name}\' contains ${bitsets[set_index].bits.length} tiles`);
-    tiles = [];
+    tiles = {};
     for (let t = 0; t < bitsets[set_index].bits.length; t++) {
+        tile_name = bitsets[set_index].bits[t].split('.',1)[0];
         tile_path = `bitsets/${bitsets[set_index].path}/${bitsets[set_index].bits[t]}`;
-        if (debug) console.log(`loadBitset(${name}) appending tile ${tile_path}`);
-        tiles.push(newImage(tile_path));
+        if (debug) console.log(`loadBitset(${name}) appending tile ${tile_name} (${tile_path})`);
+        tiles[tile_name] = newImage(tile_path);
     }
     return true
 }
@@ -176,7 +164,6 @@ window.onload = function() {
         mousePosition = getmousePosition(bitcanvas, tileWidth, tileHeight, e);
         if (brushing){
             setTileValue(mousePosition.row,mousePosition.col,currentBrush);
-            if (debug) console.log(`Set [${mousePosition.row}][${mousePosition.col}] to ${currentBrush}`);
         }
     }, false);
     bitcanvas.addEventListener('mouseenter', function(e) {
@@ -189,7 +176,6 @@ window.onload = function() {
     // TODO - Deduplicate mousedown and mousemove function above
     bitcanvas.addEventListener('mousedown', function(e) {
         setTileValue(mousePosition.row,mousePosition.col,currentBrush);
-        if (debug) console.log(`Set [${mousePosition.row}][${mousePosition.col}] to ${currentBrush}`);
         brushing = true;
     }, false);
     bitcanvas.addEventListener('mouseup', function(e){
@@ -208,8 +194,13 @@ window.onload = function() {
 function updateRawText(){
     if (showRaw){
         document.getElementById("rawdata-container").hidden=false;
-        rawText.textContent = JSON.stringify(tileMap);
-        rawText.cols = (mapColumns*2)+2;
+        text = '';
+        for (let row = 0; row < tileMap.length; row++) {
+            text += tileMap[row].join('');
+            text += '\n'
+        }
+        rawText.textContent = text;
+        rawText.cols = mapColumns;
         rawText.rows = mapRows;
     }
 }
@@ -266,14 +257,15 @@ function getmousePosition(canvas, col_width_px, row_height_px, e){
     };
 }
 
-function getTileImage(tile_index){
-    // Returns HTMLImageElement for requested tile_index, defaulting to 0 if out of bounds
-    // TODO - Default to -1 and fill missing tile image
-    if (tile_index >= tiles.length) {
-        if (debug) console.warn(`getTileImage was asked for tiles[${tile_index}] which doesn't exist. Defaulting to tiles[0]`);
-        return tiles[0]
+function getTileImage(tile_name){
+    // Returns HTMLImageElement for requested tile_index, defaulting to 0x00 if tile_name is unavailable
+    if(tiles[tile_name]){
+        // if (debug) console.log(`getTileImage(${tile_name}) returning ${tiles[tile_name]}`);
+        return tiles[tile_name];
+    } else {
+        if (debug) console.warn(`getTileImage was asked for tile ${tile_name} which doesn't exist. Returning 0x00`);
+        return tiles['0x00'];
     }
-    return tiles[tile_index];
 }
 
 function getTileValue(row,column){
@@ -288,26 +280,39 @@ function getTileValue(row,column){
 function setTileValue(row,column,newValue){
     // Writes a tile value to the tileMap
     //TODO - VALIDATE newValue IS A VALID TILE BEFORE SETTING
+    var oldValue = tileMap[row][column];
+    newValue = hexToChar(newValue);
     tileMap[row][column] = newValue;
+    var finalValue = tileMap[row][column];
+    if (debug) console.log(`setTileValue(${row},${column},${newValue}) changed [${row}][${column}] from '${oldValue}' to '${finalValue}'`);
 }
 
 function initializePallete(){
     // TODO - REPLACE SELECTED BIT HIGHLIGHTING WITH "CURRENT BRUSH" SECTION
     if (debug) console.log("initializePallete() initializing pallete...")
+    // Generate 256 hex addresses
+    bitNames = []
+    while (bitNames.length < 256) {
+        bitNames.push(`0x${bitNames.length.toString(16).padStart(2,0)}`);
+    }
+    if (debug) console.log(`bitNames[] contains ${bitNames.length} keys`);
+    if (debug) console.log(`tiles{} contains ${Object.keys(tiles).length} keys`);
+
     // Draw bits
-    for(var t = 0; t < tiles.length; ++t){
-        if (debug) console.log(`initializePallete appending bit-${t}`);
-        tile = getTileImage(t);
+    // for(var t = 0; t < bitNames.length; ++t){
+    bitNames.forEach(bitName => {
+        if (debug) console.log(`initializePallete appending bit-${bitName}`);
+        tile = getTileImage(bitName);
         tile.classList.add("bit")
-        tile.id = 'bit-'+t;
-        tile.brushvalue = t;
+        tile.id = `bit-${bitName}`;
+        tile.brushvalue = bitName;
         tile.onclick = function() {
             if (debug) console.log(`initializePallete() changing selected bit to ${this.brushvalue}`);
             changeBrush(this.brushvalue);
         }
         tile.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
         bitpallete.appendChild(tile);
-    }
+    });
     // Draw highlight behind selected bit
     if (debug) console.log(`initializePallete() highlighting bit-${currentBrush}`);
     tile = document.getElementById(`bit-${currentBrush}`);
@@ -363,7 +368,7 @@ function clearTilemap(){
         var columnCount = 0;
         for (let x in tileMap[y]) {
             columnCount++;
-            tileMap[y][x] = 0;
+            tileMap[y][x] = ' ';
         }
     }
     if (debug) console.log(`clearTilemap() cleared ${rowCount} rows of ${columnCount} tiles`);
@@ -383,9 +388,10 @@ function drawBitcanvas(){
     // Draw tiles per tileMap
     bitcanvas.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
     if (gpuKiller) bitcanvasContext.filter = `brightness(${tile_brightness_percent}%)`;
-    for(var y = 0; y < mapRows; ++y){
-        for(var x = 0; x < mapColumns; ++x){
-            bitcanvasContext.drawImage(getTileImage(tileMap[y][x]), x*tileWidth, y*tileHeight);
+    for(var y = 0; y < tileMap.length; ++y){
+        for(var x = 0; x < tileMap[y].length; ++x){
+            tile_name = charToHex(tileMap[y][x]);
+            bitcanvasContext.drawImage(getTileImage(tile_name), x*tileWidth, y*tileHeight);
         }
     }
     if (gpuKiller) bitcanvasContext.filter = "brightness(100%)";
@@ -420,6 +426,7 @@ function drawBitcanvas(){
     updateRawText();
 
     // Request next frame, looping this function
+    // UNCOMMENT THIS FOR LOOPHELL
     requestAnimationFrame(drawBitcanvas);
 }
 
@@ -496,4 +503,26 @@ function exportCanvas(filename=currentFilename){
     tmp.download = `${filename}.png`;
     tmp.href = image;
     tmp.click();
+}
+
+function charToHex(char){
+    // return hex conversion of char
+    // char = String(char)
+    if(char==0){
+        return '0x20';
+    }
+    try {
+        result = '0x' + char.charCodeAt(0).toString(16).padStart(2,0);
+        // if (debug) console.log(`charToHex(${char}) -> ${result}`);
+        return result
+    } catch (error) {
+        // console.error(`charToHex(${char}) -> ${result}`);
+        return '0x00'
+    }
+}
+
+function hexToChar(hexString){
+    result = String.fromCharCode(hexString);
+    // if (debug) console.log(`hexToChar(${hexString}) -> ${result}`);
+    return result
 }
