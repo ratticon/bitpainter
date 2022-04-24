@@ -507,11 +507,8 @@ function exportCanvas(filename=currentFilename){
 
 function charToHex(char){
     // return hex conversion of char
-    // char = String(char)
-    if(char==0){
-        return '0x20';
-    }
     try {
+        char = String(char);
         result = '0x' + char.charCodeAt(0).toString(16).padStart(2,0);
         // if (debug) console.log(`charToHex(${char}) -> ${result}`);
         return result
