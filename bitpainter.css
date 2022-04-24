@@ -20,16 +20,6 @@ header {
     font-size: 16px;
 }
 
-/* === bitcanvas stuff === */
-#bitcanvas-container {
-    background-color: rgb(30, 30, 30);
-    display: block;
-    min-height: 480px;
-    /* border: 1px solid white; */
-    border-top: 0;
-    padding:8px;
-    width: fit-content;
-}
 /* === controls stuff === */
 #controls-container {
     display: block;
@@ -97,27 +87,38 @@ header {
     color:red;
 }
 
+/* === bitcanvas stuff === */
+#bitcanvas-container {
+    background-color: rgb(30, 30, 30);
+    display: block;
+    min-height: 480px;
+    /* border: 1px solid white; */
+    border-top: 0;
+    padding:8px;
+    width: fit-content;
+}
+
 /* === bit pallete stuff ===*/
 #bitpallete-container {
     display: inline-block;
-    /* background-color: rgb(4, 236, 4); */
-    background-color: gray;
-    padding: 8px;
-    /* width: fit-content; */
-    min-width: 640px;
+    background-color: rgb(20, 20, 20);
+    margin-top: 8px;
+    max-width: 584px;
 }
 #bitpallete-container .bits-label {
+    display: block;
     color:white;
+    padding: 8px;
 }
 #bitpallete-container .bit {
     border: 1px solid rgb(0, 0, 0);
     vertical-align: text-top;
-    margin-left: 3px;
+    margin-left: 8px;
 }
 .bit-selected {
     border: 1px solid rgb(4, 236, 4);
     vertical-align: text-top;
-    margin-left: 3px;
+    margin-left: 8px;
 }
 #bitpallete-container img:hover{
     border: 1px solid rgb(4, 236, 4);

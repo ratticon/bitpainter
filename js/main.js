@@ -55,7 +55,8 @@ function loadBitsetsIndex(loadDefault=true) {
         }
         if (debug) console.log(`Available bitsets: ${tmp}`);
         if(loadDefault){
-            loadBitset('default');
+            // loadBitset('default');
+            loadBitset('zap-vga16');
         }
     })
     .catch(function (error){
