@@ -11,10 +11,12 @@
 // TODO - Write missing tile handling
 // TODO - Write bitset changing (dropdown list with selectable bitsets - needs to handle missing tiles though)
 
-// Initialize variables and counters
+// Set Debug flags
 var debug = false;
+var gpuKiller = false;
+
+// Initialize variables and counters
 var bitcanvasContext = null;
-var bitpalleteContext = null;
 var mousePosition = {x: 0, y: 0, col: 0, row: 0, col_x: 0, row_y: 0};
 var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
 var showBrush = false;
@@ -36,6 +38,9 @@ var bitsetsIndexPath = 'bitsets/bitsets_index.json';
 var bitsets = new Array();
 var tiles = new Array();
 loadBitsetsIndex();
+
+// Define tile brightness (DOS-like gray = 68%)
+var tile_brightness_percent = 68;
 
 /**
  * Fetches data from bitsets/bitsets_index.json and loads into bitsets[] Array.
@@ -235,21 +240,6 @@ function setTileValue(row,column,newValue){
     tileMap[row][column] = newValue;
 }
 
-function drawPallete(){
-    if(bitpalleteContext==null) { return; }
-    // Set padding
-    pad = 8;
-    // Draw highlight behind selected bit
-    if (debug) console.log(`drawPallete highlighting bit ${currentBrush}`);
-    bitpalleteContext.fillStyle = "#00ff00";
-    bitpalleteContext.fillRect(currentBrush*(tileWidth+pad)-1, -1, tileWidth+2, tileHeight+3);
-    // Draw bits
-    for(var t = 0; t < tiles.length; ++t){
-        if (debug) console.log(`drawPallete drawing bit ${t}`);
-        bitpalleteContext.drawImage(getTileImage(t), (t*(tileWidth+pad)), 1);
-    }
-}
-
 function initializePallete(){
     // TODO - REPLACE SELECTED BIT HIGHLIGHTING WITH "CURRENT BRUSH" SECTION
     if (debug) console.log("initializePallete() initializing pallete...")
@@ -264,11 +254,13 @@ function initializePallete(){
             if (debug) console.log(`initializePallete() changing selected bit to ${this.brushvalue}`);
             changeBrush(this.brushvalue);
         }
+        tile.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
         bitpallete.appendChild(tile);
     }
     // Draw highlight behind selected bit
     if (debug) console.log(`initializePallete() highlighting bit-${currentBrush}`);
     tile = document.getElementById(`bit-${currentBrush}`);
+    tile.style.webkitFilter = "brightness(100%)";
     tile.classList.remove("bit");
     tile.classList.add("bit-selected");
 }
@@ -280,11 +272,13 @@ function changeBrush(new_value){
     tile = document.getElementById(`bit-${old_value}`);
     tile.classList.remove("bit-selected");
     tile.classList.add("bit");
+    tile.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
     // add bit-selected class to new brush in bit-pallete
     if (debug) console.log(`changeBrush(${new_value}) updating bit-${new_value}'s classes`);
     tile = document.getElementById(`bit-${new_value}`);
     tile.classList.remove("bit");
     tile.classList.add("bit-selected");
+    tile.style.webkitFilter = "brightness(100%)";
     // update currentBrush
     currentBrush = new_value;
 }
@@ -325,6 +319,7 @@ function clearTilemap(){
 }
 
 function drawBitcanvas(){
+    // TODO - Avoid redrawing duplicate frames
     if(bitcanvasContext==null) { return; }
     // Calculate FPS
     var sec = Math.floor(Date.now()/1000);
@@ -335,13 +330,17 @@ function drawBitcanvas(){
     }
     else { frameCount++; }
     // Draw tiles per tileMap
+    bitcanvas.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
+    if (gpuKiller) bitcanvasContext.filter = `brightness(${tile_brightness_percent}%)`;
     for(var y = 0; y < mapRows; ++y){
         for(var x = 0; x < mapColumns; ++x){
             bitcanvasContext.drawImage(getTileImage(tileMap[y][x]), x*tileWidth, y*tileHeight);
         }
     }
+    if (gpuKiller) bitcanvasContext.filter = "brightness(100%)";
 
     // Draw tile frame and current brush under mouse cursor if showBrush is true
+    // TODO - Pull this out to separate canvas so we can keep the brightness 100%
     if (showBrush) {
         if(brushing){
             bitcanvasContext.fillStyle = "#ffffff";
@@ -354,6 +353,7 @@ function drawBitcanvas(){
     }
 
     // Draw FPS counter and debug info
+    // TODO - Draw shape behind debug text
     if (debug) {
         bitcanvasContext.fillStyle = "#00ff00";
         bitcanvasContext.fillText(
