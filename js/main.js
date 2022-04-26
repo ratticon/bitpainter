@@ -445,9 +445,10 @@ function drawBitcanvas(){
 
     // Draw FPS counter and debug info
     // TODO - Draw shape behind debug text
+    // TODO - Move debug info off of canvas
     if (debug) {
         bitcanvasContext.fillStyle = "#002222";
-        bitcanvasContext.fillRect(0,0,640,20);
+        bitcanvasContext.fillRect(0,0,99999,24);
         bitcanvasContext.fillStyle = "#00ff00";
         bitcanvasContext.fillText(
             "FPS: " + framesLastSecond
