@@ -18,7 +18,14 @@ var gpuKiller = false;
 
 // Initialize variables and counters
 var bitcanvasContext = null;
-var mousePosition = {x: 0, y: 0, col: 0, row: 0, col_x: 0, row_y: 0};
+var mousePosition = {
+    x: 0, y: 0,
+    row: 0, col: 0,
+    last_row: 0, last_col: 0,
+    cell_x: 0, cell_y: 0,
+    changed_cell: false
+};
+var redrawNeeded = true;
 var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
 var showBrush = false;
 var showRaw = false;
@@ -162,8 +169,12 @@ window.onload = function() {
     // SET UP BITCANVAS MOUSE TRACKING AND BRUSHING TRIGGERS
     bitcanvas.addEventListener('mousemove', function(e) {
         mousePosition = getmousePosition(bitcanvas, tileWidth, tileHeight, e);
+        if(mousePosition.changed_cell){
+            redrawNeeded = true;
+        }
         if (brushing){
             setTileValue(mousePosition.row,mousePosition.col,currentBrush);
+            redrawNeeded = true;
         }
     }, false);
     bitcanvas.addEventListener('mouseenter', function(e) {
@@ -177,6 +188,7 @@ window.onload = function() {
     bitcanvas.addEventListener('mousedown', function(e) {
         setTileValue(mousePosition.row,mousePosition.col,currentBrush);
         brushing = true;
+        redrawNeeded = true;
     }, false);
     bitcanvas.addEventListener('mouseup', function(e){
         brushing = false;
@@ -218,6 +230,7 @@ function toggleRaw(){
         rawButton.classList.add("button-toggled");
         rawButton.textContent="raw_on";
     }
+    redrawNeeded = true;
 }
 
 function toggleDebug(){
@@ -231,29 +244,41 @@ function toggleDebug(){
         debugButton.classList.add("button-toggled");
         debugButton.textContent="debug on";
     }
+    redrawNeeded = true;
 }
 
 function getmousePosition(canvas, col_width_px, row_height_px, e){
     var rect = canvas.getBoundingClientRect();
-    col_x = 0;
-    row_y = 0;
-    mouse_x = e.clientX - rect.left;
-    mouse_y = e.clientY - rect.top;
-    for (let c = 0; c < mouse_x; c+=col_width_px) {
-        col_x = c;
-    }
-    mouse_col = col_x / col_width_px;
+    var mouse_x = e.clientX - rect.left;
+    var mouse_y = e.clientY - rect.top;
+
+    // Calculate current row number and cell y coordinate
+    var cell_y = 0;
     for (let r = 0; r < mouse_y; r+=row_height_px) {
-        row_y = r;
+        cell_y = r;
     }
-    mouse_row = row_y / row_height_px;
+    var mouse_row = cell_y / row_height_px;
+
+    // Calculate current column number and cell x coordinate
+    var cell_x = 0;
+    for (let c = 0; c < mouse_x; c+=col_width_px) {
+        cell_x = c;
+    }
+    var mouse_col = cell_x / col_width_px;
+
+    // Check if cursor entered a new cell
+    var changed_cell = false;
+    if ((mouse_row != mousePosition.row)||(mouse_col != mousePosition.col)){
+        changed_cell = true;
+    }
     return {
         x: mouse_x,
         y: mouse_y,
-        col: mouse_col,
-        col_x: col_x,
         row: mouse_row,
-        row_y: row_y
+        col: mouse_col,
+        cell_x: cell_x,
+        cell_y: cell_y,
+        changed_cell: changed_cell
     };
 }
 
@@ -279,12 +304,12 @@ function getTileValue(row,column){
 
 function setTileValue(row,column,newValue){
     // Writes a tile value to the tileMap
-    //TODO - VALIDATE newValue IS A VALID TILE BEFORE SETTING
     var oldValue = tileMap[row][column];
     newValue = hexToChar(newValue);
-    tileMap[row][column] = newValue;
-    var finalValue = tileMap[row][column];
-    if (debug) console.log(`setTileValue(${row},${column},${newValue}) changed [${row}][${column}] from '${oldValue}' to '${finalValue}'`);
+    if (oldValue != newValue){
+        tileMap[row][column] = newValue;
+        if (debug) console.log(`setTileValue(${row},${column},${newValue}) changed [${row}][${column}] from '${oldValue}' to '${tileMap[row][column]}'`);
+    }
 }
 
 function initializePallete(){
@@ -350,6 +375,7 @@ function newCanvas(){
         document.getElementById("confirm-container").hidden=true;
         currentFilename = getTimestamp();
         if (debug) console.log(`newCanvas() set currentFilename to ${currentFilename}`);
+        redrawNeeded = true;
     }
     // set no button to do nothing and hide confirm-container
     document.getElementById("confirm-noButton").onclick = function () {
@@ -375,8 +401,8 @@ function clearTilemap(){
 }
 
 function drawBitcanvas(){
-    // TODO - Avoid redrawing duplicate frames
     if(bitcanvasContext==null) { return; }
+
     // Calculate FPS
     var sec = Math.floor(Date.now()/1000);
     if(sec!=currentSecond){
@@ -385,33 +411,43 @@ function drawBitcanvas(){
         frameCount = 1;
     }
     else { frameCount++; }
-    // Draw tiles per tileMap
-    bitcanvas.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
-    if (gpuKiller) bitcanvasContext.filter = `brightness(${tile_brightness_percent}%)`;
-    for(var y = 0; y < tileMap.length; ++y){
-        for(var x = 0; x < tileMap[y].length; ++x){
-            tile_name = charToHex(tileMap[y][x]);
-            bitcanvasContext.drawImage(getTileImage(tile_name), x*tileWidth, y*tileHeight);
-        }
-    }
-    if (gpuKiller) bitcanvasContext.filter = "brightness(100%)";
 
-    // Draw tile frame and current brush under mouse cursor if showBrush is true
-    // TODO - Pull this out to separate canvas so we can keep the brightness 100%
-    if (showBrush) {
-        if(brushing){
-            bitcanvasContext.fillStyle = "#ffffff";
-        } else{
-            bitcanvasContext.fillStyle = "#00ff00";
+    // Draw tiles per tileMap if redrawNeeded
+    if (redrawNeeded){
+        bitcanvas.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
+        if (gpuKiller) bitcanvasContext.filter = `brightness(${tile_brightness_percent}%)`;
+        for(var y = 0; y < tileMap.length; ++y){
+            for(var x = 0; x < tileMap[y].length; ++x){
+                tile_name = charToHex(tileMap[y][x]);
+                bitcanvasContext.drawImage(getTileImage(tile_name), x*tileWidth, y*tileHeight);
+            }
         }
-        bitcanvasContext.fillRect(mousePosition.col_x-1, mousePosition.row_y-1, tileWidth+2, tileHeight+2);
-        bitcanvasContext.fillStyle = "#000000";
-        bitcanvasContext.drawImage(getTileImage(currentBrush), mousePosition.col_x, mousePosition.row_y);
+        if (gpuKiller) bitcanvasContext.filter = "brightness(100%)";
+
+        // Draw tile frame and current brush under mouse cursor if showBrush is true
+        // TODO - Pull this out to separate canvas so we can keep the brightness 100%
+        if (showBrush) {
+            if(brushing){
+                bitcanvasContext.fillStyle = "#ffffff";
+            } else{
+                bitcanvasContext.fillStyle = "#00ff00";
+            }
+            bitcanvasContext.fillRect(mousePosition.cell_x-1, mousePosition.cell_y-1, tileWidth+2, tileHeight+2);
+            bitcanvasContext.fillStyle = "#000000";
+            bitcanvasContext.drawImage(getTileImage(currentBrush), mousePosition.cell_x, mousePosition.cell_y);
+        }
+
+        // Update rawText area
+        updateRawText();
+        // Reset redrawNeeded
+        redrawNeeded = false;
     }
 
     // Draw FPS counter and debug info
     // TODO - Draw shape behind debug text
     if (debug) {
+        bitcanvasContext.fillStyle = "#002222";
+        bitcanvasContext.fillRect(0,0,640,20);
         bitcanvasContext.fillStyle = "#00ff00";
         bitcanvasContext.fillText(
             "FPS: " + framesLastSecond
@@ -421,9 +457,6 @@ function drawBitcanvas(){
             + "   brushing=" + brushing,8,16
         );
     }
-
-    // Update rawText area
-    updateRawText();
 
     // Request next frame, looping this function
     // UNCOMMENT THIS FOR LOOPHELL
@@ -479,6 +512,7 @@ function uploadJSON(){
             reader.readAsText(file);
             currentFilename = file.name;
             if (debug) console.log(`uploadJSON() set currentFilename to ${currentFilename}`);
+            redrawNeeded = true;
         } else {
             alert("File not supported, .txt or .json files only");
         }
