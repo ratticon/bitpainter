@@ -249,8 +249,8 @@ function toggleDebug(){
 
 function getmousePosition(canvas, col_width_px, row_height_px, e){
     var rect = canvas.getBoundingClientRect();
-    var mouse_x = e.clientX - rect.left;
-    var mouse_y = e.clientY - rect.top;
+    var mouse_x = ((e.clientX - rect.left)|0);
+    var mouse_y = ((e.clientY - rect.top)|0);
 
     // Calculate current row number and cell y coordinate
     var cell_y = 0;
