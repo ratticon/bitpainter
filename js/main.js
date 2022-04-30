@@ -36,7 +36,6 @@ if (debug) console.log(`CurrentFilename set to \'${currentFilename}\'`)
 
 // Define tile map dimensions
 var tileWidth = 8, tileHeight = 16;
-var mapColumns = 80, mapRows = 30;
 
 // Define initial tile map
 var tileMapString = `1/-#--------------------------------------------------------------------------80
@@ -75,8 +74,8 @@ var tileMap = [];
 for (let row = 0; row < tileMapLines.length; row++) {
     tileMap.push(tileMapLines[row].split(''));
 }
-// tileMap = tileMapString.split('\n');
-console.log(tileMap);
+var mapRows = tileMap.length;
+var mapColumns = tileMap[0].length;
 
 // Define tile image sources
 var bitsetsIndexPath = 'bitsets/bitsets_index.json';
@@ -206,12 +205,9 @@ window.onload = function() {
 function updateRawText(){
     if (showRaw){
         document.getElementById("rawdata-container").hidden=false;
-        text = '';
-        for (let row = 0; row < tileMap.length; row++) {
-            text += tileMap[row].join('');
-            text += '\n'
-        }
-        rawText.textContent = text;
+        rawText.textContent = tileMap.map(function (row) {
+            return row.join('');
+        }).join('\n');
         rawText.cols = mapColumns;
         rawText.rows = mapRows;
     }
