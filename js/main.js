@@ -13,11 +13,11 @@
 // TODO - Write bitset changing (dropdown list with selectable bitsets - needs to handle missing tiles though)
 
 // Set Debug flags
-var debug = true;
+let debug = true;
 var gpuKiller = false;
 
 // Initialize variables and counters
-var bitcanvasContext = null;
+let bitcanvasContext = null;
 var mousePosition = {
     x: 0, y: 0,
     row: 0, col: 0,
@@ -25,20 +25,26 @@ var mousePosition = {
     cell_x: 0, cell_y: 0,
     changed_cell: false
 };
-var redrawNeeded = true;
-var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
-var showBrush = false;
-var showRaw = false;
-var currentBrush = '#';
-var brushing = false;
-var currentFilename = getTimestamp();
+let tileMapModified = false;
+let redrawNeeded = true;
+let currentSecond = 0, frameCount = 0, framesLastSecond = 0;
+let showBrush = false;
+let showRaw = true;
+let currentBrush = '#';
+let brushing = false;
+let currentFilename = getTimestamp();
 if (debug) console.log(`CurrentFilename set to \'${currentFilename}\'`)
 
 // Define tile map dimensions
-var tileWidth = 8, tileHeight = 16;
+let tileMap = []
+let mapRows = 0;
+let mapColumns = 0;
+let tileWidth = 8;
+let tileHeight = 16;
 
 // Define initial tile map
-var tileMapString = `1/-#--------------------------------------------------------------------------80
+async function initializeTilemap() {
+    let tileMapString = `1/-#--------------------------------------------------------------------------80
 2-----------------------------------------------------------------------------80
 3-----------------------------------------------------------------------------80
 4-----------------------------------------------------------------------------80
@@ -68,53 +74,48 @@ var tileMapString = `1/-#-------------------------------------------------------
 28----------------------------------------------------------------------------80
 29----------------------------------------------------------------------------80
 30----------------------------------------------------------------------------8\u03A9`;
-// TEST - Convert tileMapString to tileMap arrays
-var tileMapLines = tileMapString.split('\n');
-var tileMap = [];
-for (let row = 0; row < tileMapLines.length; row++) {
-    tileMap.push(tileMapLines[row].split(''));
+    // TEST - Convert tileMapString to tileMap arrays
+    let tileMapLines = tileMapString.split('\n');
+    tileMap = [];
+    for (let row = 0; row < tileMapLines.length; row++) {
+        tileMap.push(tileMapLines[row].split(''));
+    }
+    mapRows = tileMap.length;
+    mapColumns = tileMap[0].length;
+    tileMapModified = true;
+    return true;
 }
-var mapRows = tileMap.length;
-var mapColumns = tileMap[0].length;
+
 
 // Define tile image sources
-var bitsetsIndexPath = 'bitsets/bitsets_index.json';
-var bitsets_available = new Array();
-var bitset_map = new Array();
-var currentBitset = 'zap-ext-vga16';
-var tiles = {};
-// loadBitsetsIndex();
-// loadBitset('zap-ext-vga16');
+let bitsetsIndexPath = 'bitsets/bitsets_index.json';
+let bitset_map = [];
+let currentBitset = 'zap-ext-vga16';
+let tiles = {};
 
 // Define tile brightness (DOS-like gray = 68%)
-var tile_brightness_percent = 68;
+let tile_brightness_percent = 68;
 
 /**
- * Fetches data from bitsets/bitsets_index.json and loads into bitsets[] Array.
- * @param {boolean} loadDefault defaults to True. Loads 'default' bitset into tiles array after loading Bitsets index
+ * Fetches data from bitsets/bitsets_index.json and loads into bitsets_available[] Array.
  */
-function loadBitsetsIndex(loadDefault=true) {
-    fetch(bitsetsIndexPath)
-    .then(function (response){
-        return response.json();
-    })
-    .then(function (data){
+async function loadBitsetsIndex() {
+    try {
+        let response = await fetch(bitsetsIndexPath);
+        let data = await response.json();
         bitsets_available = data.bitsets;
-        if (debug) console.log(`${bitsetsIndexPath} defines ${bitsets_available.length} bitsets`);
+        if (debug) console.log(`loadBitsetsIndex: ${bitsetsIndexPath} defines ${bitsets_available.length} bitsets`);
         tmp = [];
         for (let i = 0; i < bitsets_available.length; i++) {
             tmp.push(bitsets_available[i].name)
         }
-        if (debug) console.log(`Available bitsets: ${tmp}`);
-        if(loadDefault){
-            // loadBitset('default');
-            loadBitset(currentBitset);
-        };
-    })
-    .catch(function (error){
-        console.error(`Failed to load ${bitsetsIndexPath}:`);
-        console.error(error);
-    });
+        if (debug) console.log(`loadBitsetsIndex: Available bitsets: ${tmp}`);
+        return true;
+    } catch(error){
+        console.log(`loadBitsetsIndex: Failed to download ${bitsetsIndexPath}`)
+        console.log(error);
+        return false;
+    }
 }
 
 /**
@@ -122,69 +123,54 @@ function loadBitsetsIndex(loadDefault=true) {
  * @param {string} name name of bitset to load (as defined by name property in bitsets_index.json)
  * @returns {boolean} true if successful
  */
-function loadBitset(name) {
+async function loadBitset(name) {
     try {
-        if(bitsets_available.length < 1){
+        // Return false if bitsets_available is empty
+        if (bitsets_available.length < 1) {
             console.error(`loadBitset(\'${name}\') failed: bitsets_available[] is empty`);
             return false
         }
-    } catch (error) {
-        // Fail early if bitsets[] is empty or undefined
-        console.error(`loadBitset(\'${name}\') failed: ${error}`)
-        return false
-    }
-    // Locate index of requested bitset
-    // Fail if requested bitset not found in bitsets[]
-    var set_index = -1;
-    for (let i = 0; i < bitsets_available.length; i++) {
-        if (bitsets_available[i].name == name){
-            if (debug) console.log(`loadBitset(${name}) found \'${name}\' at bitsets_available[${i}]`);
-            set_index = i;
-            break
+        // Locate index of requested bitset
+        // Fail if requested bitset not found in bitsets[]
+        var set_index = -1;
+        for (let i = 0; i < bitsets_available.length; i++) {
+            if (bitsets_available[i].name == name){
+                if (debug) console.log(`loadBitset(${name}) found \'${name}\' at bitsets_available[${i}]`);
+                set_index = i;
+                break
+            }
         }
-    }
-    if(set_index < 0){
-        console.error(`loadBitset(\'${name}\') failed: \'${name}\' not found in bitsets_available[]`);
-        return false
-    }
-    // Fetch map.json file containing unicode mappings and store in 
-    bitset_path = `bitsets/${bitsets_available[set_index].path}/`;
-    map_path = bitset_path + "map.json";
-    if (debug) console.log(`loadBitset loading ${map_path}...`);
-    fetch(map_path)
-    .then(function (response){
-        return response.json();
-    })
-    .then(function (data){
-        bitset_map = data;
+        if(set_index < 0){
+            console.error(`loadBitset(\'${name}\') failed: \'${name}\' not found in bitsets_available[]`);
+        }
+        // Fetch map.json file containing unicode mappings and store in map_path
+        bitset_path = `bitsets/${bitsets_available[set_index].path}/`;
+        map_path = bitset_path + "map.json";
+        if (debug) console.log(`loadBitset loading ${map_path}...`);
+        let response = await fetch(map_path);
+        let bitset_map = await response.json();
         if (debug) console.log(`loadBitset read ${bitset_map.bits.length} bits.`);
-         // Load the bitset bits into tiles[]
-         tiles = {};
-         for (let t = 0; t < bitset_map.bits.length; t++) {
-             tile_name = bitset_map.bits[t].split('.',1)[0];
-             tile_path = `${bitset_path}${bitset_map.bits[t]}`;
-             if (debug) console.log(`loadBitset(${name}) appending tile ${tile_name} (${tile_path})`);
-             tiles[tile_name] = newImage(tile_path);
-         }
-    })
-    .catch(function (error){
-        console.error(`loadBitset failed to load ${name}:`);
+            // Load the bitset bits into tiles[]
+            tiles = {};
+            for (let t = 0; t < bitset_map.bits.length; t++) {
+                tile_name = bitset_map.bits[t].split('.',1)[0];
+                tile_path = `${bitset_path}${bitset_map.bits[t]}`;
+            //  if (debug) console.log(`loadBitset(${name}) appending tile ${tile_name} (${tile_path})`);
+                tiles[tile_name] = newImage(tile_path);
+        }
+        return true;
+    } catch (error) {
+        console.error(`loadBitset(\'${name}\') failed:`);
         console.error(error);
         return false
-    });
-    return true
+    }
 }
 
 window.onload = function() {
     // SET UP BITCANVAS
-    var bitcanvas = document.getElementById("bitcanvas");
+    let bitcanvas = document.getElementById("bitcanvas");
     bitcanvasContext = bitcanvas.getContext("2d");
     bitcanvasContext.font = "12px monospace";
-
-    // SET UP BIT PALLETE
-    bitpallete = document.getElementById("bitpallete-container");
-    loadBitsetsIndex();
-    initializePallete();
 
     // SET UP BITCANVAS MOUSE TRACKING AND BRUSHING TRIGGERS
     bitcanvas.addEventListener('mousemove', function(e) {
@@ -215,20 +201,45 @@ window.onload = function() {
     }, false);
 
     // SET UP RAW DATA TEXTAREA
-    rawText = document.getElementById("rawText");
-    rawdataContainer = document.getElementById("rawdata-container");
+    // rawText = document.getElementById("rawText");
+    // rawdataContainer = document.getElementById("rawdata-container");
     updateRawText();
 
+    // SET UP BIT PALLETE (LOAD IMAGES - SLOW)
+    bitpallete = document.getElementById("bitpallete-container");
+    startup();
+}
+
+async function startup(){
+    let bitsetIndex_loaded = await loadBitsetsIndex();
+    console.log(`bitsetIndex_loaded=${bitsetIndex_loaded}`);
+    let bitset_loaded = await loadBitset(currentBitset);
+    console.log(`bitset_loaded=${bitset_loaded}`);
+    let pallete_initialized = await initializePallete();
+    console.log(`pallete_initialized=${pallete_initialized}`);
+    let bitcanvas_initialized = await initializeTilemap();
+    let startup_delay = await delay(300);
     // BEGIN CANVAS DRAWING LOOP
+    if (debug) console.log("STARTING ANIMATION!");
     requestAnimationFrame(drawBitcanvas);
+}
+
+async function delay(ms) {
+    return new Promise(resolve => {
+        setTimeout(() => { resolve('') }, ms);
+    })
 }
 
 function updateRawText(){
     if (showRaw){
+        if (debug) console.log("UPDATING RAW TEXT");
+        const rawText = document.getElementById("rawText")
         document.getElementById("rawdata-container").hidden=false;
         rawText.textContent = tileMap.map(function (row) {
             return row.join('');
         }).join('\n');
+        // console.log(`mapColumns=${mapColumns}`);
+        // console.log(`mapRows=${mapRows}`);
         rawText.cols = mapColumns;
         rawText.rows = mapRows;
     }
@@ -328,41 +339,47 @@ function setTileValue(row,column,newValue){
         tileMap[row][column] = newValue;
         if (debug) console.log(`setTileValue(${row},${column},${newValue}) changed [${row}][${column}] from '${oldValue}' to '${tileMap[row][column]}'`);
     }
+    tileMapModified = true;
 }
 
-function initializePallete(){
+async function initializePallete(){
     // TODO - REPLACE SELECTED BIT HIGHLIGHTING WITH "CURRENT BRUSH" SECTION
     if (debug) console.log("initializePallete() initializing pallete...")
-    // Generate enough hex addresses for bitset
-    bitNames = []
-    while (bitNames.length < Object.keys(tiles).length) {
-        bitNames.push(`0x${bitNames.length.toString(16).padStart(3,0)}`);
-    }
-    if (debug) console.log(`bitNames[] contains ${bitNames.length} keys`);
-    if (debug) console.log(`tiles{} contains ${Object.keys(tiles).length} keys`);
-
-    // Draw bits
-    bitNames.forEach(bitName => {
-        if (debug) console.log(`initializePallete appending bit-${bitName}`);
-        tile = getTileImage(bitName);
-        tile.classList.add("bit")
-        tile.id = `bit-${bitName}`;
-        // tile.brushvalue = bitName;
-        tile.brushvalue = hexToChar(bitName);
-        tile.onclick = function() {
-            if (debug) console.log(`initializePallete() changing selected bit to ${this.brushvalue}`);
-            changeBrush(this.brushvalue);
+    try {
+        // Generate enough hex addresses for bitset
+        let bitNames = []
+        while (bitNames.length < Object.keys(tiles).length) {
+            bitNames.push(`0x${bitNames.length.toString(16).padStart(3,0)}`);
         }
-        tile.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
-        bitpallete.appendChild(tile);
-    });
-    // Draw highlight behind selected bit
-    currentBit = 'bit-' + charToHex(currentBrush);
-    if (debug) console.log(`initializePallete() highlighting ${currentBit}`);
-    tile = document.getElementById(currentBit);
-    tile.style.webkitFilter = "brightness(100%)";
-    tile.classList.remove("bit");
-    tile.classList.add("bit-selected");
+        if (debug) console.log(`bitNames[] contains ${bitNames.length} keys`);
+        if (debug) console.log(`tiles{} contains ${Object.keys(tiles).length} keys`);
+
+        // Draw bits
+        bitNames.forEach(bitName => {
+            // if (debug) console.log(`initializePallete appending bit-${bitName}`);
+            tile = getTileImage(bitName);
+            tile.classList.add("bit")
+            tile.id = `bit-${bitName}`;
+            tile.brushvalue = hexToChar(bitName);
+            tile.onclick = function() {
+                if (debug) console.log(`initializePallete() changing selected bit to ${this.brushvalue}`);
+                changeBrush(this.brushvalue);
+            }
+            tile.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
+            bitpallete.appendChild(tile);
+        });
+        // Draw highlight behind selected bit
+        currentBit = 'bit-' + charToHex(currentBrush);
+        if (debug) console.log(`initializePallete() highlighting ${currentBit}`);
+        tile = document.getElementById(currentBit);
+        tile.style.webkitFilter = "brightness(100%)";
+        tile.classList.remove("bit");
+        tile.classList.add("bit-selected");
+        redrawNeeded = true;
+        return true
+    } catch {
+        return false
+    }
 }
 
 function changeBrush(new_value){
@@ -422,8 +439,10 @@ function clearTilemap(){
 }
 
 function drawBitcanvas(){
-    if(bitcanvasContext==null) { return; }
-
+    if(bitcanvasContext==null) {
+        console.error("drawBitcanvas: bitcanvasContext=null!");
+        return false;
+    }
     // Calculate FPS
     var sec = Math.floor(Date.now()/1000);
     if(sec!=currentSecond){
@@ -435,8 +454,10 @@ function drawBitcanvas(){
 
     // Draw tiles per tileMap if redrawNeeded
     if (redrawNeeded){
+        bitcanvasContext.clearRect(0, 0, bitcanvas.width, bitcanvas.height);
         bitcanvas.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
         if (gpuKiller) bitcanvasContext.filter = `brightness(${tile_brightness_percent}%)`;
+        if (debug) console.log("REDRAWING TILES");
         for(var y = 0; y < tileMap.length; ++y){
             for(var x = 0; x < tileMap[y].length; ++x){
                 tile_name = charToHex(tileMap[y][x]);
@@ -459,7 +480,10 @@ function drawBitcanvas(){
         }
 
         // Update rawText area
-        updateRawText();
+        if (tileMapModified) {
+            updateRawText();
+            tileMapModified = false;
+        }
         // Reset redrawNeeded
         redrawNeeded = false;
     }
@@ -484,6 +508,7 @@ function drawBitcanvas(){
     // Request next frame, looping this function
     // UNCOMMENT THIS FOR LOOPHELL
     requestAnimationFrame(drawBitcanvas);
+    return true;
 }
 
 
@@ -518,33 +543,48 @@ function downloadJSON(data, filename) {
     if (debug) console.log(`downloadJSON() opened save dialog`)
 }
 
-function uploadJSON(){
-    var e = document.createElement('div');
-    e.innerHTML = '<input type="file" accept="application/json">';
-    var fileInput = e.firstChild;
-    fileInput.addEventListener('change', function() {
-        var file = fileInput.files[0];
-        if (debug) console.log(`uploadJSON() opening ${file.name}...`);
-        if (file.name.match(/\.(txt|json)$/)) {
-            var reader = new FileReader();
-            reader.onload = function() {
-                var blob = reader.result;
-                var json = JSON.parse(blob);
-                tileMap = json;
-            };
-            reader.readAsText(file);
-            currentFilename = file.name;
-            if (debug) console.log(`uploadJSON() set currentFilename to ${currentFilename}`);
-            redrawNeeded = true;
-        } else {
-            alert("File not supported, .txt or .json files only");
-        }
-    });
-    fileInput.click();
+async function uploadJSON(){
+    try {
+        var e = document.createElement('div');
+        e.innerHTML = '<input type="file" accept="application/json">';
+        var fileInput = e.firstChild;
+        fileInput.addEventListener('change', function() {
+            var file = fileInput.files[0];
+            if (debug) console.log(`uploadJSON() opening ${file.name}...`);
+            if (file.name.match(/\.(txt|json)$/)) {
+                var reader = new FileReader();
+                reader.onload = function() {
+                    try {
+                        var blob = reader.result;
+                        var json = JSON.parse(blob);
+                        tileMap = json;
+                        currentFilename = file.name;
+                        if (debug) console.log(`uploadJSON() set currentFilename to ${currentFilename}`);
+                    } catch (error) {
+                        alert(`Failed to parse ${file.name}`);
+                        return false;
+                    }
+                };
+                reader.readAsText(file);
+                console.log("FILE OPENED!");
+                tileMapModified = true;
+                redrawNeeded = true;
+                return true;
+            } else {
+                alert("File not supported, .txt or .json files only");
+                return false;
+            }
+        });
+        fileInput.click();
+    } catch (error) {
+        console.error("uploadJSON() failed:");
+        console.error(error);
+        return false;
+    }
 }
 
-function openCanvas(){
-    uploadJSON();
+async function openCanvas(){
+    let file_opened = await uploadJSON();
 }
 
 function saveCanvas(filename=currentFilename){
@@ -571,7 +611,7 @@ function charToHex(char){
         return result
     } catch (error) {
         // console.error(`charToHex(${char}) -> ${result}`);
-        return '0x00'
+        return '0x000'
     }
 }
 
