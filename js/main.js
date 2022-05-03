@@ -13,7 +13,7 @@
 // TODO - Write bitset changing (dropdown list with selectable bitsets - needs to handle missing tiles though)
 
 // Set Debug flags
-var debug = false;
+var debug = true;
 var gpuKiller = false;
 
 // Initialize variables and counters
@@ -29,7 +29,7 @@ var redrawNeeded = true;
 var currentSecond = 0, frameCount = 0, framesLastSecond = 0;
 var showBrush = false;
 var showRaw = false;
-var currentBrush = '0xdb';
+var currentBrush = '#';
 var brushing = false;
 var currentFilename = getTimestamp();
 if (debug) console.log(`CurrentFilename set to \'${currentFilename}\'`)
@@ -67,7 +67,7 @@ var tileMapString = `1/-#-------------------------------------------------------
 27----------------------------------------------------------------------------80
 28----------------------------------------------------------------------------80
 29----------------------------------------------------------------------------80
-30----------------------------------------------------------------------------80`;
+30----------------------------------------------------------------------------8\u03A9`;
 // TEST - Convert tileMapString to tileMap arrays
 var tileMapLines = tileMapString.split('\n');
 var tileMap = [];
@@ -105,7 +105,7 @@ function loadBitsetsIndex(loadDefault=true) {
         if (debug) console.log(`Available bitsets: ${tmp}`);
         if(loadDefault){
             // loadBitset('default');
-            loadBitset('zap-vga16');
+            loadBitset('zap-ext-vga16');
         }
     })
     .catch(function (error){
@@ -284,8 +284,9 @@ function getTileImage(tile_name){
         // if (debug) console.log(`getTileImage(${tile_name}) returning ${tiles[tile_name]}`);
         return tiles[tile_name];
     } else {
-        if (debug) console.warn(`getTileImage was asked for tile ${tile_name} which doesn't exist. Returning 0x00`);
-        return tiles['0x00'];
+        // TODO - Try bumping up one hex address. e.g. 0x2d -> 0x02d BEFORE DOING THIS, CHECK WHY BLANK CANVAS IS BAD.
+        if (debug) console.warn(`getTileImage was asked for tile ${tile_name} which doesn't exist. Returning 0x000`);
+        return tiles['0x000'];
     }
 }
 
@@ -301,7 +302,7 @@ function getTileValue(row,column){
 function setTileValue(row,column,newValue){
     // Writes a tile value to the tileMap
     var oldValue = tileMap[row][column];
-    newValue = hexToChar(newValue);
+    // newValue = hexToChar(newValue);
     if (oldValue != newValue){
         tileMap[row][column] = newValue;
         if (debug) console.log(`setTileValue(${row},${column},${newValue}) changed [${row}][${column}] from '${oldValue}' to '${tileMap[row][column]}'`);
@@ -311,22 +312,22 @@ function setTileValue(row,column,newValue){
 function initializePallete(){
     // TODO - REPLACE SELECTED BIT HIGHLIGHTING WITH "CURRENT BRUSH" SECTION
     if (debug) console.log("initializePallete() initializing pallete...")
-    // Generate 256 hex addresses
+    // Generate enough hex addresses for bitset
     bitNames = []
-    while (bitNames.length < 256) {
-        bitNames.push(`0x${bitNames.length.toString(16).padStart(2,0)}`);
+    while (bitNames.length < Object.keys(tiles).length) {
+        bitNames.push(`0x${bitNames.length.toString(16).padStart(3,0)}`);
     }
     if (debug) console.log(`bitNames[] contains ${bitNames.length} keys`);
     if (debug) console.log(`tiles{} contains ${Object.keys(tiles).length} keys`);
 
     // Draw bits
-    // for(var t = 0; t < bitNames.length; ++t){
     bitNames.forEach(bitName => {
         if (debug) console.log(`initializePallete appending bit-${bitName}`);
         tile = getTileImage(bitName);
         tile.classList.add("bit")
         tile.id = `bit-${bitName}`;
-        tile.brushvalue = bitName;
+        // tile.brushvalue = bitName;
+        tile.brushvalue = hexToChar(bitName);
         tile.onclick = function() {
             if (debug) console.log(`initializePallete() changing selected bit to ${this.brushvalue}`);
             changeBrush(this.brushvalue);
@@ -335,8 +336,9 @@ function initializePallete(){
         bitpallete.appendChild(tile);
     });
     // Draw highlight behind selected bit
-    if (debug) console.log(`initializePallete() highlighting bit-${currentBrush}`);
-    tile = document.getElementById(`bit-${currentBrush}`);
+    currentBit = 'bit-' + charToHex(currentBrush);
+    if (debug) console.log(`initializePallete() highlighting ${currentBit}`);
+    tile = document.getElementById(currentBit);
     tile.style.webkitFilter = "brightness(100%)";
     tile.classList.remove("bit");
     tile.classList.add("bit-selected");
@@ -344,15 +346,17 @@ function initializePallete(){
 
 function changeBrush(new_value){
     old_value = currentBrush;
+    oldBit = `bit-${charToHex(currentBrush)}`;
     // remove bit-selected class from old brush in bit-pallete
-    if (debug) console.log(`changeBrush(${new_value}) unselecting bit-${old_value}'s classes`);
-    tile = document.getElementById(`bit-${old_value}`);
+    if (debug) console.log(`changeBrush(${new_value}) unselecting ${oldBit}'s classes`);
+    tile = document.getElementById(oldBit);
     tile.classList.remove("bit-selected");
     tile.classList.add("bit");
     tile.style.webkitFilter = `brightness(${tile_brightness_percent}%)`;
     // add bit-selected class to new brush in bit-pallete
-    if (debug) console.log(`changeBrush(${new_value}) updating bit-${new_value}'s classes`);
-    tile = document.getElementById(`bit-${new_value}`);
+    newBit = `bit-${charToHex(new_value)}`;
+    if (debug) console.log(`changeBrush(${new_value}) updating ${newBit}'s classes`);
+    tile = document.getElementById(newBit);
     tile.classList.remove("bit");
     tile.classList.add("bit-selected");
     tile.style.webkitFilter = "brightness(100%)";
@@ -430,7 +434,7 @@ function drawBitcanvas(){
             }
             bitcanvasContext.fillRect(mousePosition.cell_x-1, mousePosition.cell_y-1, tileWidth+2, tileHeight+2);
             bitcanvasContext.fillStyle = "#000000";
-            bitcanvasContext.drawImage(getTileImage(currentBrush), mousePosition.cell_x, mousePosition.cell_y);
+            bitcanvasContext.drawImage(getTileImage(charToHex(currentBrush)), mousePosition.cell_x, mousePosition.cell_y);
         }
 
         // Update rawText area
@@ -446,12 +450,13 @@ function drawBitcanvas(){
         bitcanvasContext.fillStyle = "#002222";
         bitcanvasContext.fillRect(0,0,99999,24);
         bitcanvasContext.fillStyle = "#00ff00";
+        var currentTile = getTileValue(mousePosition.row,mousePosition.col);
         bitcanvasContext.fillText(
-            "FPS: " + framesLastSecond
-            + "   mousePosition x:" + mousePosition.x + " y:"+ mousePosition.y
-            + "   tileMap[" + mousePosition.row + "][" + mousePosition.col + "]=" + getTileValue(mousePosition.row,mousePosition.col)
-            + "   brush=" + currentBrush
-            + "   brushing=" + brushing,8,16
+            `FPS: ${framesLastSecond}   `
+            + `mousePosition x:${mousePosition.x} y:${mousePosition.y}   `
+            + `tileMap[${mousePosition.row}][${mousePosition.col}]=${currentTile}(${charToHex(currentTile)})   `
+            + `brush=${currentBrush}(${charToHex(currentBrush)})   `
+            + `brushing=${brushing}`,8,16
         );
     }
 
@@ -540,7 +545,7 @@ function charToHex(char){
     // return hex conversion of char
     try {
         char = String(char);
-        result = '0x' + char.charCodeAt(0).toString(16).padStart(2,0);
+        result = '0x' + char.charCodeAt(0).toString(16).padStart(3,0);
         // if (debug) console.log(`charToHex(${char}) -> ${result}`);
         return result
     } catch (error) {
