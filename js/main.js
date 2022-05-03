@@ -79,9 +79,12 @@ var mapColumns = tileMap[0].length;
 
 // Define tile image sources
 var bitsetsIndexPath = 'bitsets/bitsets_index.json';
-var bitsets = new Array();
+var bitsets_available = new Array();
+var bitset_map = new Array();
+var currentBitset = 'zap-ext-vga16';
 var tiles = {};
-loadBitsetsIndex();
+// loadBitsetsIndex();
+// loadBitset('zap-ext-vga16');
 
 // Define tile brightness (DOS-like gray = 68%)
 var tile_brightness_percent = 68;
@@ -96,20 +99,21 @@ function loadBitsetsIndex(loadDefault=true) {
         return response.json();
     })
     .then(function (data){
-        bitsets = data.bitsets;
-        if (debug) console.log(`${bitsetsIndexPath} defines ${bitsets.length} bitsets`);
+        bitsets_available = data.bitsets;
+        if (debug) console.log(`${bitsetsIndexPath} defines ${bitsets_available.length} bitsets`);
         tmp = [];
-        for (let i = 0; i < bitsets.length; i++) {
-            tmp.push(bitsets[i].name)
+        for (let i = 0; i < bitsets_available.length; i++) {
+            tmp.push(bitsets_available[i].name)
         }
         if (debug) console.log(`Available bitsets: ${tmp}`);
         if(loadDefault){
             // loadBitset('default');
-            loadBitset('zap-ext-vga16');
-        }
+            loadBitset(currentBitset);
+        };
     })
     .catch(function (error){
-        console.error(`Failed to load ${bitsetsIndexPath}: ${error}`);
+        console.error(`Failed to load ${bitsetsIndexPath}:`);
+        console.error(error);
     });
 }
 
@@ -120,8 +124,8 @@ function loadBitsetsIndex(loadDefault=true) {
  */
 function loadBitset(name) {
     try {
-        if(bitsets.length < 1){
-            console.error(`loadBitset(\'${name}\') failed: bitsets[] is empty`);
+        if(bitsets_available.length < 1){
+            console.error(`loadBitset(\'${name}\') failed: bitsets_available[] is empty`);
             return false
         }
     } catch (error) {
@@ -132,26 +136,42 @@ function loadBitset(name) {
     // Locate index of requested bitset
     // Fail if requested bitset not found in bitsets[]
     var set_index = -1;
-    for (let i = 0; i < bitsets.length; i++) {
-        if (bitsets[i].name == name){
-            if (debug) console.log(`loadBitset(${name}) found \'${name}\' at bitsets[${i}]`);
+    for (let i = 0; i < bitsets_available.length; i++) {
+        if (bitsets_available[i].name == name){
+            if (debug) console.log(`loadBitset(${name}) found \'${name}\' at bitsets_available[${i}]`);
             set_index = i;
             break
         }
     }
     if(set_index < 0){
-        console.error(`loadBitset(\'${name}\') failed: \'${name}\' not found in bitsets[]`);
+        console.error(`loadBitset(\'${name}\') failed: \'${name}\' not found in bitsets_available[]`);
         return false
     }
-    // Load the bitset bits into tiles[]
-    if (debug) console.log(`bitset \'${name}\' contains ${bitsets[set_index].bits.length} tiles`);
-    tiles = {};
-    for (let t = 0; t < bitsets[set_index].bits.length; t++) {
-        tile_name = bitsets[set_index].bits[t].split('.',1)[0];
-        tile_path = `bitsets/${bitsets[set_index].path}/${bitsets[set_index].bits[t]}`;
-        if (debug) console.log(`loadBitset(${name}) appending tile ${tile_name} (${tile_path})`);
-        tiles[tile_name] = newImage(tile_path);
-    }
+    // Fetch map.json file containing unicode mappings and store in 
+    bitset_path = `bitsets/${bitsets_available[set_index].path}/`;
+    map_path = bitset_path + "map.json";
+    if (debug) console.log(`loadBitset loading ${map_path}...`);
+    fetch(map_path)
+    .then(function (response){
+        return response.json();
+    })
+    .then(function (data){
+        bitset_map = data;
+        if (debug) console.log(`loadBitset read ${bitset_map.bits.length} bits.`);
+         // Load the bitset bits into tiles[]
+         tiles = {};
+         for (let t = 0; t < bitset_map.bits.length; t++) {
+             tile_name = bitset_map.bits[t].split('.',1)[0];
+             tile_path = `${bitset_path}${bitset_map.bits[t]}`;
+             if (debug) console.log(`loadBitset(${name}) appending tile ${tile_name} (${tile_path})`);
+             tiles[tile_name] = newImage(tile_path);
+         }
+    })
+    .catch(function (error){
+        console.error(`loadBitset failed to load ${name}:`);
+        console.error(error);
+        return false
+    });
     return true
 }
 
@@ -163,6 +183,7 @@ window.onload = function() {
 
     // SET UP BIT PALLETE
     bitpallete = document.getElementById("bitpallete-container");
+    loadBitsetsIndex();
     initializePallete();
 
     // SET UP BITCANVAS MOUSE TRACKING AND BRUSHING TRIGGERS
