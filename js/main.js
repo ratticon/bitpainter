@@ -73,7 +73,7 @@ async function initializeTilemap() {
 27----------------------------------------------------------------------------80
 28----------------------------------------------------------------------------80
 29----------------------------------------------------------------------------80
-30----------------------------------------------------------------------------8\u03A9`;
+30----------------------------------------------------------------------------80`;
     // TEST - Convert tileMapString to tileMap arrays
     let tileMapLines = tileMapString.split('\n');
     tileMap = [];
@@ -90,7 +90,7 @@ async function initializeTilemap() {
 // Define tile image sources
 let bitsetsIndexPath = 'bitsets/bitsets_index.json';
 let bitset_map = [];
-let currentBitset = 'zap-ext-vga16';
+let currentBitset = 'zap-vga16';
 let tiles = {};
 
 // Define tile brightness (DOS-like gray = 68%)
@@ -316,9 +316,9 @@ function getTileImage(tile_name){
         // if (debug) console.log(`getTileImage(${tile_name}) returning ${tiles[tile_name]}`);
         return tiles[tile_name];
     } else {
-        // TODO - Try bumping up one hex address. e.g. 0x2d -> 0x02d BEFORE DOING THIS, CHECK WHY BLANK CANVAS IS BAD.
-        if (debug) console.warn(`getTileImage was asked for tile ${tile_name} which doesn't exist. Returning 0x000`);
-        return tiles['0x000'];
+        // TODO - Try bumping up one hex address. e.g. 0x2d -> 0x02d
+        if (debug) console.warn(`getTileImage was asked for tile ${tile_name} which doesn't exist. Returning 0x00`);
+        return tiles['0x00'];
     }
 }
 
@@ -349,7 +349,7 @@ async function initializePallete(){
         // Generate enough hex addresses for bitset
         let bitNames = []
         while (bitNames.length < Object.keys(tiles).length) {
-            bitNames.push(`0x${bitNames.length.toString(16).padStart(3,0)}`);
+            bitNames.push(`0x${bitNames.length.toString(16).padStart(2,0)}`);
         }
         if (debug) console.log(`bitNames[] contains ${bitNames.length} keys`);
         if (debug) console.log(`tiles{} contains ${Object.keys(tiles).length} keys`);
@@ -606,12 +606,12 @@ function charToHex(char){
     // return hex conversion of char
     try {
         char = String(char);
-        result = '0x' + char.charCodeAt(0).toString(16).padStart(3,0);
+        result = '0x' + char.charCodeAt(0).toString(16).padStart(2,0);
         // if (debug) console.log(`charToHex(${char}) -> ${result}`);
         return result
     } catch (error) {
         // console.error(`charToHex(${char}) -> ${result}`);
-        return '0x000'
+        return '0x00'
     }
 }
 
