@@ -29,7 +29,7 @@ let tileMapModified = false;
 let redrawNeeded = true;
 let currentSecond = 0, frameCount = 0, framesLastSecond = 0;
 let showBrush = false;
-let showRaw = true;
+let showRaw = false;
 let currentBrush = '#';
 let brushing = false;
 let currentFilename = getTimestamp();

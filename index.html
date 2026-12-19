@@ -1,47 +1,158 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>bitpainter v0.7</title>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="bitpainter.css">
-    <script type="text/javascript" src="js/main.js"></script>
+    <title>bitpainter v0.8</title>
+    <link rel="stylesheet" href="css/bitpainter.css">
+    <script src="js/cp437.js"></script>
+    <script src="js/fonts.js"></script>
+    <script src="js/palettes.js"></script>
+    <script src="js/webfont.js"></script>
+    <script src="js/formats.js"></script>
+    <script src="js/demos.js"></script>
+    <script src="js/app.js" defer></script>
 </head>
 <body>
-    <header class="header">
-        <span id="bitpainter-logo">bitpainter</span>
-        <span>0.7 by ratticon</span>
-
+    <header>
+        <span id="logo">bitpainter</span>
+        <span class="ver">v0.8 by ratticon</span>
+        <nav id="file-menu">
+            <button data-action="new" title="New canvas">new</button>
+            <button data-action="open" title="Open .json, .ans or .txt">open</button>
+            <select id="demo-select" title="Load a demo artwork (undo to go back)"><option value="">demos…</option></select>
+            <button data-action="save" title="Save project (Ctrl+S)">save.json</button>
+            <span class="sep">|</span>
+            <span class="label">export</span>
+            <button data-action="export-ans" title="ANSI art with SAUCE metadata (for 16colo.rs, ANSI viewers)">.ans</button>
+            <button data-action="export-txt" title="Plain UTF-8 text, no colour">.txt</button>
+            <button data-action="export-html" title="Standalone web page with the art as real text">.html</button>
+            <button data-action="copy-html" title="Copy just the &lt;pre&gt; block for pasting into a site">copy &lt;pre&gt;</button>
+            <button data-action="export-png" title="Image, scaled with crisp pixels">.png</button>
+            <select id="png-scale" title="PNG scale">
+                <option value="1">1×</option>
+                <option value="2" selected>2×</option>
+                <option value="3">3×</option>
+                <option value="4">4×</option>
+            </select>
+        </nav>
+        <input type="file" id="file-input" accept=".json,.ans,.asc,.nfo,.diz,.txt" hidden>
     </header>
-    <div id="controls-container">
-        <a id="newButton" class="btn" href="javascript:void(0)" onclick="newCanvas()">new</a>
-        <a id="loadButton" class="btn" href="javascript:void(0)" onclick="openCanvas()">load.json</a>
-        <a id="saveButton" class="btn" href="javascript:void(0)" onclick="saveCanvas()">save.json</a>
-        <a id="exportButton" class="btn" href="javascript:void(0)" onclick="exportCanvas()">export.png</a>
-        <a id="toggleRawButton" class="btn" href="javascript:void(0)" onclick="toggleRaw()">raw</a>
-        <a id="toggleDebugButton" class="btn faded" href="javascript:void(0)" onclick="toggleDebug()">debug</a>
-    </div>
-    <div id="confirm-container" hidden>
-        <div id="confirm-text">
-            <span id="confirm-message">warning message</span>
-        </div>
-        <div id="confirm-controls">
-            <a id="confirm-yesButton" class="btn" href="javascript:void(0)" onclick="">OK</a>
-            <a id="confirm-noButton" class="btn" href="javascript:void(0)" onclick="">CANCEL</a>
-        </div>
-    </div>
-    <div id="bitcanvas-container">
-        <canvas id="bitcanvas" width="640" height="480">bitpainter canvas</canvas>
-        <br>
-        <div id="bitpallete-container">
-            <span class="bits-label">bits</span>
-        </div>
+    <div id="restore-bar" hidden>
+        <span>You have a session from last time.</span>
+        <button id="restore-yes">restore it</button>
+        <button id="restore-no">start fresh</button>
     </div>
 
-    <div id="rawdata-container" hidden>
-        <label for="rawText">raw:</label>
-        <textarea id="rawText" rows="30" cols="164" readonly="true" wrap="hard">raw data goes here</textarea>
-    </div>
+    <main>
+        <aside id="toolbar" aria-label="Tools">
+            <button class="tool" data-tool="brush" title="Brush (B): paint the current glyph and colours. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
+            <button class="tool" data-tool="half" title="Half-block (H): paint chunky pixels at 80×60 using ▀▄█. Right-click paints the background colour."><span class="icon">▀</span><kbd>H</kbd></button>
+            <button class="tool" data-tool="text" title="Text (T): click, then type. F1–F10 insert block glyphs."><span class="icon">A</span><kbd>T</kbd></button>
+            <button class="tool" data-tool="line" title="Line (L)"><span class="icon">/</span><kbd>L</kbd></button>
+            <button class="tool" data-tool="rect" title="Rectangle (R)"><span class="icon">╔</span><kbd>R</kbd></button>
+            <button class="tool" data-tool="fill" title="Fill (F): flood-fill matching cells"><span class="icon">▒</span><kbd>F</kbd></button>
+            <button class="tool" data-tool="pick" title="Pick (I): copy glyph and colours from a cell. Alt+click does this with any tool."><span class="icon">◘</span><kbd>I</kbd></button>
+            <hr>
+            <button data-action="undo" title="Undo (Ctrl+Z)"><span class="icon">←</span></button>
+            <button data-action="redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)"><span class="icon">→</span></button>
+        </aside>
+
+        <section id="stage">
+            <div id="canvas-wrap">
+                <canvas id="art"></canvas>
+                <canvas id="overlay"></canvas>
+            </div>
+            <div id="preview-box" title="Actual size. Click to jump the main view there.">
+                <div class="preview-head"><span>1× preview</span><button id="preview-close" title="Hide (P)">x</button></div>
+                <div id="preview-scroll"><canvas id="preview"></canvas></div>
+            </div>
+        </section>
+
+        <aside id="panel">
+            <section>
+                <h2>brush</h2>
+                <div id="brush-preview-row">
+                    <canvas id="brush-preview" width="8" height="16"></canvas>
+                    <div id="brush-info"></div>
+                </div>
+                <div class="checks" title="Which parts of a cell the brush, line, rect and fill tools change">
+                    <label><input type="checkbox" id="affect-char" checked> glyph</label>
+                    <label><input type="checkbox" id="affect-fg" checked> fg</label>
+                    <label><input type="checkbox" id="affect-bg" checked> bg</label>
+                </div>
+            </section>
+
+            <section>
+                <h2>colours <small>left: fg · right: bg · X swaps</small></h2>
+                <div class="row"><label>palette <select id="palette-select"></select></label></div>
+                <div id="palette"></div>
+                <p class="hint">shift-click a swatch to edit its colour</p>
+                <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">
+            </section>
+
+            <section>
+                <h2>glyphs <small>F1–F10 shortcuts in red</small></h2>
+                <canvas id="glyphs"></canvas>
+            </section>
+
+            <section id="tool-options">
+                <h2>rect</h2>
+                <label>style
+                    <select id="rect-style">
+                        <option value="brush">brush glyph</option>
+                        <option value="single">single line ┌─┐</option>
+                        <option value="double">double line ╔═╗</option>
+                        <option value="block">blocks ▄█▀</option>
+                    </select>
+                </label>
+                <label><input type="checkbox" id="rect-filled"> filled</label>
+            </section>
+
+            <section>
+                <h2>canvas</h2>
+                <div class="row"><label><input type="checkbox" id="preview-toggle" checked> 1× preview (P)</label></div>
+                <div class="row">
+                    <label>cols <input type="number" id="doc-w" min="1" max="1000" value="80"></label>
+                    <label>rows <input type="number" id="doc-h" min="1" max="2000" value="30"></label>
+                    <button data-action="resize">apply</button>
+                </div>
+                <div class="row">
+                    <label>font <select id="font-select"></select></label>
+                </div>
+                <div class="row">
+                    <label>zoom <select id="zoom">
+                        <option value="1">1×</option>
+                        <option value="2" selected>2×</option>
+                        <option value="3">3×</option>
+                        <option value="4">4×</option>
+                        <option value="5">5×</option>
+                        <option value="6">6×</option>
+                        <option value="7">7×</option>
+                        <option value="8">8×</option>
+                    </select></label>
+                    <label><input type="checkbox" id="grid"> grid (G)</label>
+                </div>
+            </section>
+
+            <section>
+                <h2>info <small>saved in .ans SAUCE + html</small></h2>
+                <label>title <input type="text" id="meta-title" maxlength="35"></label>
+                <label>author <input type="text" id="meta-author" maxlength="20"></label>
+                <label>group <input type="text" id="meta-group" maxlength="20"></label>
+            </section>
+        </aside>
+    </main>
+
+    <footer id="status"></footer>
+
+    <dialog id="confirm">
+        <p id="confirm-message"></p>
+        <div class="row">
+            <button id="confirm-ok">ok</button>
+            <button id="confirm-cancel">cancel</button>
+        </div>
+    </dialog>
+    <div id="toast" hidden></div>
 </body>
 </html>

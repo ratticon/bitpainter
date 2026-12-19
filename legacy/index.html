@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>bitpainter v0.7</title>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="bitpainter.css">
+    <script type="text/javascript" src="js/main.js"></script>
+</head>
+<body>
+    <header class="header">
+        <span id="bitpainter-logo">bitpainter</span>
+        <span>0.7 by ratticon</span>
+
+    </header>
+    <div id="controls-container">
+        <a id="newButton" class="btn" href="javascript:void(0)" onclick="newCanvas()">new</a>
+        <a id="loadButton" class="btn" href="javascript:void(0)" onclick="openCanvas()">load.json</a>
+        <a id="saveButton" class="btn" href="javascript:void(0)" onclick="saveCanvas()">save.json</a>
+        <a id="exportButton" class="btn" href="javascript:void(0)" onclick="exportCanvas()">export.png</a>
+        <a id="toggleRawButton" class="btn" href="javascript:void(0)" onclick="toggleRaw()">raw</a>
+        <a id="toggleDebugButton" class="btn faded" href="javascript:void(0)" onclick="toggleDebug()">debug</a>
+    </div>
+    <div id="confirm-container" hidden>
+        <div id="confirm-text">
+            <span id="confirm-message">warning message</span>
+        </div>
+        <div id="confirm-controls">
+            <a id="confirm-yesButton" class="btn" href="javascript:void(0)" onclick="">OK</a>
+            <a id="confirm-noButton" class="btn" href="javascript:void(0)" onclick="">CANCEL</a>
+        </div>
+    </div>
+    <div id="bitcanvas-container">
+        <canvas id="bitcanvas" width="640" height="480">bitpainter canvas</canvas>
+        <br>
+        <div id="bitpallete-container">
+            <span class="bits-label">bits</span>
+        </div>
+    </div>
+
+    <div id="rawdata-container" hidden>
+        <label for="rawText">raw:</label>
+        <textarea id="rawText" rows="30" cols="164" readonly="true" wrap="hard">raw data goes here</textarea>
+    </div>
+</body>
+</html>
