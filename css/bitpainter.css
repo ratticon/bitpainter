@@ -221,3 +221,18 @@ body > header { grid-row: 1; }
 body > main { grid-row: 3; }
 body > footer { grid-row: 4; }
 #confirm-message { white-space: pre-line; }
+
+/* file name in the header */
+#file-name { margin-left: 14px; padding: 1px 8px; background: #000; color: var(--green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32ch; }
+#file-name:empty { display: none; }
+
+/* palette picker with a colour strip per palette */
+#pal-picker { position: relative; display: inline-block; }
+#pal-button, .pal-item { display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left; font: inherit; }
+#pal-button { min-width: 190px; padding: 3px 6px; background: #000; color: var(--green); border: 1px solid #444; cursor: pointer; }
+#pal-button::after { content: '▼'; position: absolute; right: 8px; top: 4px; font-size: 10px; }
+#pal-list { position: absolute; z-index: 50; top: 100%; left: 0; width: 240px; max-height: 60vh; overflow-y: auto; background: #000; border: 1px solid var(--green); box-shadow: 0 6px 18px rgba(0,0,0,.7); }
+.pal-item { width: 100%; padding: 4px 6px; background: #000; color: #ccc; border: 0; border-bottom: 1px solid #222; cursor: pointer; }
+.pal-item:hover, .pal-item.current { background: #0c1f0c; color: var(--green); }
+.pal-strip { display: grid; grid-template-columns: repeat(16, 1fr); height: 10px; box-shadow: 0 0 0 1px #333; }
+.pal-strip span { display: block; }

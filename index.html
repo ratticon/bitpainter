@@ -18,6 +18,7 @@
     <header>
         <span id="logo">bitpainter</span>
         <span class="ver">v0.8 by ratticon</span>
+        <span id="file-name" title="the file you're working on"></span>
         <nav id="file-menu">
             <button data-action="new" title="New canvas">new</button>
             <button data-action="open" title="Open .json, .ans or .txt">open</button>
@@ -86,7 +87,7 @@
 
             <section>
                 <h2>colours <small>left: fg · right: bg · X swaps</small></h2>
-                <div class="row"><label>palette <select id="palette-select"></select></label></div>
+                <div class="row"><label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label></div>
                 <div id="palette"></div>
                 <p class="hint">shift-click a swatch to edit its colour</p>
                 <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">
@@ -105,6 +106,7 @@
                         <option value="single">single line ┌─┐</option>
                         <option value="double">double line ╔═╗</option>
                         <option value="block">blocks ▄█▀</option>
+                        <option value="sparkle">sparkle crop marks -+-</option>
                     </select>
                 </label>
                 <label><input type="checkbox" id="rect-filled"> filled</label>

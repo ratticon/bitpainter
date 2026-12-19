@@ -334,8 +334,30 @@ function lineCells(x0, y0, x1, y1) {
     return pts;
 }
 
+/** "Sparkle" crop marks, after jp!'s SCINET piece: a + at each corner with dashed arms that
+ *  thin out away from it (--------- -- -), dots above and below, and the arms nearest each +
+ *  in the bright colour. Uses plain ascii, so it works in every font. */
+function sparkleCells(l, r, t, b, fg) {
+    const m = uniMap(state.fontName), code = c => (m.has(c) ? m.get(c) : 32);
+    const hi = fg, lo = (fontGroup(state.fontName) !== 'C64' && fg > 7) ? fg - 8 : fg;
+    const out = [], put = (x, y, ch, f) => { if (ch !== ' ') out.push([x, y, { ch: code(ch), fg: f, bg: null }]); };
+    const outer = '--------- -- -', inner = '--- -- -';
+    const halfW = Math.floor((r - l) / 2), halfH = Math.floor((b - t) / 2);
+    for (const [cx, dx] of [[l, -1], [r, 1]]) {
+        for (const [cy, dy] of [[t, -1], [b, 1]]) {
+            put(cx, cy, '+', hi);
+            [...outer].forEach((ch, k) => put(cx + dx * (k + 1), cy, ch, k < 3 ? hi : lo));
+            [...inner].forEach((ch, k) => { if (k + 1 < halfW) put(cx - dx * (k + 1), cy, ch, k < 3 ? hi : lo); });
+            [':', ' ', '.'].forEach((ch, k) => put(cx, cy + dy * (k + 1), ch, k ? lo : hi));
+            if (halfH > 1) put(cx, cy - dy, '|', lo);
+        }
+    }
+    return out;
+}
+
 function rectCells(x0, y0, x1, y1, style, filled, cell) {
     const l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), b = Math.max(y0, y1);
+    if (style === 'sparkle') return sparkleCells(l, r, t, b, cell.fg != null ? cell.fg : state.fg);
     const out = [];
     const boxCell = ch => ({ ch, fg: cell.fg != null ? cell.fg : state.fg, bg: cell.bg });
     for (let y = t; y <= b; y++) {
@@ -457,6 +479,7 @@ function defaultDoc() {
     const doc = docFromJSON(JSON.stringify(demo.doc));
     doc.meta.palette = PALETTES['C64-style'].slice();
     doc.meta.paletteName = 'C64-style';
+    doc.meta.fileName = `${demo.name} (demo)`;
     return doc;
 }
 
@@ -670,7 +693,41 @@ function buildPaletteSelect() {
     sel.innerHTML = '';
     Object.keys(PALETTES).forEach(n => sel.add(new Option(n, n)));
     sel.add(new Option(CUSTOM, CUSTOM));
+    // The visible picker: each palette's name over a strip of its 16 colours.
+    const list = $('pal-list');
+    list.innerHTML = '';
+    for (const n of Object.keys(PALETTES)) {
+        const item = document.createElement('button');
+        item.type = 'button'; item.className = 'pal-item'; item.dataset.name = n;
+        item.append(n, paletteStrip(PALETTES[n]));
+        item.addEventListener('click', () => {
+            closePaletteList();
+            sel.value = n;
+            sel.dispatchEvent(new Event('change'));
+        });
+        list.appendChild(item);
+    }
 }
+function paletteStrip(colours) {
+    const strip = document.createElement('span');
+    strip.className = 'pal-strip';
+    colours.forEach(c => { const s = document.createElement('span'); s.style.background = c; strip.appendChild(s); });
+    return strip;
+}
+function updatePaletteButton() {
+    const n = state.doc.meta.paletteName;
+    $('pal-button').replaceChildren(n === CUSTOM ? 'custom' : n, paletteStrip(pal()));
+    document.querySelectorAll('.pal-item').forEach(i => i.classList.toggle('current', i.dataset.name === n));
+}
+function closePaletteList() { $('pal-list').hidden = true; }
+$('pal-button').addEventListener('click', e => {
+    e.stopPropagation();
+    const list = $('pal-list');
+    list.hidden = !list.hidden;
+    if (!list.hidden) { const cur = list.querySelector('.current'); if (cur) cur.scrollIntoView({ block: 'nearest' }); }
+});
+document.addEventListener('click', e => { if (!$('pal-picker').contains(e.target)) closePaletteList(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePaletteList(); });
 
 /** Re-renders everything after the document's palette changed. */
 function applyPalette(dirty = true) {
@@ -681,6 +738,7 @@ function applyPalette(dirty = true) {
         m.paletteName = match || CUSTOM;
     }
     $('palette-select').value = m.paletteName;
+    updatePaletteButton();
     buildAtlases(state.fontName);
     buildPalette();
     renderAll();
@@ -925,7 +983,14 @@ function syncMetaFromForm() {
     state.doc.meta.author = $('meta-author').value;
     state.doc.meta.group = $('meta-group').value;
 }
+function showFileName() {
+    const n = state.doc.meta.fileName || 'untitled';
+    $('file-name').textContent = n;
+    document.title = `${n} · bitpainter`;
+}
+
 function syncFormFromMeta() {
+    showFileName();
     $('meta-title').value = state.doc.meta.title || '';
     $('meta-author').value = state.doc.meta.author || '';
     $('meta-group').value = state.doc.meta.group || '';
@@ -944,7 +1009,7 @@ const actions = {
     async new() {
         if (!(await confirmBox('Clear the canvas? (You can still undo.)'))) return;
         pushUndo();
-        const meta = { ...state.doc.meta, title: '' };
+        const meta = { ...state.doc.meta, title: '', fileName: 'untitled' };
         state.doc.meta = meta;
         state.doc.clear();
         ({ fg: state.fg, bg: state.bg } = docDefaults(meta.font));
@@ -954,6 +1019,8 @@ const actions = {
     open() { $('file-input').click(); },
     save() {
         syncMetaFromForm();
+        state.doc.meta.fileName = baseName() + '.json';
+        showFileName();
         download(docToJSON(state.doc), baseName() + '.json', 'application/json');
     },
     'export-ans'() {
@@ -1011,6 +1078,7 @@ $('file-input').addEventListener('change', async e => {
         else if (name.endsWith('.txt')) doc = docFromTextBytes(new Uint8Array(await file.arrayBuffer()));
         else doc = docFromANS(new Uint8Array(await file.arrayBuffer()));
         if (!doc.meta.title) doc.meta.title = file.name.replace(/\.[^.]+$/, '');
+        doc.meta.fileName = file.name;
         openDoc(doc);
         toast(`opened ${file.name} (${doc.w}×${doc.h})`);
     } catch (err) {
@@ -1052,7 +1120,9 @@ demoSelect.addEventListener('change', e => {
     e.target.value = '';
     e.target.blur();
     if (!d) return;
-    openDoc(docFromJSON(JSON.stringify(d.doc)));
+    const doc = docFromJSON(JSON.stringify(d.doc));
+    doc.meta.fileName = `${d.name} (demo)`;
+    openDoc(doc);
     toast(`loaded the ${d.name} demo (undo to go back)`);
 });
 

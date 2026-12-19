@@ -40,4 +40,34 @@ const PALETTES = {
     'C64 (Pepto)': [
         '#000000', '#ffffff', '#68372b', '#70a4b2', '#6f3d86', '#588d43', '#352879', '#b8c76f',
         '#6f4f25', '#433900', '#9a6759', '#444444', '#6c6c6c', '#9ad284', '#6c5eb5', '#959595'],
+    // Trends in the moodboard (87 scene pieces): most are one grey (7) on black, or the grey ramp
+    // 8/7/15 plus ONE hue pair: red 4/12, cyan 3/11, violet 1/5/9/13, gold 6/14 or green 2/10.
+    // These keep the greys and that hue pair exactly, and pull every other colour into the same hue,
+    // so any art turns into that duotone. "paper" is the sk!n look: dark text on light grey.
+    'Scene: grey + red': [
+        '#000000', '#8d144d', '#8d1436', '#8d141f', '#aa0000', '#8d1f14', '#8d3614', '#aaaaaa',
+        '#555555', '#e89d5b', '#e85b9d', '#e85b83', '#ff5555', '#e85b68', '#e8685b', '#ffffff'],
+    'Scene: grey + cyan': [
+        '#000000', '#148d69', '#148d80', '#00aaaa', '#14848d', '#146e8d', '#14578d', '#aaaaaa',
+        '#555555', '#5b8fe8', '#5be8be', '#55ffff', '#5be8d8', '#5bdde8', '#5bc3e8', '#ffffff'],
+    'Scene: grey + violet': [
+        '#000000', '#0000aa', '#22148d', '#39148d', '#50148d', '#aa00aa', '#66148d', '#aaaaaa',
+        '#555555', '#5555ff', '#d45be8', '#e85be1', '#6c5be8', '#ff55ff', '#865be8', '#ffffff'],
+    'Scene: grey + gold': [
+        '#000000', '#8d3014', '#8d4714', '#8d5e14', '#8d7414', '#8d8b14', '#aa5500', '#aaaaaa',
+        '#555555', '#d0e85b', '#e87c5b', '#e8965b', '#e8b05b', '#e8cb5b', '#ffff55', '#ffffff'],
+    'Scene: grey + acid': [
+        '#000000', '#618d14', '#00aa00', '#4a8d14', '#348d14', '#1d8d14', '#148d22', '#aaaaaa',
+        '#555555', '#5be885', '#55ff55', '#b4e85b', '#9ae85b', '#80e85b', '#66e85b', '#ffffff'],
+    'Scene: paper (inverted)': [
+        '#b4b4b4', '#1a1a6a', '#1a5a1a', '#1a5a5a', '#6a1a1a', '#5a1a5a', '#5a3a10', '#111111',
+        '#6e6e6e', '#2a2aa0', '#2a7a2a', '#2a7a7a', '#9a2a2a', '#8a2a8a', '#7a6a10', '#000000'],
+    // Amiga Workbench screens. The real ones had 4 colours (1.3: blue, white, black, orange;
+    // 2.0: grey, black, white, blue); the other slots are filled in to match.
+    'Amiga Workbench 1.3': [
+        '#0055aa', '#002255', '#aa5500', '#3388cc', '#aa3300', '#774488', '#cc6600', '#ffffff',
+        '#000022', '#4488ff', '#ffaa33', '#88bbee', '#ff5500', '#cc88cc', '#ffcc66', '#ff8800'],
+    'Amiga Workbench 2.0': [
+        '#aaaaaa', '#334466', '#446644', '#557799', '#884444', '#665588', '#886644', '#000000',
+        '#777777', '#6688bb', '#66aa66', '#88aacc', '#cc6666', '#aa88cc', '#ccaa66', '#ffffff'],
 };
