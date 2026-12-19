@@ -3,6 +3,8 @@
 A browser-based ANSI/ASCII art painter inspired by DOS demoscene, BBS and NFO art.
 You paint with your keyboard and mouse using the real IBM VGA 8x16 font, CP437 glyphs and the 16-colour text-mode palette.
 
+![Bitpainter v0.8 with the graffiti demo in the C64-style palette](docs/screenshot.png)
+
 To use it, open `index.html` in a browser. There is no build step and no server, and it works offline.
 
 ## Features
