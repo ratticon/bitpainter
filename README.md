@@ -66,10 +66,18 @@ js/webfont.js       the generated woff2, base64 (for the UI and .html export)
 fonts/              bitpainter-vga.woff2 / .ttf, the webfont as files
 tests/              node tests/formats.test.js
 legacy/             bitpainter v0.7 (the traced-bitmap version) and prototypes
-moodboard/, samples/
+moodboard/          local inspiration only, gitignored (never committed)
+samples/            test drawings from v0.7
 ```
 
 ## Credits
 
-The 8x16 font data comes from VileR's [VGA text-mode font collection](https://github.com/viler-int10h/vga-text-mode-fonts) (`FONTS/PC-IBM/VGA8.F16` and `PS2OLD8.F16`). See also [The Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/).
-The "Bitpainter VGA" webfont is generated from that bitmap, one square per pixel.
+Bitpainter stands on other people's work. Thank you to:
+
+- **IBM** for the original VGA (`VGA8.F16`) and PS/2 Model 30 (`PS2OLD8.F16`) 8x16 character ROM fonts, and **VileR** ([int10h.org](https://int10h.org/)) for dumping and collecting them in the [VGA text-mode font collection](https://github.com/viler-int10h/vga-text-mode-fonts). That collection has no licence file; VileR's notes say that, as far as he could determine, distributing these plain bitmap fonts doesn't violate any copyright. The bitmaps are embedded in `js/fonts.js`, and the "Bitpainter VGA" webfont in `fonts/` and `js/webfont.js` is generated from the VGA one, one square per pixel. If you want polished TrueType versions of these fonts, use VileR's [Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/) (CC BY-SA 4.0); it isn't included here.
+- **John Zaitseff** for the [ZAP Linux console fonts](https://zap.org.au/projects/console-fonts-zap) (© John Zaitseff, GNU GPL v3 or later). The glyph bitmaps in `legacy/bitsets/zap-vga16` and `legacy/bitsets/zap-ext-vga16` were traced from those fonts for bitpainter v0.7, so they stay under the GPL; see `legacy/bitsets/NOTICE.md`. The current editor doesn't use them.
+- The CP437 artists, ANSI and ASCII groups, and BBS scene whose work inspired this. The demo pieces in the demos menu are original, made by the scripts in `tools/demo-art`; the crew, board and handle names in them are invented, apart from ratticon's own.
+
+## Licence
+
+Bitpainter is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes WITHOUT ANY WARRANTY. The IBM ROM font bitmaps and the ZAP-derived legacy glyphs keep the terms described under Credits.

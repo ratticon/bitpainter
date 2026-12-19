@@ -215,7 +215,7 @@ def build():
     a.text(52, 8, "bitpainter", 15, 0)
     a.text(62, 8, "[", 14, 0); a.text(63, 8, "93", 15, 0); a.text(65, 8, "]", 14, 0)
     a.text(2, 28, "ansi kids never die", 8, 0)
-    a.text(66, 28, "greetz: acid", 8, 0)
+    a.text(64, 28, "greetz: sysops", 8, 0)
     return a
 
 
