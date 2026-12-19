@@ -33,4 +33,11 @@ const PALETTES = {
     'C64-style': [
         '#000000', '#352879', '#588d43', '#67b6bd', '#68372b', '#6f3d86', '#433900', '#959595',
         '#444444', '#6c5eb5', '#9ad284', '#70a4b2', '#9a6759', '#b86ac1', '#b8c76f', '#ffffff'],
+    // The real Commodore 64 colours (Pepto's measurements) in the C64's own order:
+    // 0 black, 1 white, 2 red, 3 cyan, 4 purple, 5 green, 6 blue, 7 yellow,
+    // 8 orange, 9 brown, 10 light red, 11 dark grey, 12 grey, 13 light green, 14 light blue, 15 light grey.
+    // C64 fonts use this one: a new C64 screen is light blue (14) on blue (6).
+    'C64 (Pepto)': [
+        '#000000', '#ffffff', '#68372b', '#70a4b2', '#6f3d86', '#588d43', '#352879', '#b8c76f',
+        '#6f4f25', '#433900', '#9a6759', '#444444', '#6c6c6c', '#9ad284', '#6c5eb5', '#959595'],
 };

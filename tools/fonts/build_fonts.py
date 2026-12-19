@@ -1,0 +1,169 @@
+"""Builds js/charsets.js, js/fonts.js and js/webfont.js from the original bitmap fonts.
+
+Usage: python3 tools/fonts/build_fonts.py <vga-text-mode-fonts> <libansilove> <petmate> <bitpainter root>
+  vga-text-mode-fonts: https://github.com/viler-int10h/vga-text-mode-fonts
+  libansilove:         https://github.com/ansilove/libansilove (src/fonts/font_amiga_*.h)
+  petmate:             https://github.com/nurpax/petmate (assets/system-charset*.bin)
+Needs fontTools (pip install fonttools brotli).
+"""
+import base64, json, re, sys
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+VTM, ANSILOVE, PETMATE, OUT = sys.argv[1:5]
+
+# ------------------------------------------------------------------ charsets
+# Each charset maps a byte (0-255) to one Unicode character. Every entry is unique, so text
+# (the .json project format, the webfont, the .html export) round-trips byte for byte.
+# Glyphs with no Unicode equivalent use the Private Use Area (U+E000 + byte for Amiga,
+# U+E100 + code for C64 reverse video) and show as their nearest plain character in .txt.
+def pua(base, i): return chr(base + i)
+
+ctrl = '\u0000☺☻♥♦♣♠•◘○◙♂♀♪♫☼►◄↕‼¶§▬↨↑↓→←∟↔▲▼'
+cp437 = [ctrl[i] if i < 32 else ('⌂' if i == 0x7f else bytes([i]).decode('cp437')) for i in range(256)]
+
+# Amiga: ISO-8859-1. The Amiga fonts draw 0x00-0x1F and 0x80-0x9F as reverse-video copies
+# of 0x40-0x5F and 0xA0-0xBF, and 0x7F as a hatch.
+latin1 = []
+for i in range(256):
+    if i < 0x20 or 0x80 <= i < 0xa0: latin1.append(pua(0xE000, i))
+    elif i == 0x7f: latin1.append('▒')
+    else: latin1.append(bytes([i]).decode('latin-1'))
+
+# C64 screen codes (the order of the character ROM), not PETSCII byte codes.
+# 0-127 normal, 128-255 the same glyphs in reverse video.
+ascii_part = '@ABCDEFGHIJKLMNOPQRSTUVWXYZ[£]↑← !"#$%&\'()*+,-./0123456789:;<=>?'
+graphics = {  # 64-127 in the unshifted (upper case + graphics) set
+    64: '─', 65: '♠', 66: '│', 67: '🭸', 68: '🭷', 69: '🭶', 70: '🭺', 71: '🭱', 72: '🭴', 73: '╮',
+    74: '╰', 75: '╯', 76: '🭼', 77: '╲', 78: '╱', 79: '🭽', 80: '🭾', 81: '●', 82: '🭻', 83: '♥',
+    84: '🭰', 85: '╭', 86: '╳', 87: '○', 88: '♣', 89: '🭵', 90: '♦', 91: '┼', 92: '🮌', 93: '┃',
+    94: 'π', 95: '◥', 96: '\u00a0', 97: '▌', 98: '▄', 99: '▔', 100: '▁', 101: '▏', 102: '▒',
+    103: '▕', 104: '🮏', 105: '◤', 106: '🮇', 107: '├', 108: '▗', 109: '└', 110: '┐', 111: '▂',
+    112: '┌', 113: '┴', 114: '┬', 115: '┤', 116: '▎', 117: '▍', 118: '🮈', 119: '🮂', 120: '🮃',
+    121: '▃', 122: '🭿', 123: '▖', 124: '▝', 125: '┘', 126: '▘', 127: '▚'}
+inverse = {' ': '█', '\u00a0': '🮋', '▌': '▐', '▄': '▀', '▖': '▜', '▗': '▛', '▘': '▟', '▝': '▙', '▚': '▞',
+           '▒': '🮐', '▁': '▇', '▂': '▆', '▃': '▅', '▔': '🮆', '▏': '🮋', '▕': '▉', '▎': '🮊', '▍': '🮉',
+           '◤': '◢', '◥': '◣', '●': '◘', '○': '◙'}
+def petscii(lower):
+    t = list(ascii_part) + [graphics[i] for i in range(64, 128)]
+    if lower:
+        for i in range(1, 27): t[i] = chr(ord('a') + i - 1)
+        for i in range(65, 91): t[i] = chr(ord('A') + i - 65)
+        t[94] = '🮕'; t[95] = '🮘'; t[105] = '🮙'; t[122] = '✓'
+    used = set(t)
+    for i in range(128):
+        inv = inverse.get(t[i])
+        if inv and inv not in used: t.append(inv); used.add(inv)
+        else: t.append(pua(0xE100, i))
+    return t
+
+CHARSETS = {'cp437': cp437, 'latin1': latin1, 'petscii-upper': petscii(False), 'petscii-lower': petscii(True)}
+for n, t in CHARSETS.items():
+    assert len(t) == 256 and len(set(t)) == 256, n
+
+# Plain stand-ins used by .txt export for Private Use Area glyphs.
+def plain(name, i):
+    c = CHARSETS[name][i]
+    if not ('\ue000' <= c <= '\uf8ff'): return c
+    if name == 'latin1': return CHARSETS[name][i + 0x40 if i < 0x20 else i + 0x20]
+    return CHARSETS[name][i - 128]
+PLAIN = {n: ''.join(plain(n, i) if plain(n, i) != CHARSETS[n][i] else '' for i in range(256)) for n in CHARSETS}
+
+# ------------------------------------------------------------------ fonts
+def amiga(name):
+    t = open(f'{ANSILOVE}/src/fonts/font_amiga_{name}.h').read()
+    t = t[t.index('{') + 1:t.rindex('}')]
+    return bytes(int(x, 16) for x in re.findall(r'0x[0-9a-fA-F]+', t))
+def vtm(name): return open(f'{VTM}/FONTS/PC-IBM/{name}', 'rb').read()
+def c64(name): return open(f'{PETMATE}/assets/{name}', 'rb').read()
+
+# name: (group, height, charset, SAUCE font name, bytes)
+FONTS = {
+    'IBM VGA 8x16':           ('PC', 16, 'cp437', 'IBM VGA', vtm('VGA8.F16')),
+    'IBM PS/2 Model 30 8x16': ('PC', 16, 'cp437', 'IBM VGA', vtm('PS2OLD8.F16')),
+    'IBM EGA 8x14':           ('PC', 14, 'cp437', 'IBM EGA', vtm('EGA8.F14')),
+    'IBM CGA 8x8':            ('PC', 8, 'cp437', 'IBM VGA50', vtm('CGA.F08')),
+    'Amiga Topaz 1':          ('Amiga', 16, 'latin1', 'Amiga Topaz 1', amiga('topaz_500')),
+    'Amiga Topaz 1+':         ('Amiga', 16, 'latin1', 'Amiga Topaz 1+', amiga('topaz_500_plus')),
+    'Amiga Topaz 2':          ('Amiga', 16, 'latin1', 'Amiga Topaz 2', amiga('topaz_1200')),
+    'Amiga Topaz 2+':         ('Amiga', 16, 'latin1', 'Amiga Topaz 2+', amiga('topaz_1200_plus')),
+    'Amiga MicroKnight':      ('Amiga', 16, 'latin1', 'Amiga MicroKnight', amiga('microknight')),
+    'Amiga MicroKnight+':     ('Amiga', 16, 'latin1', 'Amiga MicroKnight+', amiga('microknight_plus')),
+    'Amiga P0T-NOoDLE':       ('Amiga', 16, 'latin1', 'Amiga P0T-NOoDLE', amiga('pot_noodle')),
+    'Amiga mOsOul':           ('Amiga', 16, 'latin1', 'Amiga mOsOul', amiga('mosoul')),
+    'C64 PETSCII unshifted':  ('C64', 8, 'petscii-upper', 'C64 PETSCII unshifted', None),
+    'C64 PETSCII shifted':    ('C64', 8, 'petscii-lower', 'C64 PETSCII shifted', None),
+}
+def with_reverse(d):  # the C64 ROM holds 128 glyphs; 128-255 are the same in reverse video
+    d = d[:1024]
+    return d + bytes(b ^ 0xff for b in d)
+FONTS['C64 PETSCII unshifted'] = FONTS['C64 PETSCII unshifted'][:4] + (with_reverse(c64('system-charset.bin')),)
+FONTS['C64 PETSCII shifted'] = FONTS['C64 PETSCII shifted'][:4] + (with_reverse(c64('system-charset-lower.bin')),)
+for n, (g, h, cs, sauce, d) in FONTS.items():
+    assert len(d) == 256 * h, (n, len(d))
+
+with open(f'{OUT}/js/charsets.js', 'w', encoding='utf-8') as f:
+    f.write('// Generated by tools/fonts/build_fonts.py. Byte -> Unicode for each character set.\n')
+    f.write('// cp437: IBM PC.  latin1: Amiga (ISO-8859-1).  petscii-*: C64 screen codes, 128-255 reverse video.\n')
+    f.write('// Private Use Area entries are glyphs with no Unicode twin; BP_PLAIN gives a readable stand-in.\n')
+    f.write('const CHARSETS = ' + json.dumps(CHARSETS, ensure_ascii=False) + ';\n')
+    f.write('const BP_PLAIN = ' + json.dumps({n: {str(i): plain(n, i) for i in range(256) if plain(n, i) != CHARSETS[n][i]} for n in CHARSETS}, ensure_ascii=False) + ';\n')
+
+with open(f'{OUT}/js/fonts.js', 'w') as f:
+    f.write('// Generated by tools/fonts/build_fonts.py. Bitmap fonts: 256 glyphs x h rows, one byte per pixel row (MSB = left).\n')
+    f.write('// PC: VileR\'s VGA text-mode font collection (github.com/viler-int10h/vga-text-mode-fonts).\n')
+    f.write('// Amiga: dMG/Trueschool\'s Amiga fonts as packaged by libansilove (BSD-2, see fonts/NOTICE.md).\n')
+    f.write('// C64: the Commodore 64 character ROM, from Petmate (MIT, see fonts/NOTICE.md).\n')
+    f.write('const BP_FONTS = {\n')
+    for n, (g, h, cs, sauce, d) in FONTS.items():
+        f.write(f'  {json.dumps(n)}: {{ group: "{g}", w: 8, h: {h}, charset: "{cs}", sauce: {json.dumps(sauce)}, data: "{base64.b64encode(d).decode()}" }},\n')
+    f.write('};\n')
+
+# ------------------------------------------------------------------ webfonts
+# One square-pixel outline font per bitmap font, so .html exports show the art as real text.
+P = 128
+def webfont(name, h, table, d):
+    upm = h * P
+    asc = h - max(1, h // 4)
+    names = ['.notdef'] + [f'g{i:02x}' for i in range(256)]
+    fb = FontBuilder(upm, isTTF=True); fb.setupGlyphOrder(names)
+    cmap = {ord(c): f'g{i:02x}' for i, c in enumerate(table) if i or c != '\u0000'}
+    cmap[0x20] = 'g20' if table[0x20] == ' ' else cmap.get(0x20, 'g20')
+    fb.setupCharacterMap(cmap)
+    def build(rows):
+        pen = TTGlyphPen(None)
+        for y in range(h):
+            b = rows[y]; x = 0
+            while x < 8:
+                if b & (0x80 >> x):
+                    x0 = x
+                    while x < 8 and b & (0x80 >> x): x += 1
+                    top = (asc - y) * P; bot = top - P
+                    pen.moveTo((x0 * P, bot)); pen.lineTo((x0 * P, top)); pen.lineTo((x * P, top)); pen.lineTo((x * P, bot)); pen.closePath()
+                else: x += 1
+        return pen.glyph()
+    glyphs = {'.notdef': TTGlyphPen(None).glyph()}
+    for i in range(256): glyphs[f'g{i:02x}'] = build(d[i * h:i * h + h])
+    fb.setupGlyf(glyphs)
+    fb.setupHorizontalMetrics({n: (8 * P, 0) for n in names})
+    fb.setupHorizontalHeader(ascent=asc * P, descent=-(h - asc) * P, lineGap=0)
+    fam = 'Bitpainter ' + name
+    fb.setupNameTable({'familyName': fam, 'styleName': 'Regular'})
+    fb.setupOS2(version=4, sTypoAscender=asc * P, sTypoDescender=-(h - asc) * P, sTypoLineGap=0,
+                usWinAscent=asc * P, usWinDescent=(h - asc) * P, fsSelection=0x40 | 0x80)
+    fb.setupPost(isFixedPitch=1)
+    import io
+    fb.font.flavor = 'woff2'; buf = io.BytesIO(); fb.font.save(buf)
+    return buf.getvalue()
+
+total = 0
+with open(f'{OUT}/js/webfont.js', 'w') as f:
+    f.write('// Generated by tools/fonts/build_fonts.py. A woff2 webfont per bitmap font: each pixel is a square,\n')
+    f.write('// so the text is pixel-exact at the font\'s own height in px. Used by the .html export and the UI.\n')
+    f.write('const BP_WEBFONTS = {\n')
+    for n, (g, h, cs, sauce, d) in FONTS.items():
+        w = webfont(n, h, CHARSETS[cs], d); total += len(w)
+        f.write(f'  {json.dumps(n)}: "{base64.b64encode(w).decode()}",\n')
+    f.write('};\n')
+    f.write('const BP_WEBFONT_WOFF2 = BP_WEBFONTS["IBM VGA 8x16"];\n')
+print('fonts', len(FONTS), 'webfont bytes', total)

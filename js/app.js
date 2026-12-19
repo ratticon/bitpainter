@@ -1,18 +1,30 @@
 // bitpainter - app.js
 // A browser-based ANSI/ASCII art painter inspired by the DOS demoscene.
-// - 8x16 VGA text-mode glyphs (CP437), 16 colours, iCE colours (bright backgrounds)
+// - PC (VGA/EGA/CGA, CP437), Amiga (Topaz & co, ISO-8859-1) and C64 (PETSCII) text modes
+// - 16 colours, iCE colours (bright backgrounds)
 // - Designed around 80 columns; any size works
 'use strict';
 
-const CW = 8, CH = 16;          // cell size in pixels
+let CW = 8, CH = 16;            // cell size in pixels: set by the font (8x16, 8x14 or 8x8)
 const UNDO_LIMIT = 500;
 const AUTOSAVE_KEY = 'bitpainter.autosave.v2';
-// F1-F10 block glyphs, like ACiDDraw / PabloDraw: ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·
-const FKEY_GLYPHS = [176, 177, 178, 219, 223, 220, 221, 222, 254, 250];
-const BOX = {
-    single: { tl: 218, tr: 191, bl: 192, br: 217, h: 196, v: 179 },
-    double: { tl: 201, tr: 187, bl: 200, br: 188, h: 205, v: 186 },
+
+// Glyphs the tools need, found by their Unicode look in the current character set.
+// Each role lists look-alikes in order of preference.
+// F1-F10, like ACiDDraw / PabloDraw: PC blocks ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·, Amiga ascii strokes, C64 blocks.
+const FKEY_SETS = {
+    cp437: ['░', '▒', '▓', '█', '▀', '▄', '▌', '▐', '■', '·'],
+    latin1: ['_', '¯', '/', '\\', '|', '-', '.', ':', '·', "'"],
+    petscii: ['█', '▒', '▀', '▄', '▌', '▐', '▖', '▗', '▘', '▝'],
 };
+const BOX_ROLES = {
+    single: { tl: ['┌', '+'], tr: ['┐', '+'], bl: ['└', '+'], br: ['┘', '+'], t: ['─', '-'], b: ['─', '-'], l: ['│', '┃', '|'], r: ['│', '┃', '|'] },
+    double: { tl: ['╔', '╭', '┌', '.'], tr: ['╗', '╮', '┐', '.'], bl: ['╚', '╰', '└', '`'], br: ['╝', '╯', '┘', "'"],
+        t: ['═', '─', '_'], b: ['═', '─', '¯'], l: ['║', '│', '┃', '|'], r: ['║', '│', '┃', '|'] },
+};
+let G = {};                     // the current font's glyph codes for each role, see setFontGlyphs()
+let FKEY_GLYPHS = [];
+let BOX = {};
 
 const $ = id => document.getElementById(id);
 /** The current document's 16 colours. */
@@ -27,7 +39,7 @@ const state = {
     affect: { ch: true, fg: true, bg: true },
     zoom: 2,
     grid: false,
-    fontName: Object.keys(BP_FONTS)[0],
+    fontName: DEFAULT_FONT,
     hover: null,         // {x, y, half}
     drag: null,          // active pointer gesture
     textCursor: null,    // {x, y, startX}
@@ -46,8 +58,28 @@ function decodeFont(b64) {
     return out;
 }
 
+const curFont = () => BP_FONTS[state.fontName] || BP_FONTS[DEFAULT_FONT];
+const curTable = () => charTable(state.fontName);
+
+/** Looks up the codes the tools use (half blocks, box lines, F-keys) in the current character set. */
+function setFontGlyphs() {
+    const m = uniMap(state.fontName);
+    const find = alts => { for (const c of alts) if (m.has(c) && curTable()[m.get(c)] === c) return m.get(c); return null; };
+    G = { full: find(['█']), upper: find(['▀']), lower: find(['▄']) };
+    G.blank = new Set(curTable().map((c, i) => (c === ' ' || c === '\u0000' || c === '\u00a0') ? i : -1).filter(i => i >= 0));
+    const cs = curFont().charset;
+    FKEY_GLYPHS = FKEY_SETS[cs.startsWith('petscii') ? 'petscii' : cs].map(c => find([c])).map(c => (c == null ? 32 : c));
+    BOX = {};
+    for (const [style, roles] of Object.entries(BOX_ROLES)) {
+        BOX[style] = {};
+        for (const [k, alts] of Object.entries(roles)) BOX[style][k] = find(alts) ?? 32;
+    }
+}
+
 function buildAtlases(fontName) {
-    const bits = decodeFont(BP_FONTS[fontName]);
+    const f = BP_FONTS[fontName] || BP_FONTS[DEFAULT_FONT];
+    const bits = decodeFont(f.data);
+    CW = f.w; CH = f.h;
     atlases = pal().map(hex => {
         const c = document.createElement('canvas');
         c.width = 256 * CW; c.height = CH;
@@ -215,7 +247,7 @@ function renderOverlay() {
         ovCtx.strokeStyle = state.drag ? '#ffffff' : 'rgb(4, 236, 4)';
         ovCtx.lineWidth = 1;
         if (state.tool === 'half') {
-            ovCtx.strokeRect(hv.x * CW + 0.5, hv.y * CH + hv.half * 8 + 0.5, CW - 1, 8 - 1);
+            ovCtx.strokeRect(hv.x * CW + 0.5, hv.y * CH + hv.half * (CH / 2) + 0.5, CW - 1, CH / 2 - 1);
         } else {
             if (state.tool === 'brush' && !state.drag) {
                 // Ghost of what the brush will paint
@@ -260,19 +292,18 @@ function brushCell() {
     };
 }
 
-const ERASE = { ch: 32, fg: DEFAULT_FG, bg: DEFAULT_BG };
+const eraseCell = () => ({ ch: 32, ...docDefaults(state.doc.meta.font) });
 
 /** Half-block painting: each cell holds a top and bottom "pixel". */
 function cellHalves(x, y) {
     const c = state.doc.get(x, y);
-    switch (c.ch) {
-        case 219: return [c.fg, c.fg];            // █
-        case 223: return [c.fg, c.bg];            // ▀
-        case 220: return [c.bg, c.fg];            // ▄
-        case 32: case 0: case 255: return [c.bg, c.bg];
-        default: return null;                     // some other glyph: overwrite both halves
-    }
+    if (c.ch === G.full) return [c.fg, c.fg];
+    if (c.ch === G.upper) return [c.fg, c.bg];
+    if (c.ch === G.lower) return [c.bg, c.fg];
+    if (G.blank.has(c.ch)) return [c.bg, c.bg];
+    return null;                                  // some other glyph: overwrite both halves
 }
+const hasHalfBlocks = () => G.full != null && G.upper != null && G.lower != null;
 
 function paintHalf(x, y, half, color) {
     if (!state.doc.inBounds(x, y)) return;
@@ -281,10 +312,10 @@ function paintHalf(x, y, half, color) {
     halves[half] = color;
     const [top, bot] = halves;
     let cell;
-    if (top === bot) cell = { ch: 219, fg: top, bg: state.doc.get(x, y).bg };
+    if (top === bot) cell = { ch: G.full, fg: top, bg: state.doc.get(x, y).bg };
     // Keep bright colours in the foreground where possible, so the art works without iCE colours.
-    else if (bot > 7 && top <= 7) cell = { ch: 220, fg: bot, bg: top };
-    else cell = { ch: 223, fg: top, bg: bot };
+    else if (bot > 7 && top <= 7) cell = { ch: G.lower, fg: bot, bg: top };
+    else cell = { ch: G.upper, fg: top, bg: bot };
     paint(x, y, cell);
 }
 
@@ -319,18 +350,18 @@ function rectCells(x0, y0, x1, y1, style, filled, cell) {
 }
 
 function boxGlyph(style, x, y, l, r, t, b) {
-    if (style === 'block') {
-        if (t === b) return 219;
-        if (y === t) return 220;              // ▄ along the top
-        if (y === b) return 223;              // ▀ along the bottom
-        return 219;                           // █ down the sides
+    if (style === 'block' && hasHalfBlocks()) {
+        if (t === b) return G.full;
+        if (y === t) return G.lower;          // ▄ along the top
+        if (y === b) return G.upper;          // ▀ along the bottom
+        return G.full;                        // █ down the sides
     }
-    const bx = BOX[style];
-    if (t === b) return l === r ? bx.h : bx.h;
-    if (l === r) return bx.v;
-    if (y === t) return x === l ? bx.tl : x === r ? bx.tr : bx.h;
-    if (y === b) return x === l ? bx.bl : x === r ? bx.br : bx.h;
-    return bx.v;
+    const bx = BOX[style] || BOX.single;
+    if (t === b) return bx.t;
+    if (l === r) return bx.l;
+    if (y === t) return x === l ? bx.tl : x === r ? bx.tr : bx.t;
+    if (y === b) return x === l ? bx.bl : x === r ? bx.br : bx.b;
+    return x === l ? bx.l : bx.r;
 }
 
 function floodFill(sx, sy, cell) {
@@ -390,6 +421,7 @@ function redo() {
 
 function afterDocReplaced() {
     syncFormFromMeta();
+    useFont(state.doc.meta.font);
     applyPalette(false);
     if (state.textCursor && !state.doc.inBounds(state.textCursor.x, state.textCursor.y)) state.textCursor = null;
     $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
@@ -463,7 +495,7 @@ overlay.addEventListener('pointerdown', e => {
         return;
     }
     pushUndo();
-    const cell = secondary ? ERASE : brushCell();
+    const cell = secondary ? eraseCell() : brushCell();
     state.drag = { start: p, last: p, secondary, cell };
     switch (state.tool) {
         case 'brush': paint(p.x, p.y, cell); break;
@@ -587,7 +619,8 @@ document.addEventListener('keydown', e => {
         }
         if (k.length === 1 || [...k].length === 1) {
             e.preventDefault();
-            if (UNI_TO_CP437.has(k)) typeChar(UNI_TO_CP437.get(k));
+            const m = uniMap(state.fontName);
+            if (m.has(k)) typeChar(m.get(k));
             return;
         }
         return;
@@ -619,11 +652,11 @@ document.addEventListener('paste', e => {
         toast('pick the text tool (T) and click where the paste should go');
         return;
     }
-    const tc = state.textCursor;
+    const tc = state.textCursor, m = uniMap(state.fontName);
     pushUndo();
     text.replace(/\r\n?/g, '\n').split('\n').forEach((line, dy) => {
         Array.from(line).forEach((c, dx) => {
-            if (UNI_TO_CP437.has(c)) paint(tc.startX + dx, tc.y + dy, { ch: UNI_TO_CP437.get(c), fg: state.fg, bg: state.bg });
+            if (m.has(c)) paint(tc.startX + dx, tc.y + dy, { ch: m.get(c), fg: state.fg, bg: state.bg });
         });
     });
     settleUndo();
@@ -682,6 +715,10 @@ $('color-edit').addEventListener('input', e => {
 // ------------------------------------------------------------------ UI: tools, palette, glyphs
 
 function setTool(t) {
+    if (t === 'half' && !hasHalfBlocks()) {
+        toast(`${state.fontName} has no half-block characters: try the brush with F1-F10`);
+        t = 'brush';
+    }
     state.tool = t;
     if (t !== 'text') state.textCursor = null;
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
@@ -735,7 +772,8 @@ function buildPalette() {
         const s = document.createElement('button');
         s.className = 'swatch';
         s.style.background = c;
-        s.title = `${i}: ${c}${i > 7 ? ' (bright: as background this needs iCE colours)' : ''}  ·  shift-click to edit`;
+        const ice = i > 7 && fontGroup(state.fontName) !== 'C64';
+        s.title = `${i}: ${c}${ice ? ' (bright: as background this needs iCE colours)' : ''}  ·  shift-click to edit`;
         s.addEventListener('click', e => {
             if (e.shiftKey) return editSwatch(i);
             state.fg = i; updateBrushUI();
@@ -783,14 +821,25 @@ glyphCanvas.addEventListener('mousemove', e => {
     const code = Math.floor((e.clientY - r.top) / r.height * 16) * 16 + Math.floor((e.clientX - r.left) / r.width * 16);
     if (code >= 0 && code < 256) {
         const fk = FKEY_GLYPHS.indexOf(code);
-        glyphCanvas.title = `${CP437[code]}  ${hex(code)} (${code})  U+${CP437[code].codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}${fk >= 0 ? '  F' + (fk + 1) : ''}`;
+        glyphCanvas.title = `${glyphLabel(code)}  ${hex(code)} (${code})${fk >= 0 ? '  F' + (fk + 1) : ''}`;
     }
 });
+
+/** How a code reads in the status bar: its character, or its look-alike for reverse/special glyphs. */
+function glyphLabel(code) {
+    const c = curTable()[code], p = plainChar(state.fontName, code);
+    if (c === '\u0000') return 'NUL';
+    const u = 'U+' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+    if (p !== c) return `${p} (${fontGroup(state.fontName) === 'C64' && code > 127 ? 'reverse' : 'special'})`;
+    return `${c}  ${u}`;
+}
 
 function hex(n) { return '0x' + n.toString(16).toUpperCase().padStart(2, '0'); }
 
 function updateBrushUI() {
-    const pc = $('brush-preview').getContext('2d');
+    const bp = $('brush-preview');
+    if (bp.width !== CW || bp.height !== CH) { bp.width = CW; bp.height = CH; bp.style.height = (CH * 4) + 'px'; }
+    const pc = bp.getContext('2d');
     drawGlyph(pc, state.glyph, state.fg, state.bg, 0, 0);
     $('brush-info').textContent = `${hex(state.glyph)} (${state.glyph})  fg ${state.fg}  bg ${state.bg}`;
     document.querySelectorAll('.swatch').forEach((s, i) => {
@@ -810,9 +859,10 @@ function updateStatus() {
     let s = `${state.tool}  │  ${d.w}×${d.h}`;
     if (pos && d.inBounds(pos.x, pos.y)) {
         const c = d.get(pos.x, pos.y);
-        s += `  │  col ${pos.x + 1} row ${pos.y + 1}  │  ${CP437[c.ch] === '\u0000' ? ' ' : CP437[c.ch]} ${hex(c.ch)} fg ${c.fg} bg ${c.bg}`;
+        s += `  │  col ${pos.x + 1} row ${pos.y + 1}  │  ${plainChar(state.fontName, c.ch)} ${hex(c.ch)} fg ${c.fg} bg ${c.bg}`;
     }
     if (d.usesIceColors()) s += '  │  iCE colours on';
+    s += `  │  ${state.fontName}`;
     s += `  │  zoom ${state.zoom}× screen px${dpr() !== 1 ? ` (display scale ${Math.round(dpr() * 100)}%)` : ''}`;
     s += `  │  undo ${state.undo.length}`;
     $('status').textContent = s;
@@ -861,7 +911,7 @@ function download(data, filename, type) {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
-function webfontDataURL() { return 'data:font/woff2;base64,' + BP_WEBFONT_WOFF2; }
+function webfontDataURL(font = 'IBM VGA 8x16') { return 'data:font/woff2;base64,' + (BP_WEBFONTS[font] || BP_WEBFONT_WOFF2); }
 
 function syncMetaFromForm() {
     state.doc.meta.title = $('meta-title').value;
@@ -888,8 +938,9 @@ const actions = {
         if (!(await confirmBox('Clear the canvas? (You can still undo.)'))) return;
         pushUndo();
         const meta = { ...state.doc.meta, title: '' };
-        state.doc.clear();
         state.doc.meta = meta;
+        state.doc.clear();
+        ({ fg: state.fg, bg: state.bg } = docDefaults(meta.font));
         syncFormFromMeta();
         afterDocReplaced();
     },
@@ -900,6 +951,10 @@ const actions = {
     },
     'export-ans'() {
         syncMetaFromForm();
+        if (fontGroup(state.fontName) === 'C64') {
+            toast('.ans is a PC/Amiga format: save C64 art as .json, .png or .html');
+            return;
+        }
         if (pal().join() !== PALETTE.join()) toast('note: .ans stores colour numbers only, so ANSI viewers show it in VGA colours');
         download(docToANS(state.doc), baseName() + '.ans', 'application/octet-stream');
     },
@@ -908,7 +963,7 @@ const actions = {
     },
     'export-html'() {
         syncMetaFromForm();
-        download(docToHTML(state.doc, webfontDataURL()), baseName() + '.html', 'text/html;charset=utf-8');
+        download(docToHTML(state.doc, webfontDataURL(state.fontName)), baseName() + '.html', 'text/html;charset=utf-8');
     },
     async 'copy-html'() {
         try {
@@ -994,14 +1049,105 @@ demoSelect.addEventListener('change', e => {
     toast(`loaded the ${d.name} demo (undo to go back)`);
 });
 
+// ------------------------------------------------------------------ fonts and modes
+// The font picks the machine: PC (CP437), Amiga (ISO-8859-1) or C64 (PETSCII screen codes).
 const fontSelect = $('font-select');
-Object.keys(BP_FONTS).forEach(n => fontSelect.add(new Option(n, n)));
-fontSelect.addEventListener('change', e => {
-    state.fontName = e.target.value;
-    state.doc.meta.font = state.fontName;
-    buildAtlases(state.fontName);
-    renderAll(); updateBrushUI();
+const GROUP_LABELS = { PC: 'PC (DOS)', Amiga: 'Amiga', C64: 'Commodore 64' };
+for (const g of Object.keys(GROUP_LABELS)) {
+    const og = document.createElement('optgroup');
+    og.label = GROUP_LABELS[g];
+    Object.entries(BP_FONTS).filter(([, f]) => f.group === g).forEach(([n]) => og.appendChild(new Option(n, n)));
+    fontSelect.appendChild(og);
+}
+
+/** Switches the editor to a font without touching the art (it is drawn with the new glyphs). */
+function useFont(name) {
+    if (!BP_FONTS[name]) name = DEFAULT_FONT;
+    const charsetChanged = curFont().charset !== BP_FONTS[name].charset;
+    state.fontName = name;
+    state.doc.meta.font = name;
+    fontSelect.value = name;
+    setFontGlyphs();
+    if (charsetChanged || !FKEY_GLYPHS.length) state.glyph = hasHalfBlocks() ? G.full : FKEY_GLYPHS[0];
+    if (state.tool === 'half' && !hasHalfBlocks()) setTool('brush');
+}
+
+/** Glyph bitmaps scaled to 8x8 greyscale, for finding look-alikes between character sets. */
+function glyphShapes(name) {
+    const f = BP_FONTS[name], bits = decodeFont(f.data), out = [];
+    for (let c = 0; c < 256; c++) {
+        const g = new Float32Array(64);
+        for (let y = 0; y < f.h; y++) {
+            const row = bits[c * f.h + y], gy = Math.min(7, Math.floor(y * 8 / f.h));
+            for (let x = 0; x < 8; x++) if (row & (0x80 >> x)) g[gy * 8 + x] += 8 / f.h;
+        }
+        out.push(g);
+    }
+    return out;
+}
+
+/** For each code in one font, the closest code in another: same character if it exists, else the nearest shape. */
+function charMapping(from, to) {
+    const tm = uniMap(to), ft = charTable(from), tt = charTable(to);
+    const fs = glyphShapes(from), ts = glyphShapes(to);
+    const map = new Uint8Array(256);
+    for (let c = 0; c < 256; c++) {
+        const u = ft[c], p = plainChar(from, c);
+        if (tm.has(u)) { map[c] = tm.get(u); continue; }   // same character (or a typing alias, e.g. a -> A)
+        if (u !== p && tm.has(p) && fontGroup(from) !== 'C64') { map[c] = tm.get(p); continue; }
+        let best = 32, bestD = Infinity;
+        for (let t = 0; t < 256; t++) {
+            let d = 0;
+            for (let i = 0; i < 64; i++) { const v = fs[c][i] - ts[t][i]; d += v * v; }
+            if (d < bestD) { bestD = d; best = t; }
+        }
+        map[c] = best;
+    }
+    return map;
+}
+
+const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function nearestColour(hex, palette) {
+    const [r, g, b] = hexRGB(hex);
+    let best = 0, bestD = Infinity;
+    palette.forEach((p, i) => {
+        const [r2, g2, b2] = hexRGB(p), d = 2 * (r - r2) ** 2 + 4 * (g - g2) ** 2 + 3 * (b - b2) ** 2;
+        if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+}
+
+/** Moves the art to another machine's font, keeping its look: characters by look-alike, colours by nearest. */
+function convertDoc(to) {
+    const d = state.doc, from = state.fontName;
+    const map = charMapping(from, to);
+    for (let i = 0; i < d.ch.length; i++) d.ch[i] = map[d.ch[i]];
+    const toC64 = fontGroup(to) === 'C64', fromC64 = fontGroup(from) === 'C64';
+    if (toC64 !== fromC64) {
+        const name = toC64 ? 'C64 (Pepto)' : 'VGA (default)';
+        const old = pal(), next = PALETTES[name], cmap = old.map(h => nearestColour(h, next));
+        for (let i = 0; i < d.fg.length; i++) { d.fg[i] = cmap[d.fg[i]]; d.bg[i] = cmap[d.bg[i]]; }
+        state.fg = cmap[state.fg]; state.bg = cmap[state.bg];
+        d.meta.palette = next.slice(); d.meta.paletteName = name;
+    }
+}
+
+fontSelect.addEventListener('change', async e => {
+    const to = e.target.value, from = state.fontName;
     e.target.blur();
+    if (to === from) return;
+    pushUndo();
+    if (fontGroup(to) !== fontGroup(from)) {
+        const convert = await confirmBox(
+            `Switch to ${GROUP_LABELS[fontGroup(to)]}: convert the art to look-alike ${fontGroup(to)} characters` +
+            `${fontGroup(to) === 'C64' || fontGroup(from) === 'C64' ? ' and colours' : ''}?\n\n` +
+            'OK converts it. Cancel keeps the character codes as they are, which is right when a file ' +
+            'opened with the wrong font. (Either way you can undo.)');
+        if (convert) convertDoc(to);
+    }
+    useFont(to);
+    afterDocReplaced();
+    toast(`font: ${to}`);
 });
 
 window.addEventListener('beforeunload', () => {
@@ -1019,8 +1165,7 @@ function init() {
     pendingRestore = readAutosave();
     state.doc = defaultDoc();
     $('restore-bar').hidden = !pendingRestore;
-    if (BP_FONTS[state.doc.meta.font]) state.fontName = state.doc.meta.font;
-    fontSelect.value = state.fontName;
+    useFont(state.doc.meta.font);
     buildPaletteSelect();
     applyPalette(false);
     syncFormFromMeta();

@@ -15,6 +15,54 @@ const VGA_TO_ANSI = [0, 4, 2, 6, 1, 5, 3, 7];
 const DEFAULT_FG = 7;
 const DEFAULT_BG = 0;
 
+// ---------------------------------------------------------------- fonts and character sets
+// A document's font decides its character set (see charsets.js): CP437 for PC fonts,
+// ISO-8859-1 for Amiga fonts, C64 screen codes for PETSCII. Cells store the raw byte.
+const DEFAULT_FONT = 'IBM VGA 8x16';
+const fontInfo = name => (typeof BP_FONTS !== 'undefined' && BP_FONTS[name]) || null;
+const charsetName = font => (fontInfo(font) || { charset: 'cp437' }).charset;
+const charTable = font => (typeof CHARSETS !== 'undefined' ? CHARSETS[charsetName(font)] : null) || CP437;
+const fontGroup = font => (fontInfo(font) || { group: 'PC' }).group;
+/** Default text colours: light grey on black, or the C64's light blue on blue. */
+const docDefaults = font => (fontGroup(font) === 'C64' ? { fg: 14, bg: 6 } : { fg: DEFAULT_FG, bg: DEFAULT_BG });
+
+// Unicode -> byte, per character set, with a few aliases so typed and pasted text maps sensibly.
+const CHARSET_ALIASES = {
+    cp437: [['\u00a0', 255], ['\t', 32], ['\u00b7', 250], ['\u2219', 249]],
+    latin1: [['\t', 32], ['\u2219', 0xb7], ['\u00a6', 0xa6]],
+    'petscii-upper': [['\t', 32], ['|', 66], ['_', 100], ['\\', 77], ['^', 30], ['`', 39], ['┃', 93]]
+        .concat([...'abcdefghijklmnopqrstuvwxyz'].map((c, i) => [c, i + 1])),
+    'petscii-lower': [['\t', 32], ['|', 93], ['│', 93], ['_', 100], ['^', 30], ['`', 39]],
+};
+const uniMaps = {};
+function uniMap(font) {
+    const cs = charsetName(font);
+    if (!uniMaps[cs]) {
+        const m = new Map(charTable(font).map((c, i) => [c, i]));
+        (CHARSET_ALIASES[cs] || []).forEach(([c, i]) => { if (!m.has(c)) m.set(c, i); });
+        uniMaps[cs] = m;
+    }
+    return uniMaps[cs];
+}
+/** A readable character for a byte: Private Use Area glyphs become their nearest plain look-alike. */
+function plainChar(font, code) {
+    const cs = charsetName(font);
+    const p = typeof BP_PLAIN !== 'undefined' && BP_PLAIN[cs] && BP_PLAIN[cs][code];
+    const c = p || charTable(font)[code];
+    return (c === '\u0000' || c === '\u00a0') ? ' ' : c;
+}
+/** Maps a SAUCE FontName to one of our fonts. */
+function fontFromSauce(name) {
+    if (!name) return null;
+    if (typeof BP_FONTS !== 'undefined') {
+        for (const [n, f] of Object.entries(BP_FONTS)) if (f.sauce === name && f.group !== 'PC') return n;
+    }
+    if (/^IBM (VGA50|EGA43)/.test(name)) return 'IBM CGA 8x8';
+    if (/^IBM EGA/.test(name)) return 'IBM EGA 8x14';
+    if (/^IBM VGA/.test(name)) return DEFAULT_FONT;
+    return null;
+}
+
 class Doc {
     constructor(w = 80, h = 30) {
         this.w = w;
@@ -22,7 +70,7 @@ class Doc {
         this.ch = new Uint8Array(w * h).fill(32);
         this.fg = new Uint8Array(w * h).fill(DEFAULT_FG);
         this.bg = new Uint8Array(w * h).fill(DEFAULT_BG);
-        this.meta = { title: '', author: '', group: '', font: 'IBM VGA 8x16', paletteName: 'VGA (default)', palette: PALETTE.slice() };
+        this.meta = { title: '', author: '', group: '', font: DEFAULT_FONT, paletteName: 'VGA (default)', palette: PALETTE.slice() };
     }
     inBounds(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
     idx(x, y) { return y * this.w + x; }
@@ -41,7 +89,8 @@ class Doc {
         return changed;
     }
     clear() {
-        this.ch.fill(32); this.fg.fill(DEFAULT_FG); this.bg.fill(DEFAULT_BG);
+        const d = docDefaults(this.meta.font);
+        this.ch.fill(32); this.fg.fill(d.fg); this.bg.fill(d.bg);
     }
     snapshot() {
         return { w: this.w, h: this.h, ch: this.ch.slice(), fg: this.fg.slice(), bg: this.bg.slice(), meta: JSON.parse(JSON.stringify(this.meta)) };
@@ -62,9 +111,10 @@ class Doc {
     resize(w, h) {
         const old = this.snapshot();
         this.w = w; this.h = h;
+        const d = docDefaults(this.meta.font);
         this.ch = new Uint8Array(w * h).fill(32);
-        this.fg = new Uint8Array(w * h).fill(DEFAULT_FG);
-        this.bg = new Uint8Array(w * h).fill(DEFAULT_BG);
+        this.fg = new Uint8Array(w * h).fill(d.fg);
+        this.bg = new Uint8Array(w * h).fill(d.bg);
         for (let y = 0; y < Math.min(h, old.h); y++) {
             for (let x = 0; x < Math.min(w, old.w); x++) {
                 const o = y * old.w + x, n = y * w + x;
@@ -73,6 +123,7 @@ class Doc {
         }
     }
     usesIceColors() {
+        if (fontGroup(this.meta.font) === 'C64') return false;   // the C64 has no blink/iCE question
         return this.bg.some(b => b > 7);
     }
 }
@@ -82,12 +133,12 @@ class Doc {
 const HEX = '0123456789abcdef';
 
 function docToJSON(doc) {
-    const rows = [];
+    const rows = [], table = charTable(doc.meta.font);
     for (let y = 0; y < doc.h; y++) {
         let t = '', f = '', b = '';
         for (let x = 0; x < doc.w; x++) {
             const i = doc.idx(x, y);
-            t += CP437[doc.ch[i]] === '\u0000' ? ' ' : CP437[doc.ch[i]];
+            t += table[doc.ch[i]] === '\u0000' ? ' ' : table[doc.ch[i]];
             f += HEX[doc.fg[i]];
             b += HEX[doc.bg[i]];
         }
@@ -101,8 +152,9 @@ function docToJSON(doc) {
     }, null, 1);
 }
 
-function charToCode(c, fallback = 63 /* ? */) {
-    if (UNI_TO_CP437.has(c)) return UNI_TO_CP437.get(c);
+function charToCode(c, fallback = 63 /* ? */, font = DEFAULT_FONT) {
+    const m = uniMap(font);
+    if (m.has(c)) return m.get(c);
     return fallback;
 }
 
@@ -126,11 +178,12 @@ function docFromJSON(str) {
     if (!Array.isArray(doc.meta.palette) || doc.meta.palette.length !== 16) {
         doc.meta.palette = PALETTE.slice(); doc.meta.paletteName = 'VGA (default)';
     }
+    if (!fontInfo(doc.meta.font) && typeof BP_FONTS !== 'undefined') doc.meta.font = DEFAULT_FONT;
     data.rows.forEach((row, y) => {
         const chars = Array.from(row.text || '');
         for (let x = 0; x < doc.w; x++) {
             doc.set(x, y,
-                chars[x] != null ? charToCode(chars[x], 32) : 32,
+                chars[x] != null ? charToCode(chars[x], 32, doc.meta.font) : 32,
                 row.fg ? parseInt(row.fg[x] || '7', 16) : DEFAULT_FG,
                 row.bg ? parseInt(row.bg[x] || '0', 16) : DEFAULT_BG);
         }
@@ -157,7 +210,8 @@ function asciiBytes(str, len, pad = 0x20) {
     return out;
 }
 
-/** Returns a Uint8Array: CP437 bytes + ANSI escapes, then EOF (0x1A) and a SAUCE record. */
+/** Returns a Uint8Array: the cells' bytes (CP437, or ISO-8859-1 for Amiga fonts) + ANSI escapes,
+ *  then EOF (0x1A) and a SAUCE record naming the font, so viewers pick the right one. */
 function docToANS(doc, date = new Date()) {
     const bytes = [];
     const pushStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
@@ -214,7 +268,7 @@ function docToANS(doc, date = new Date()) {
     sauce[o++] = 0;   // Comments
     // TFlags: bit 0 = iCE colours (bright backgrounds instead of blink), bits 1-2 = 01 (8 pixel font)
     sauce[o++] = (doc.usesIceColors() ? 1 : 0) | (1 << 1);
-    put(asciiBytes('IBM VGA', 22, 0));
+    put(asciiBytes((fontInfo(doc.meta.font) || { sauce: 'IBM VGA' }).sauce, 22, 0));
     return Uint8Array.from([...bytes, ...sauce]);
 }
 
@@ -232,6 +286,7 @@ function readSauce(bytes) {
         width: dv.getUint16(96, true), height: dv.getUint16(98, true),
         flags: bytes[s + 105],
         comments: bytes[s + 104],
+        fontName: String.fromCharCode(...bytes.slice(s + 106, s + 128)).replace(/[\u0000 ]+$/, ''),
     };
 }
 
@@ -313,6 +368,13 @@ function docFromANS(bytes) {
     }
     if (sauce) {
         doc.meta.title = sauce.title; doc.meta.author = sauce.author; doc.meta.group = sauce.group;
+        const font = fontFromSauce(sauce.fontName);
+        if (font && fontInfo(font)) doc.meta.font = font;
+        // Amiga text is ISO-8859-1, so the SAUCE strings are too.
+        if (charsetName(doc.meta.font) === 'latin1') {
+            const str = (o, n) => Array.from(bytes.slice(bytes.length - 128 + o, bytes.length - 128 + o + n)).map(b => b ? String.fromCharCode(b) : '').join('').replace(/ +$/, '');
+            doc.meta.title = str(7, 35); doc.meta.author = str(42, 20); doc.meta.group = str(62, 20);
+        }
     }
     return doc;
 }
@@ -323,10 +385,7 @@ function docToTXT(doc) {
     const lines = [];
     for (let y = 0; y < doc.h; y++) {
         let s = '';
-        for (let x = 0; x < doc.w; x++) {
-            const c = doc.ch[doc.idx(x, y)];
-            s += (c === 0 || c === 255) ? ' ' : CP437[c];
-        }
+        for (let x = 0; x < doc.w; x++) s += plainChar(doc.meta.font, doc.ch[doc.idx(x, y)]);
         lines.push(s.replace(/ +$/, ''));
     }
     while (lines.length && lines[lines.length - 1] === '') lines.pop();
@@ -344,11 +403,12 @@ function docFromTextBytes(bytes) {
     return docFromANS(bytes);
 }
 
-function docFromTXT(str) {
+function docFromTXT(str, font = DEFAULT_FONT) {
     const lines = str.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
     const w = Math.max(80, ...lines.map(l => Array.from(l).length));
     const doc = new Doc(Math.min(w, 1000), Math.max(1, lines.length));
-    lines.forEach((l, y) => Array.from(l).forEach((c, x) => doc.set(x, y, charToCode(c), null, null)));
+    doc.meta.font = font;
+    lines.forEach((l, y) => Array.from(l).forEach((c, x) => doc.set(x, y, charToCode(c, 63, font), null, null)));
     return doc;
 }
 
@@ -360,6 +420,7 @@ function escapeHTML(s) {
 
 /** The <pre> block: colour runs as <span class="fN bN">. Pair with htmlStyles(). */
 function docToPre(doc) {
+    const table = charTable(doc.meta.font), def = docDefaults(doc.meta.font);
     let out = '<pre class="bitpainter">';
     for (let y = 0; y < doc.h; y++) {
         let x = 0;
@@ -369,12 +430,12 @@ function docToPre(doc) {
             let run = '';
             while (x < doc.w && doc.fg[doc.idx(x, y)] === f && doc.bg[doc.idx(x, y)] === b) {
                 const c = doc.ch[doc.idx(x, y)];
-                run += (c === 0 || c === 255) ? ' ' : CP437[c];
+                run += (table[c] === '\u0000' || table[c] === '\u00a0') ? ' ' : table[c];
                 x++;
             }
             const cls = [];
-            if (f !== DEFAULT_FG) cls.push('f' + f.toString(16));
-            if (b !== DEFAULT_BG) cls.push('b' + b.toString(16));
+            if (f !== def.fg) cls.push('f' + f.toString(16));
+            if (b !== def.bg) cls.push('b' + b.toString(16));
             out += cls.length ? `<span class="${cls.join(' ')}">${escapeHTML(run)}</span>` : escapeHTML(run);
         }
         if (y < doc.h - 1) out += '\n';
@@ -382,16 +443,21 @@ function docToPre(doc) {
     return out + '</pre>';
 }
 
-function htmlStyles(fontUrl, palette = PALETTE) {
-    let css = `@font-face { font-family: "Bitpainter VGA"; src: url("${fontUrl}") format("woff2"); }\n`;
-    css += `.bitpainter { font-family: "Bitpainter VGA", monospace; font-size: 16px; line-height: 16px;` +
-        ` color: ${palette[DEFAULT_FG]}; background: ${palette[DEFAULT_BG]}; display: inline-block; margin: 0;` +
+/** CSS size of the art's text: one CSS px per font pixel, doubled for 8x8 fonts so they stay readable. */
+const htmlPx = font => { const h = (fontInfo(font) || { h: 16 }).h; return h < 12 ? h * 2 : h; };
+
+function htmlStyles(fontUrl, palette = PALETTE, font = DEFAULT_FONT) {
+    const def = docDefaults(font), base = htmlPx(font);
+    const family = 'Bitpainter ' + font.replace(/[^\w +-]/g, '');
+    let css = `@font-face { font-family: "${family}"; src: url("${fontUrl}") format("woff2"); }\n`;
+    css += `.bitpainter { font-family: "${family}", monospace; font-size: ${base}px; line-height: ${base}px;` +
+        ` color: ${palette[def.fg]}; background: ${palette[def.bg]}; display: inline-block; margin: 0;` +
         ` font-variant-ligatures: none; -webkit-font-smoothing: none; font-smooth: never; }\n`;
     // On scaled displays (Windows 125%/150%, most phones), 16 CSS px is not a whole number of
     // screen pixels per font pixel, which blurs or moires the glyphs. Scale up to the next whole number.
     for (const d of [1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5, 4]) {
         const k = Math.ceil(d);
-        const px = +(16 * k / d).toFixed(4);
+        const px = +(base * k / d).toFixed(4);
         css += `@media (resolution: ${d}dppx) { .bitpainter { font-size: ${px}px; line-height: ${px}px; } }\n`;
     }
     palette.forEach((c, i) => {
@@ -412,8 +478,8 @@ function docToHTML(doc, fontUrl) {
 <title>${escapeHTML(m.title || 'bitpainter art')}</title>
 <!-- ${escapeHTML(credit || 'untitled')} - made with bitpainter -->
 <style>
-body { background: ${(m.palette || PALETTE)[DEFAULT_BG]}; margin: 0; padding: 16px; }
-${htmlStyles(fontUrl, m.palette || PALETTE)}</style>
+body { background: ${(m.palette || PALETTE)[docDefaults(m.font).bg]}; margin: 0; padding: 16px; }
+${htmlStyles(fontUrl, m.palette || PALETTE, m.font)}</style>
 </head>
 <body>
 ${docToPre(doc)}
@@ -422,7 +488,7 @@ ${docToPre(doc)}
 // whole number of screen pixels, and put each art block exactly on the screen-pixel grid.
 // Re-runs when the scaling changes (browser zoom, or dragging the window to another monitor).
 function bpSnap() {
-    const d = window.devicePixelRatio || 1, px = 16 * Math.max(1, Math.ceil(d - 0.001)) / d;
+    const d = window.devicePixelRatio || 1, px = ${htmlPx(m.font)} * Math.max(1, Math.ceil(d - 0.001)) / d;
     document.querySelectorAll('.bitpainter').forEach(el => {
         el.style.fontSize = el.style.lineHeight = px + 'px';
         el.style.transform = '';
@@ -439,5 +505,5 @@ bpSnap(); addEventListener('resize', bpSnap); document.fonts && document.fonts.r
 }
 
 if (typeof module !== 'undefined') {
-    module.exports = { Doc, PALETTE, docToJSON, docFromJSON, docToANS, docFromANS, readSauce, docToTXT, docFromTXT, docFromTextBytes, docToPre, docToHTML, htmlStyles };
+    module.exports = { Doc, PALETTE, fontInfo, charTable, uniMap, plainChar, fontFromSauce, docDefaults, fontGroup, docToJSON, docFromJSON, docToANS, docFromANS, readSauce, docToTXT, docFromTXT, docFromTextBytes, docToPre, docToHTML, htmlStyles };
 }

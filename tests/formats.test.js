@@ -2,7 +2,7 @@
 const vm = require('vm'), fs = require('fs'), assert = require('assert');
 const ctx = { console, TextEncoder, TextDecoder, module: { exports: {} } };
 vm.createContext(ctx);
-for (const f of ['cp437.js', 'formats.js']) vm.runInContext(fs.readFileSync(__dirname + '/../js/' + f, 'utf8'), ctx, { filename: f });
+for (const f of ['cp437.js', 'charsets.js', 'fonts.js', 'formats.js']) vm.runInContext(fs.readFileSync(__dirname + '/../js/' + f, 'utf8'), ctx, { filename: f });
 vm.runInContext('globalThis.F = module.exports; globalThis.CP = CP437;', ctx);
 const F = ctx.F, CP = ctx.CP;
 const d = new F.Doc(80, 4);
@@ -44,4 +44,32 @@ console.log('formats OK; ans bytes', ans.length, 'legacy', L.w + 'x' + L.h);
   const withSauce = F.docToANS(d);
   assert.equal(F.docFromTextBytes(withSauce).h, 4);
   console.log('text bytes OK');
+}
+
+// Retro modes: Amiga (ISO-8859-1) and C64 (screen codes) round-trip through .json, and SAUCE names the font
+{
+  const am = new F.Doc(40, 2); am.meta.font = 'Amiga Topaz 1+';
+  [0xaf, 0xb7, 0xa6, 0x5f, 0x2f, 0x05, 0x85, 0x7f].forEach((c, x) => am.set(x, 0, c, 7, 0));
+  const aj = F.docFromJSON(F.docToJSON(am));
+  assert(aj.sameAs(am.snapshot()), 'amiga json roundtrip'); assert.equal(aj.meta.font, 'Amiga Topaz 1+');
+  const aa = F.docFromANS(F.docToANS(am));
+  assert.equal(aa.meta.font, 'Amiga Topaz 1+', 'sauce font name'); assert.equal(aa.ch[0], 0xaf); assert.equal(aa.ch[1], 0xb7);
+  assert.equal(F.docToTXT(am).slice(0, 5), '¯·¦_/');
+  const c = new F.Doc(40, 25); c.meta.font = 'C64 PETSCII unshifted'; c.clear();
+  assert.equal(c.fg[0], 14); assert.equal(c.bg[0], 6);
+  for (let i = 0; i < 256; i++) c.set(i % 40, Math.floor(i / 40), i, i % 16, 6);
+  const cj = F.docFromJSON(F.docToJSON(c));
+  assert(cj.sameAs(c.snapshot()), 'c64 json roundtrip');
+  const cl = new F.Doc(40, 25); cl.meta.font = 'C64 PETSCII shifted';
+  for (let i = 0; i < 256; i++) cl.set(i % 40, Math.floor(i / 40), i, 1, 6);
+  assert(F.docFromJSON(F.docToJSON(cl)).sameAs(cl.snapshot()), 'c64 lower json roundtrip');
+  assert.equal(F.uniMap('C64 PETSCII unshifted').get('a'), 1);
+  assert.equal(F.uniMap('C64 PETSCII shifted').get('a'), 1);
+  assert.equal(F.uniMap('C64 PETSCII shifted').get('A'), 65);
+  assert.equal(F.uniMap('C64 PETSCII unshifted').get('▀'), 226);
+  assert.equal(F.fontFromSauce('Amiga P0T-NOoDLE'), 'Amiga P0T-NOoDLE');
+  assert.equal(F.fontFromSauce('IBM VGA 437'), 'IBM VGA 8x16');
+  assert.equal(F.fontFromSauce('IBM EGA'), 'IBM EGA 8x14');
+  const ch = F.docToHTML(c, 'x.woff2'); assert(ch.includes('font-size: 16px'), 'c64 html doubled');
+  console.log('retro modes OK');
 }

@@ -220,3 +220,4 @@ body > header { grid-row: 1; }
 #restore-bar { grid-row: 2; }
 body > main { grid-row: 3; }
 body > footer { grid-row: 4; }
+#confirm-message { white-space: pre-line; }
