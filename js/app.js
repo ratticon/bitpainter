@@ -791,9 +791,16 @@ function drawGlyphPicker() {
     glyphCanvas.width = 16 * cw; glyphCanvas.height = 16 * chh;
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#111'; ctx.fillRect(0, 0, glyphCanvas.width, glyphCanvas.height);
+    // If fg and bg are the same colour the glyphs would vanish: show them in the most contrasting colour.
+    let pfg = state.fg;
+    if (pal()[pfg] === pal()[state.bg]) {
+        const [r, g, b] = hexRGB(pal()[state.bg]);
+        let best = -1;
+        pal().forEach((c, i) => { const [r2, g2, b2] = hexRGB(c), d = 2 * (r - r2) ** 2 + 4 * (g - g2) ** 2 + 3 * (b - b2) ** 2; if (d > best) { best = d; pfg = i; } });
+    }
     for (let i = 0; i < 256; i++) {
         const x = (i % 16) * cw + 1, y = Math.floor(i / 16) * chh + 1;
-        drawGlyph(ctx, i, state.fg, state.bg, x, y, GLYPH_SCALE);
+        drawGlyph(ctx, i, pfg, state.bg, x, y, GLYPH_SCALE);
         const fk = FKEY_GLYPHS.indexOf(i);
         if (fk >= 0) {
             ctx.fillStyle = '#ff5555';
@@ -1127,7 +1134,9 @@ function convertDoc(to) {
         const name = toC64 ? 'C64 (Pepto)' : 'VGA (default)';
         const old = pal(), next = PALETTES[name], cmap = old.map(h => nearestColour(h, next));
         for (let i = 0; i < d.fg.length; i++) { d.fg[i] = cmap[d.fg[i]]; d.bg[i] = cmap[d.bg[i]]; }
-        state.fg = cmap[state.fg]; state.bg = cmap[state.bg];
+        // The brush starts fresh in the new machine's default colours: mapping it colour by colour
+        // could squash fg and bg onto the same colour after a few round trips.
+        ({ fg: state.fg, bg: state.bg } = docDefaults(to));
         d.meta.palette = next.slice(); d.meta.paletteName = name;
     }
 }
