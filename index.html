@@ -81,7 +81,7 @@
             <label title="big: each letter is drawn 8 cells wide and 4 tall in half blocks ▀▄█, from the IBM CGA 8×8 font">font
                 <select id="text-font">
                     <option value="normal">normal</option>
-                    <option value="big">BIG block letters</option>
+                    <option value="big">BIG blocks</option>
                 </select>
             </label>
             <label>case
@@ -108,11 +108,11 @@
                     <option value="dots">dots</option>
                     <option value="grid">grid</option>
                     <option value="cross">crosshatch</option>
-                    <option value="rings">rings ◎</option>
+                    <option value="rings">rings</option>
                     <option value="scatter">scatter</option>
-                    <option value="radial">shade ░▒▓ radial</option>
-                    <option value="vshade">shade ░▒▓ up/down</option>
-                    <option value="hshade">shade ░▒▓ left/right</option>
+                    <option value="radial">░▒▓ radial</option>
+                    <option value="vshade">░▒▓ up/down</option>
+                    <option value="hshade">░▒▓ sideways</option>
                 </select>
             </label>
             <span class="seg" id="fill-spacing" role="group" aria-label="pattern spacing" title="How far apart the pattern repeats">spacing
@@ -120,7 +120,7 @@
             </span>
             <label title="Swap pattern and gaps. For shades: light where you click, dense at the far edge."><input type="checkbox" id="fill-invert"> invert</label>
             <label title="Paint the gaps between pattern cells in the background color. Off: the gaps keep what was there."><input type="checkbox" id="fill-gaps" checked> fill gaps</label>
-            <canvas id="fill-preview" title="Pattern preview, in your current glyph and colors. Rings and shades center on the cell you click."></canvas>
+            <canvas id="fill-preview" width="128" height="80" title="Pattern preview, in your current glyph and colors. Rings and shades center on the cell you click."></canvas>
           </div>
           <div class="opts" data-for="rect">
             <h2>rectangle</h2>
@@ -130,7 +130,7 @@
                     <option value="single">single line ┌─┐</option>
                     <option value="double">double line ╔═╗</option>
                     <option value="block">blocks ▄█▀</option>
-                    <option value="sparkle">sparkle crop marks -+-</option>
+                    <option value="sparkle">crop marks -+-</option>
                 </select>
             </label>
             <label><input type="checkbox" id="rect-filled"> filled</label>

@@ -1561,11 +1561,36 @@ function onWheelZoom(e) {
     if (z !== state.zoom) setZoom(z, e.clientX, e.clientY);
 }
 
+/** Width (screen px from the stage's left edge) that the widest tool options box can cover. */
+function optionsReach() {
+    const box = $('tool-options'), opts = [...box.querySelectorAll('.opts')];
+    const was = { hidden: box.hidden, folded: box.classList.contains('folded'), shown: opts.map(o => o.hidden) };
+    box.hidden = false; box.classList.remove('folded');
+    placeToolOptions();
+    let right = 0;
+    for (const o of opts) {
+        opts.forEach(x => { x.hidden = x !== o; });
+        right = Math.max(right, box.getBoundingClientRect().right);
+    }
+    opts.forEach((o, i) => { o.hidden = was.shown[i]; });
+    box.hidden = was.hidden; box.classList.toggle('folded', was.folded);
+    return Math.max(0, right + 12 - $('stage').getBoundingClientRect().left);
+}
+
+/** Centers the canvas in the stage area to the right of the tool options, so they don't cover it.
+ *  If it doesn't fit there, it hugs the right edge; if it doesn't fit at all, it's simply centered. */
 function centerView() {
-    const stage = $('stage');
-    stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+    const stage = $('stage'), wrap = $('canvas-wrap');
+    padStage();   // the pasteboard margins must be there, or the scroll gets clamped
     stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
-    snapToDevicePixels($('canvas-wrap'));
+    stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+    const sw = stage.clientWidth, cw = wrap.getBoundingClientRect().width, reach = optionsReach();
+    let left = (sw - cw) / 2;
+    if (cw <= sw - reach) left = reach + (sw - reach - cw) / 2;
+    else if (cw <= sw) left = sw - cw;
+    const now = wrap.getBoundingClientRect().left - stage.getBoundingClientRect().left;
+    stage.scrollLeft += Math.round(now - left);
+    snapToDevicePixels(wrap);
 }
 
 function buildPalette() {
