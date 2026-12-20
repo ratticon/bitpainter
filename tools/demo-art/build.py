@@ -17,11 +17,18 @@ DEMOS = [
     ('BBS login', 'amber CRT dial-up', bbs),
     ('Graffiti wall', 'graffiti on black', graffiti),
     ('Elite NFO', 'release info', nfo),
-    ('3D ASCII logo', 'circuit ascii', ascii3d),
+    # Ben reworked the generated ascii3d.py art by hand in Bitpainter (and picked the Blood palette); his saved .json is the demo now.
+    ('3D ASCII logo', 'circuit ascii', 'circuit.json'),
 ]
 
 out = []
 for name, title, mod in DEMOS:
+    if isinstance(mod, str):   # a piece saved from Bitpainter itself
+        doc = json.load(open(os.path.join(HERE, mod), encoding='utf-8'))
+        doc['meta'].pop('fileName', None)
+        doc['meta']['title'] = 'bitpainter - ' + title
+        out.append({'name': name, 'doc': doc})
+        continue
     art = mod.build()
     assert not art.uses_ice(), name + ' uses iCE colours'
     doc = art.to_bitpainter('bitpainter - ' + title)

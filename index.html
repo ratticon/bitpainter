@@ -19,7 +19,7 @@
     <header>
         <span id="logo" role="img" aria-label="bitpainter"><canvas id="logo-canvas"></canvas></span>
         <span class="ver">v1.0 by ratticon</span>
-        <span id="file-name" title="the file you're working on"></span>
+        <span id="file-name" title="the file you're working on: click to name it"></span>
         <button id="restore-button" hidden title="Reopen what you were painting last time (kept in this browser). Undo goes back.">← last session</button>
         <nav id="file-menu">
             <button data-action="new" title="New canvas">new</button>
@@ -222,6 +222,19 @@
             <button id="confirm-ok">ok</button>
             <button id="confirm-cancel">cancel</button>
         </div>
+    </dialog>
+    <dialog id="name-dlg" aria-labelledby="name-head">
+        <form method="dialog">
+            <h2 id="name-head">name this piece</h2>
+            <p id="name-why">It becomes the file name, and the title in the SAUCE record and the .html page.</p>
+            <label>title <input type="text" id="name-title" maxlength="35" autocomplete="off"></label>
+            <label>author <input type="text" id="name-author" maxlength="20" autocomplete="off"></label>
+            <label>group <input type="text" id="name-group" maxlength="20" autocomplete="off"></label>
+            <div class="row">
+                <button value="ok" id="name-ok">save</button>
+                <button value="skip" id="name-skip" formnovalidate>keep it untitled</button>
+            </div>
+        </form>
     </dialog>
     <div id="toast" hidden></div>
 </body>

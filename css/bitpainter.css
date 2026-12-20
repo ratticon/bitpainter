@@ -259,6 +259,14 @@ body > footer { grid-row: 4; }
 /* file name in the header */
 #file-name { margin-left: 14px; padding: 1px 8px; background: #000; color: var(--green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32ch; flex: 0 1 auto; min-width: 6ch; }
 #file-name:empty { display: none; }
+#file-name { cursor: pointer; }
+#file-name:hover { outline: 1px dashed rgba(0, 0, 0, 0.6); outline-offset: 1px; }
+#name-dlg form { display: flex; flex-direction: column; gap: 8px; min-width: 34ch; }
+#name-dlg h2 { margin: 0; font-size: 16px; font-weight: normal; color: var(--green); text-transform: uppercase; }
+#name-dlg p { margin: 0; color: #aaa; max-width: 40ch; }
+#name-dlg label { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+#name-dlg input { flex: 1; max-width: 26ch; background: #000; color: var(--green); border: 1px solid #444; font: inherit; padding: 2px 6px; }
+#name-dlg .row { margin-top: 4px; }
 
 /* palette picker with a colour strip per palette */
 #pal-picker { position: relative; display: inline-block; }

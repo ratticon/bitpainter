@@ -1430,7 +1430,7 @@ $('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTile
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#status', '#tool-options', '#toast', '#confirm'];
+const UI_ZOOMED = ['header', '#panel', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
@@ -1792,6 +1792,59 @@ function confirmBox(message) {
 
 // ------------------------------------------------------------------ files
 
+// Before the first save or export of a piece with no title of its own (empty, or still a demo's),
+// ask for one. Asked once per piece: "keep it untitled" is respected after that.
+const titleAsked = new WeakSet();
+const isDemoTitle = t => BP_DEMOS.some(d => d.doc.meta && d.doc.meta.title === t);
+function needsTitle() {
+    const t = (state.doc.meta.title || '').trim();
+    return !t || isDemoTitle(t);
+}
+
+/** Shows the name dialog. Resolves true to go ahead, false if cancelled (Esc). */
+function nameDialog(verb, why) {
+    return new Promise(resolve => {
+        syncMetaFromForm();
+        const dlg = $('name-dlg'), m = state.doc.meta;
+        const t = (m.title || '').trim();
+        $('name-title').value = isDemoTitle(t) ? '' : t;
+        $('name-title').placeholder = isDemoTitle(t) ? t : `bitpainter ${timestamp()}`;
+        $('name-author').value = m.author || '';
+        $('name-group').value = m.group || '';
+        $('name-ok').textContent = verb;
+        $('name-skip').hidden = verb === 'rename';
+        $('name-why').textContent = why;
+        dlg.returnValue = '';
+        dlg.onclose = () => {
+            const v = dlg.returnValue;
+            if (v === 'ok') {
+                pushUndo();
+                $('meta-title').value = $('name-title').value.trim();
+                $('meta-author').value = $('name-author').value.trim();
+                $('meta-group').value = $('name-group').value.trim();
+                syncMetaFromForm();
+                settleUndo();
+                markDirty();
+            }
+            if (v === 'ok' || v === 'skip') titleAsked.add(state.doc);
+            resolve(v === 'ok' || v === 'skip');
+        };
+        dlg.showModal();
+        $('name-title').focus();
+        $('name-title').select();
+    });
+}
+
+/** Asks for a title first if the piece needs one. False means the user backed out. */
+async function nameFirst(verb) {
+    syncMetaFromForm();
+    if (titleAsked.has(state.doc) || !needsTitle()) return true;
+    const demo = isDemoTitle((state.doc.meta.title || '').trim());
+    return nameDialog(verb, demo
+        ? 'This still has the demo\'s title. Give your version its own name: it becomes the file name, and the title in the SAUCE record and the .html page.'
+        : 'It becomes the file name, and the title in the SAUCE record and the .html page.');
+}
+
 function timestamp() {
     const t = new Date(), p = n => String(n).padStart(2, '0');
     return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())} ${p(t.getHours())}${p(t.getMinutes())}`;
@@ -1854,13 +1907,15 @@ const actions = {
         afterDocReplaced();
     },
     open() { $('file-input').click(); },
-    save() {
+    async save() {
+        if (!(await nameFirst('save'))) return;
         syncMetaFromForm();
         state.doc.meta.fileName = baseName() + '.json';
         showFileName();
         download(docToJSON(state.doc), baseName() + '.json', 'application/json');
     },
-    'export-ans'() {
+    async 'export-ans'() {
+        if (!(await nameFirst('export'))) return;
         syncMetaFromForm();
         if (fontGroup(state.fontName) === 'C64') {
             toast('.ans is a PC/Amiga format: save C64 art as .json, .png or .html');
@@ -1869,10 +1924,12 @@ const actions = {
         if (pal().join() !== PALETTE.join()) toast('note: .ans stores color numbers only, so ANSI viewers show it in VGA colors');
         download(docToANS(state.doc), baseName() + '.ans', 'application/octet-stream');
     },
-    'export-txt'() {
+    async 'export-txt'() {
+        if (!(await nameFirst('export'))) return;
         download(docToTXT(state.doc), baseName() + '.txt', 'text/plain;charset=utf-8');
     },
-    'export-html'() {
+    async 'export-html'() {
+        if (!(await nameFirst('export'))) return;
         syncMetaFromForm();
         download(docToHTML(state.doc, webfontDataURL(state.fontName)), baseName() + '.html', 'text/html;charset=utf-8');
     },
@@ -1884,7 +1941,8 @@ const actions = {
             toast('clipboard blocked by the browser; use the .html export instead');
         }
     },
-    'export-png'() {
+    async 'export-png'() {
+        if (!(await nameFirst('export'))) return;
         const scale = +$('png-scale').value;
         const c = document.createElement('canvas');
         c.width = art.width * scale; c.height = art.height * scale;
@@ -1937,6 +1995,7 @@ document.addEventListener('drop', e => {
 
 // ------------------------------------------------------------------ wiring
 
+$('file-name').addEventListener('click', () => nameDialog('rename', 'It becomes the file name, and the title in the SAUCE record and the .html page.'));
 document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => actions[b.dataset.action]()));
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
     // clicking the tool you already have folds its options away (and back)
