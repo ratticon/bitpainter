@@ -40,7 +40,7 @@ const PALETTES = {
     'C64 (Pepto)': [
         '#000000', '#ffffff', '#68372b', '#70a4b2', '#6f3d86', '#588d43', '#352879', '#b8c76f',
         '#6f4f25', '#433900', '#9a6759', '#444444', '#6c6c6c', '#9ad284', '#6c5eb5', '#959595'],
-    // Trends in the moodboard (87 scene pieces): most are one grey (7) on black, or the grey ramp
+    // Trends in 87 classic scene pieces: most are one grey (7) on black, or the grey ramp
     // 8/7/15 plus ONE hue pair: red 4/12, cyan 3/11, violet 1/5/9/13, gold 6/14 or green 2/10.
     // These keep the greys and that hue pair exactly, and pull every other colour into the same hue,
     // so any art turns into that duotone. "paper" is the sk!n look: dark text on light grey.
