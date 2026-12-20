@@ -39,7 +39,7 @@ def build():
     a.text(4, y + 1, "node  handle          location          doing                     baud", 6)
     a.text(4, y + 2, "─" * 72, 3)
     rows = [("1", "ratticon", "the sysop chair", "painting an ansi", "local"),
-            ("2", "nullbyte", "somewhere, nj", "downloading BP10.ZIP", "14400"),
+            ("2", "0cc4m", "somewhere, nj", "downloading BP10.ZIP", "14400"),
             ("3", "-- waiting for caller --", "", "", "")]
     for i, (n, h, loc, doing, baud) in enumerate(rows):
         yy = y + 3 + i
