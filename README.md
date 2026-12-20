@@ -23,7 +23,7 @@ Version 1.0 is the big one. The whole studio has been rebuilt from the ground up
 - Photoshop-style panning with the space bar
 - a canvas that is pixel-perfect at every zoom, at every display scaling, at every window size
 - patterned fills: stripes, checkers, dots, rings and dithered ░▒▓ shades
-- FULL STEREO-FREE SOUND: an AT power switch, fan and hard disk spin-up and a POST beep when you start, an IBM Model M clack on every key, an IntelliMouse click on every click, hard disk chatter when you save and floppy seeks when you export. Synthesized live, no samples. Turn it off with the ♪ button.
+- FULL STEREO-FREE SOUND: an AT power switch, fan and hard disk spin-up and a POST beep when you start, an IBM Model M clack on every key, an IntelliMouse click on every click, hard disk chatter when you save and floppy seeks when you export. After the boot the machine keeps humming quietly behind the case. Synthesized live, no samples. Sound starts off: switch it on from the speaker in the corner, and it remembers.
 
 ## Three computers. One program.
 

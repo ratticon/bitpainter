@@ -368,7 +368,7 @@ body > footer { grid-row: 4; }
         repeating-linear-gradient(to bottom, #555 0 2px, transparent 2px 16px) right 6px top 4px / 8px 130px no-repeat;
 }
 #sound-pop[hidden] { display: none; }
-#sound-pop label { display: flex; align-items: center; gap: 6px; }
+#sound-pop label { display: flex; align-items: center; gap: 6px; align-self: flex-start; }
 #sound-vol {
     -webkit-appearance: none; appearance: none; background: transparent; margin: 0;
     position: absolute; left: 50%; top: 50%; width: 132px; height: 24px;

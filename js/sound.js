@@ -9,9 +9,11 @@ const BP_SOUND = (() => {
     let ctx = null, master = null;
     // Volume 0..1 scales the mix; 1 is the original level, and Ben's pick (0.8) is the default.
     const FULL = 0.6;
-    let enabled = true, volume = 0.8;
+    // Sound starts OFF for a first visit; once you turn it on (or off) that choice sticks.
+    let enabled = false, volume = 0.8, ambience = true;
     try {
-        enabled = localStorage.getItem('bitpainter.sound') !== '0';
+        enabled = localStorage.getItem('bitpainter.sound') === '1';
+        ambience = localStorage.getItem('bitpainter.ambience') !== '0';
         const v = parseFloat(localStorage.getItem('bitpainter.volume'));
         if (v >= 0 && v <= 1) volume = v;
     } catch (e) { /* ignore */ }
@@ -465,6 +467,68 @@ const BP_SOUND = (() => {
         },
     };
 
+    // ---------------------------------------------------------------- ambience
+    // After the boot the machine keeps running, heard through the case: a soft fan, a faint
+    // spindle, and now and then a muffled seek. It fades in as the boot's fan surge fades out.
+    let amb = null, seekTimer = null;
+    function startAmbience(t) {
+        if (amb || !enabled || !ambience || !audio()) return;
+        t = Math.max(t ?? ctx.currentTime, ctx.currentTime);
+        const out = ctx.createGain();
+        out.gain.setValueAtTime(0.0001, t);
+        out.gain.linearRampToValueAtTime(1, t + 1.8);
+        out.connect(master);
+        const caseLP = ctx.createBiquadFilter(); caseLP.type = 'lowpass'; caseLP.frequency.value = 1100; caseLP.Q.value = 0.7;
+        caseLP.connect(out);
+        // case fan: looped brown noise, low-passed, with a slow drift so it isn't a flat drone
+        const fan = ctx.createBufferSource(); fan.buffer = createNoiseBuffer(ctx, 4, 'brown'); fan.loop = true;
+        const fanLP = ctx.createBiquadFilter(); fanLP.type = 'lowpass'; fanLP.frequency.value = 320; fanLP.Q.value = 0.8;
+        const fanG = ctx.createGain(); fanG.gain.value = 0.07;
+        const drift = ctx.createOscillator(); drift.frequency.value = 0.13;
+        const driftG = ctx.createGain(); driftG.gain.value = 0.012;
+        drift.connect(driftG).connect(fanG.gain);
+        fan.connect(fanLP).connect(fanG).connect(caseLP);
+        // fan motor and spindle: two very faint tones
+        const motor = ctx.createOscillator(); motor.type = 'triangle'; motor.frequency.value = 118;
+        const motorG = ctx.createGain(); motorG.gain.value = 0.006;
+        motor.connect(motorG).connect(caseLP);
+        const spindle = ctx.createOscillator(); spindle.type = 'sine'; spindle.frequency.value = 180;
+        const spindleG = ctx.createGain(); spindleG.gain.value = 0.004;
+        spindle.connect(spindleG).connect(caseLP);
+        [fan, drift, motor, spindle].forEach(n => n.start(t));
+        amb = { out, caseLP, nodes: [fan, drift, motor, spindle] };
+        scheduleSeek(4 + Math.random() * 6);
+    }
+    function scheduleSeek(sec) {
+        clearTimeout(seekTimer);
+        seekTimer = setTimeout(() => {
+            if (!amb || document.hidden) { if (amb) scheduleSeek(5); return; }
+            // a short, muffled burst of head seeks: the OS doing something in the background
+            let t = ctx.currentTime + 0.02;
+            const n = 2 + Math.floor(Math.random() * 7);
+            for (let i = 0; i < n; i++) {
+                triggerDryHddTick(ctx, amb.caseLP, clickBuf, 700 + Math.random() * 400, 0.25 + Math.random() * 0.2, t);
+                t += 0.02 + Math.random() * 0.02;
+            }
+            scheduleSeek(6 + Math.random() * 18);
+        }, sec * 1000);
+    }
+    function stopAmbience() {
+        clearTimeout(seekTimer);
+        if (!amb) return;
+        const a = amb, now = ctx.currentTime;
+        amb = null;
+        a.out.gain.cancelScheduledValues(now);
+        a.out.gain.setValueAtTime(a.out.gain.value, now);
+        a.out.gain.linearRampToValueAtTime(0.0001, now + 0.4);
+        a.nodes.forEach(n => n.stop(now + 0.45));
+    }
+    // a hidden tab goes quiet (and stops using the CPU); coming back picks up where it was
+    document.addEventListener('visibilitychange', () => {
+        if (!ctx) return;
+        if (document.hidden) ctx.suspend(); else if (enabled) ctx.resume();
+    });
+
     let booted = false, last = {};
     function play(name) {
         if (!enabled || !fx[name]) return;
@@ -480,7 +544,19 @@ const BP_SOUND = (() => {
     return {
         play,
         /** The power-on sequence, once per page load, at the first click or key press. */
-        boot() { if (booted || !enabled) return; booted = true; play('boot'); },
+        boot() {
+            if (booted || !enabled) return;
+            booted = true;
+            play('boot');
+            startAmbience(ctx.currentTime + PARAMS_BOOT.duration - 1.8);   // hand off as the boot fan fades
+        },
+        get booted() { return booted; },
+        get ambience() { return ambience; },
+        set ambience(on) {
+            ambience = on;
+            try { localStorage.setItem('bitpainter.ambience', on ? '1' : '0'); } catch (e) { /* ignore */ }
+            if (on && booted) startAmbience(); else if (!on) stopAmbience();
+        },
         get volume() { return volume; },
         set volume(v) {
             volume = Math.max(0, Math.min(1, v));
@@ -491,7 +567,10 @@ const BP_SOUND = (() => {
         set enabled(on) {
             enabled = on;
             try { localStorage.setItem('bitpainter.sound', on ? '1' : '0'); } catch (e) { /* ignore */ }
-            if (!on && ctx) ctx.suspend(); else if (on && ctx) ctx.resume();
+            if (!on) { if (ctx) { stopAmbience(); ctx.suspend(); } return; }
+            if (ctx) ctx.resume();
+            if (!booted) this.boot();          // the first time you switch it on, the machine powers up
+            else startAmbience();
         },
     };
 })();

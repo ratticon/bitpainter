@@ -2273,6 +2273,7 @@ function setupSound() {
         vol.value = Math.round(BP_SOUND.volume * 100);
         $('sound-vol-val').textContent = vol.value + '%';
         mute.checked = !BP_SOUND.enabled;
+        $('sound-amb').checked = BP_SOUND.ambience;
         btn.title = on ? 'Sound: volume and mute' : 'Sound is off: click for volume and mute';
     };
     window.drawSoundIcon = show;
@@ -2288,7 +2289,13 @@ function setupSound() {
         show();
     });
     vol.addEventListener('change', () => { BP_SOUND.play('info'); vol.blur(); });   // hear the new level
-    mute.addEventListener('change', () => { BP_SOUND.enabled = !mute.checked; show(); mute.blur(); if (BP_SOUND.enabled) BP_SOUND.play('info'); });
+    $('sound-amb').addEventListener('change', e => { BP_SOUND.ambience = e.target.checked; e.target.blur(); });
+    mute.addEventListener('change', () => {
+        const wasBooted = BP_SOUND.booted;
+        BP_SOUND.enabled = !mute.checked;   // switching on for the first time boots the machine
+        show(); mute.blur();
+        if (BP_SOUND.enabled && wasBooted) BP_SOUND.play('info');
+    });
     show();
     document.addEventListener('pointerdown', e => {
         if (e.target.closest('#sound-menu')) return;   // don't boot while you're reaching for the volume
