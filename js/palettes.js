@@ -15,7 +15,7 @@ const PALETTES = {
     'Amber phosphor': [
         '#000000', '#2a1600', '#442400', '#5e3200', '#784000', '#924e00', '#ac5c00', '#ffb000',
         '#140a00', '#3a2300', '#5c3a00', '#7e5200', '#c88400', '#ffc433', '#ffd666', '#ffe8a6'],
-    'Greyscale': [
+    'Grayscale': [
         '#000000', '#111111', '#222222', '#333333', '#444444', '#555555', '#666666', '#aaaaaa',
         '#777777', '#888888', '#999999', '#bbbbbb', '#cccccc', '#dddddd', '#eeeeee', '#ffffff'],
     'Neon night': [
@@ -44,19 +44,19 @@ const PALETTES = {
     // 8/7/15 plus ONE hue pair: red 4/12, cyan 3/11, violet 1/5/9/13, gold 6/14 or green 2/10.
     // These keep the greys and that hue pair exactly, and pull every other colour into the same hue,
     // so any art turns into that duotone. "paper" is the sk!n look: dark text on light grey.
-    'Scene: grey + red': [
+    'Scene: gray + red': [
         '#000000', '#8d144d', '#8d1436', '#8d141f', '#aa0000', '#8d1f14', '#8d3614', '#aaaaaa',
         '#555555', '#e89d5b', '#e85b9d', '#e85b83', '#ff5555', '#e85b68', '#e8685b', '#ffffff'],
-    'Scene: grey + cyan': [
+    'Scene: gray + cyan': [
         '#000000', '#148d69', '#148d80', '#00aaaa', '#14848d', '#146e8d', '#14578d', '#aaaaaa',
         '#555555', '#5b8fe8', '#5be8be', '#55ffff', '#5be8d8', '#5bdde8', '#5bc3e8', '#ffffff'],
-    'Scene: grey + violet': [
+    'Scene: gray + violet': [
         '#000000', '#0000aa', '#22148d', '#39148d', '#50148d', '#aa00aa', '#66148d', '#aaaaaa',
         '#555555', '#5555ff', '#d45be8', '#e85be1', '#6c5be8', '#ff55ff', '#865be8', '#ffffff'],
-    'Scene: grey + gold': [
+    'Scene: gray + gold': [
         '#000000', '#8d3014', '#8d4714', '#8d5e14', '#8d7414', '#8d8b14', '#aa5500', '#aaaaaa',
         '#555555', '#d0e85b', '#e87c5b', '#e8965b', '#e8b05b', '#e8cb5b', '#ffff55', '#ffffff'],
-    'Scene: grey + acid': [
+    'Scene: gray + acid': [
         '#000000', '#618d14', '#00aa00', '#4a8d14', '#348d14', '#1d8d14', '#148d22', '#aaaaaa',
         '#555555', '#5be885', '#55ff55', '#b4e85b', '#9ae85b', '#80e85b', '#66e85b', '#ffffff'],
     'Scene: paper (inverted)': [

@@ -2,7 +2,7 @@
 
 ### The text-mode art studio for the modern age
 
-Remember when 16 colours and 256 characters were all an artist needed to stop people in their tracks? Bitpainter brings that power to your web browser. It's a real ANSI and ASCII paint program, built from the same fonts and colours that lit up DOS screens, Amiga workbenches and C64 monitors.
+Remember when 16 colors and 256 characters were all an artist needed to stop people in their tracks? Bitpainter brings that power to your web browser. It's a real ANSI and ASCII paint program, built from the same fonts and colors that lit up DOS screens, Amiga workbenches and C64 monitors.
 
 Load it up, grab the brush, and paint, one glorious character cell at a time.
 
@@ -16,31 +16,31 @@ Bitpainter doesn't just look like an old machine. It *becomes* one. Pick a font 
 
 - **PC (DOS).** The genuine IBM VGA 8×16 character set, plus PS/2, EGA 8×14 and CGA 8×8. All 256 CP437 characters are at your fingertips: block shades, box lines, the works.
 - **Amiga.** Topaz, MicroKnight, P0T-NOoDLE and mOsOul, with the Amiga's own character set. Overlines, slashes and dots line up exactly the way the ascii crews drew them.
-- **Commodore 64.** The real PETSCII character ROM in 8×8 cells, reverse video included, in the colours of a real C64.
+- **Commodore 64.** The real PETSCII character ROM in 8×8 cells, reverse video included, in the colors of a real C64.
 
-Open an old `.ans` file and Bitpainter reads its SAUCE record and switches to the right machine for you. Change machines halfway through a piece and it will convert your art, character by character and colour by colour.
+Open an old `.ans` file and Bitpainter reads its SAUCE record and switches to the right machine for you. Change machines halfway through a piece and it will convert your art, character by character and color by color.
 
 ## A full toolbox, ready for action
 
-- **Brush.** Paint any glyph in 1×1, 2×2 or 3×3. Its bristles even turn your foreground colour.
+- **Brush.** Paint any glyph in 1×1, 2×2 or 3×3. Its bristles even turn your foreground color.
 - **Spraycan.** Hold it down and watch the shading build up, ░ to ▒ to ▓ to █.
 - **Half-block.** Doubles your vertical resolution to chunky 80×60 "pixels" made from ▀▄█.
-- **Text.** Click and type. F1–F10 drop in the classic block set ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·
+- **Text.** Click and type. F1–F10 drop in the classic block set ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·. Flip on BIG block letters for instant headlines, force UPPER, lower or eLiTE cASE, and add a drop shadow in one click.
 - **Line and Rectangle.** Rectangles come with single ┌─┐ or double ╔═╗ borders, solid blocks, fills, and sparkling scene-style crop marks.
-- **Flood fill and eyedropper.** Fill an area, or pick up any glyph and colour straight off the canvas.
+- **Flood fill and eyedropper.** Fill an area, or pick up any glyph and color straight off the canvas.
 - **500 levels of undo.** Experiment fearlessly. Palette changes undo too.
 
-## Colour that pops
+## Color that pops
 
-Nineteen hand-tuned 16-colour palettes come in the box:
+Nineteen hand-tuned 16-color palettes come in the box:
 
 - classic VGA and the Windows console
 - green and amber phosphor
 - Neon night, Blood and Ice
-- the real C64 and Amiga Workbench colours
+- the real C64 and Amiga Workbench colors
 - a set of scene duotones based on the palettes the ascii crews actually used
 
-Shift-click any swatch to mix your own colour. Bright backgrounds use iCE colour, just like the pros.
+Shift-click any swatch to mix your own color. Bright backgrounds use iCE color, just like the pros.
 
 ## See the big picture
 
@@ -85,11 +85,11 @@ So-called "smart phones" need not apply. Bitpainter is built for the full man-mo
 | --- | --- |
 | B H T L R S F I | brush, half-block, text, line, rect, spray, fill, pick |
 | 1 2 3 | brush (or spray) size |
-| Alt+click | pick glyph and colours from a cell (any tool) |
-| right-click | erase (brush/line/rect/fill), or paint the bg colour (half-block) |
+| Alt+click | pick glyph and colors from a cell (any tool) |
+| right-click | erase (brush/line/rect/fill), or paint the bg color (half-block) |
 | F1–F10 | select a block glyph, or type it in text mode |
 | X | swap fg/bg |
-| `[` `]` / `{` `}` | previous/next fg / bg colour |
+| `[` `]` / `{` `}` | previous/next fg / bg color |
 | G | toggle grid |
 | P | toggle 1× preview |
 | + / - or mouse wheel over the canvas | zoom |
@@ -105,7 +105,7 @@ Then host `fonts/bitpainter-vga.woff2` and point the `@font-face` `src` at it. (
 At `font-size: 16px; line-height: 16px` every glyph is exactly 8×16 pixels, so box-drawing and block characters join up seamlessly.
 On scaled displays (Windows 125%/150%, phones) the exported CSS bumps the size up so each font pixel is a whole number of screen pixels, and a tiny script snaps the art to the pixel grid. Without that, dithered blocks like ░ show moiré.
 
-The editor opens at 2× zoom with the canvas centred at every zoom. Zoom is counted in real screen pixels, so it stays crisp at any Windows display scaling.
+The editor opens at 2× zoom with the canvas centered at every zoom. Zoom is counted in real screen pixels, so it stays crisp at any Windows display scaling.
 
 ## Files
 
@@ -117,7 +117,7 @@ js/icons.js         the toolbar's pixel tiles
 js/formats.js       document model + .json/.ans/.txt/.html (no DOM, testable in Node)
 js/cp437.js         CP437 <-> Unicode table
 js/charsets.js      Unicode tables for CP437, Amiga ISO-8859-1 and C64 PETSCII (generated)
-js/palettes.js      themed 16-colour palettes
+js/palettes.js      themed 16-color palettes
 js/fonts.js         bitmap fonts: PC, Amiga and C64 (raw rows, base64, generated)
 js/webfont.js       a generated woff2 per font, base64 (for the UI and .html export)
 fonts/              bitpainter-vga.woff2 / .ttf, the webfont as files; NOTICE.md for the bundled fonts
@@ -132,12 +132,12 @@ samples/            test drawings from v0.7
 
 Bitpainter stands on other people's work. Thank you to:
 
-- **IBM** for the original VGA (`VGA8.F16`) and PS/2 Model 30 (`PS2OLD8.F16`) 8x16 character ROM fonts, and **VileR** ([int10h.org](https://int10h.org/)) for dumping and collecting them in the [VGA text-mode font collection](https://github.com/viler-int10h/vga-text-mode-fonts). That collection has no licence file; VileR's notes say that, as far as he could determine, distributing these plain bitmap fonts doesn't violate any copyright. The bitmaps are embedded in `js/fonts.js`, and the "Bitpainter VGA" webfont in `fonts/` and `js/webfont.js` is generated from the VGA one, one square per pixel. If you want polished TrueType versions of these fonts, use VileR's [Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/) (CC BY-SA 4.0); it isn't included here.
-- **dMG of [Trueschool](https://www.trueschool.se)** for the Amiga bitmap fonts (Topaz, MicroKnight, P0T-NOoDLE, mOsOul), taken from the [libansilove](https://github.com/ansilove/libansilove) font headers (© Stefan Vogt, Brian Cassidy and Frederic Cambus, BSD 2-clause; licence text in `fonts/NOTICE.md`). Topaz itself is the Amiga system font from Commodore.
-- **Commodore** for the C64 character ROM, taken from [Petmate](https://github.com/nurpax/petmate) by Janne Hellsten (MIT; licence text in `fonts/NOTICE.md`). The "C64 (Pepto)" colours are Philip "Pepto" Timmermann's measurements of a real C64.
+- **IBM** for the original VGA (`VGA8.F16`) and PS/2 Model 30 (`PS2OLD8.F16`) 8x16 character ROM fonts, and **VileR** ([int10h.org](https://int10h.org/)) for dumping and collecting them in the [VGA text-mode font collection](https://github.com/viler-int10h/vga-text-mode-fonts). That collection has no license file; VileR's notes say that, as far as he could determine, distributing these plain bitmap fonts doesn't violate any copyright. The bitmaps are embedded in `js/fonts.js`, and the "Bitpainter VGA" webfont in `fonts/` and `js/webfont.js` is generated from the VGA one, one square per pixel. If you want polished TrueType versions of these fonts, use VileR's [Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/) (CC BY-SA 4.0); it isn't included here.
+- **dMG of [Trueschool](https://www.trueschool.se)** for the Amiga bitmap fonts (Topaz, MicroKnight, P0T-NOoDLE, mOsOul), taken from the [libansilove](https://github.com/ansilove/libansilove) font headers (© Stefan Vogt, Brian Cassidy and Frederic Cambus, BSD 2-clause; license text in `fonts/NOTICE.md`). Topaz itself is the Amiga system font from Commodore.
+- **Commodore** for the C64 character ROM, taken from [Petmate](https://github.com/nurpax/petmate) by Janne Hellsten (MIT; license text in `fonts/NOTICE.md`). The "C64 (Pepto)" colors are Philip "Pepto" Timmermann's measurements of a real C64.
 - **John Zaitseff** for the [ZAP Linux console fonts](https://zap.org.au/projects/console-fonts-zap) (© John Zaitseff, GNU GPL v3 or later). The glyph bitmaps in `legacy/bitsets/zap-vga16` and `legacy/bitsets/zap-ext-vga16` were traced from those fonts for bitpainter v0.7, so they stay under the GPL; see `legacy/bitsets/NOTICE.md`. The current editor doesn't use them.
 - The CP437 artists, ANSI and ASCII groups, and BBS scene whose work inspired this. The demo pieces in the demos menu are original, made by the scripts in `tools/demo-art`; the crew, board and handle names in them are invented, apart from ratticon's own.
 
-## Licence
+## License
 
 Bitpainter is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes WITHOUT ANY WARRANTY. The bundled font bitmaps (IBM, Amiga, C64) and the ZAP-derived legacy glyphs keep the terms described under Credits.

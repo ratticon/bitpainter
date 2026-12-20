@@ -45,6 +45,7 @@ const state = {
     textCursor: null,    // {x, y, startX}
     brushSize: 1,        // the brush paints an n×n block of cells
     spray: { size: 4, flow: 3, build: true },
+    text: { font: 'normal', case: 'typed', shadow: false },
     undo: [],
     redo: [],
 };
@@ -351,9 +352,10 @@ function renderOverlay() {
     const tc = state.textCursor;
     if (tc && state.tool === 'text' && cursorBlinkOn) {
         ovCtx.fillStyle = pal()[state.fg === state.doc.bg[state.doc.idx(tc.x, tc.y)] ? 15 - state.fg : state.fg];
-        ovCtx.fillRect(tc.x * CW, tc.y * CH + CH - 3, CW, 2);
+        const { w, h } = textStep();
+        ovCtx.fillRect(tc.x * CW, (tc.y + h) * CH - 3, CW * w, 2);
         ovCtx.strokeStyle = 'rgb(4, 236, 4)';
-        ovCtx.strokeRect(tc.x * CW - 0.5, tc.y * CH - 0.5, CW + 1, CH + 1);
+        ovCtx.strokeRect(tc.x * CW - 0.5, tc.y * CH - 0.5, CW * w + 1, CH * h + 1);
     }
 }
 
@@ -753,14 +755,188 @@ stageEl.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault
 
 // ------------------------------------------------------------------ keyboard
 
+// ---- text tool options: big letters, case, drop shadow
+
+const BIG_W = 8, BIG_H = 4;          // a big letter: the CGA 8×8 glyph drawn with half blocks
+const bigText = () => state.text.font === 'big' && hasHalfBlocks();
+const textStep = () => bigText() ? { w: BIG_W, h: BIG_H } : { w: 1, h: 1 };
+let cgaBits = null;
+const shadowCells = new Map();       // idx -> 'ch,fg' of cells the drop shadow drew (so letters may cover them)
+
+function isShadowCell(x, y) {
+    const i = state.doc.idx(x, y), c = state.doc.get(x, y);
+    return shadowCells.get(i) === c.ch + ',' + c.fg;
+}
+function isEmptyCell(x, y) {
+    return G.blank.has(state.doc.get(x, y).ch) || isShadowCell(x, y);
+}
+
+/** The palette entry nearest to a darkened foreground, never the fg or bg itself. */
+function shadowColour() {
+    const p = pal(), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const want = rgb(p[state.fg]).map(v => v * 0.45);
+    let best = 8, bd = Infinity;
+    p.forEach((h, i) => {
+        if (i === state.fg || i === state.bg) return;
+        const d = rgb(h).reduce((s, v, k) => s + (v - want[k]) ** 2, 0);
+        if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+}
+
+/** Applies the case option to one typed character. Elite case: words start lowercase, the rest is upper, i stays small. */
+function applyCase(c, wordStart) {
+    switch (state.text.case) {
+        case 'upper': return c.toUpperCase();
+        case 'lower': return c.toLowerCase();
+        case 'elite':
+            if (!/\p{L}/u.test(c)) return c;
+            if (c.toLowerCase() === 'i' || wordStart) return c.toLowerCase();
+            return c.toUpperCase();
+        default: return c;
+    }
+}
+function atWordStart() {
+    const tc = state.textCursor, w = textStep().w;
+    if (tc.x <= tc.startX || tc.x - w < 0) return true;
+    for (let dx = 1; dx <= w; dx++) if (!isEmptyCell(tc.x - dx, tc.y)) return false;
+    return true;
+}
+
+// Big letters are drawn as pixels: each cell holds two (▀ top, ▄ bottom). The drop shadow of a
+// big letter is the same shape one pixel right and one down, so it hugs the letter.
+const shadowPx = new Map();          // 'x,py' -> colour of pixels the big-letter shadow drew
+
+function cgaPixel(code, px, py) {
+    if (!cgaBits) cgaBits = decodeFont(BP_FONTS['IBM CGA 8x8'].data);
+    if (px < 0 || py < 0 || px >= 8 || py >= 8) return 0;
+    return (cgaBits[code * 8 + py] >> (7 - px)) & 1;
+}
+
+/** Writes a cell from its two pixel colours, keeping bright colours in front (no iCE needed). */
+function paintPixels(x, y, t, b, sc) {
+    const bg = state.bg;
+    if (t !== b && t !== bg && b !== bg && t > 7 && b > 7) { if (b === sc) b = bg; else t = bg; }
+    let cell;
+    if (t === b) cell = t === bg ? { ch: 32, fg: null, bg } : { ch: G.full, fg: t, bg };
+    else if (t === bg || (b > 7 && t <= 7)) cell = { ch: G.lower, fg: b, bg: t };
+    else cell = { ch: G.upper, fg: t, bg: b };
+    paint(x, y, cell);
+}
+function pixelsOf(x, y) {
+    return cellHalves(x, y) || null;
+}
+
+/** Stamps one big letter (a CP437 code of the CGA font) at the text cursor. */
+function stampBig(code) {
+    const tc = state.textCursor, doc = state.doc, fg = state.fg, bg = state.bg;
+    const shadow = state.text.shadow, sc = shadow ? shadowColour() : null;
+    const W = BIG_W + (shadow ? 1 : 0), H = BIG_H + (shadow ? 1 : 0);
+    for (let dy = 0; dy < H; dy++) for (let dx = 0; dx < W; dx++) {
+        const x = tc.x + dx, y = tc.y + dy;
+        if (!doc.inBounds(x, y)) continue;
+        const inBox = dx < BIG_W && dy < BIG_H, cur = pixelsOf(x, y);
+        if (!inBox && !cur) continue;                        // a text glyph next door: leave it
+        const out = [0, 1].map(h => {
+            const px = dx, py = dy * 2 + h, key = x + ',' + (y * 2 + h);
+            const was = cur ? cur[h] : bg;
+            const keptShadow = shadowPx.get(key) === was;
+            if (inBox && cgaPixel(code, px, py)) { shadowPx.delete(key); return fg; }
+            if (shadow && cgaPixel(code, px - 1, py - 1) && (was === bg || keptShadow || inBox)) { shadowPx.set(key, sc); return sc; }
+            if (inBox) return keptShadow ? was : bg;
+            return was;
+        });
+        if (cur && !inBox && out[0] === cur[0] && out[1] === cur[1]) continue;
+        paintPixels(x, y, out[0], out[1], sc);
+    }
+}
+
+/** Draws cells (with a drop shadow if wanted) at the cursor. cells: [dx, dy, code|null]. */
+function stampText(cells) {
+    const tc = state.textCursor, doc = state.doc;
+    if (state.text.shadow) {
+        const sc = shadowColour(), cover = new Set(cells.filter(c => c[2] != null).map(([dx, dy]) => dx + ',' + dy));
+        for (const [dx, dy, code] of cells) {
+            const x = tc.x + dx + 1, y = tc.y + dy + 1;
+            if (code == null || code === 32 || cover.has((dx + 1) + ',' + (dy + 1)) || !doc.inBounds(x, y) || !isEmptyCell(x, y)) continue;
+            paint(x, y, { ch: code, fg: sc, bg: null });
+            const c = doc.get(x, y);
+            shadowCells.set(doc.idx(x, y), c.ch + ',' + c.fg);
+        }
+    }
+    for (const [dx, dy, code] of cells) {
+        const x = tc.x + dx, y = tc.y + dy;
+        if (!doc.inBounds(x, y)) continue;
+        if (code == null) {
+            // the empty parts of a big letter: clear old art, but keep a neighbour's shadow
+            if (!isShadowCell(x, y)) paint(x, y, { ch: 32, fg: null, bg: state.bg });
+            continue;
+        }
+        shadowCells.delete(doc.idx(x, y));
+        paint(x, y, { ch: code, fg: state.fg, bg: state.bg });
+    }
+}
+
+/** Types a Unicode character at the text cursor, with the case, big-letter and shadow options. */
+function typeText(c) {
+    const tc = state.textCursor;
+    if (!tc) return;
+    c = applyCase(c, atWordStart());
+    if (bigText()) {
+        const code = uniMap('IBM CGA 8x8').get(c);
+        if (code == null) return;
+        pushUndo();
+        stampBig(code);
+        tc.x = Math.min(state.doc.w - 1, tc.x + BIG_W);
+    } else {
+        const m = uniMap(state.fontName);
+        if (!m.has(c)) return;
+        return typeChar(m.get(c));
+    }
+    cursorBlinkOn = true;
+    renderOverlay();
+}
+
 function typeChar(code) {
     const tc = state.textCursor;
     if (!tc) return;
     pushUndo();
-    paint(tc.x, tc.y, { ch: code, fg: state.fg, bg: state.bg });
-    if (tc.x < state.doc.w - 1) tc.x++;
+    if (bigText()) {
+        // a glyph from the picker or F-keys: draw that code's CGA letter if the charsets agree, else skip
+        const u = charTable(state.fontName)[code], cga = u != null ? uniMap('IBM CGA 8x8').get(u) : null;
+        if (cga != null) { stampBig(cga); tc.x = Math.min(state.doc.w - 1, tc.x + BIG_W); }
+    } else {
+        stampText([[0, 0, code]]);
+        if (tc.x < state.doc.w - 1) tc.x++;
+    }
     cursorBlinkOn = true;
     renderOverlay();
+}
+
+function eraseText(x, y) {
+    const { w, h } = textStep(), big = bigText();
+    for (let dy = 0; dy <= h; dy++) for (let dx = 0; dx <= w; dx++) {
+        const cx = x + dx, cy = y + dy;
+        if (!state.doc.inBounds(cx, cy)) continue;
+        if (dx < w && dy < h) {
+            shadowCells.delete(state.doc.idx(cx, cy));
+            for (const k of [0, 1]) shadowPx.delete(cx + ',' + (cy * 2 + k));
+            paint(cx, cy, { ch: 32, fg: null, bg: state.bg });
+        } else if (big) {
+            // the letter's shadow spilling out of its box
+            const cur = pixelsOf(cx, cy);
+            if (!cur) continue;
+            const out = [0, 1].map(k => {
+                const key = cx + ',' + (cy * 2 + k);
+                if (shadowPx.get(key) === cur[k]) { shadowPx.delete(key); return state.bg; }
+                return cur[k];
+            });
+            if (out[0] !== cur[0] || out[1] !== cur[1]) paintPixels(cx, cy, out[0], out[1], null);
+        } else if (isShadowCell(cx, cy)) {
+            shadowCells.delete(state.doc.idx(cx, cy));
+            paint(cx, cy, { ch: 32, fg: null, bg: state.bg });
+        }
+    }
 }
 
 function moveTextCursor(dx, dy) {
@@ -803,22 +979,22 @@ document.addEventListener('keydown', e => {
             case 'ArrowDown': e.preventDefault(); return moveTextCursor(0, 1);
             case 'Home': e.preventDefault(); tc.x = 0; return moveTextCursor(0, 0);
             case 'End': e.preventDefault(); tc.x = state.doc.w - 1; return moveTextCursor(0, 0);
-            case 'Enter': e.preventDefault(); tc.x = tc.startX; return moveTextCursor(0, 1);
+            case 'Enter': e.preventDefault(); tc.x = tc.startX; return moveTextCursor(0, textStep().h);
             case 'Backspace':
                 e.preventDefault();
-                if (tc.x > 0) tc.x--;
-                pushUndo(); paint(tc.x, tc.y, { ch: 32, fg: null, bg: state.bg });
+                if (bigText() && tc.x > tc.startX) tc.x -= (tc.x - tc.startX) % BIG_W || BIG_W;   // back to the last letter, even after the edge clipped one
+                else tc.x = Math.max(0, tc.x - textStep().w);
+                pushUndo(); eraseText(tc.x, tc.y);
                 return moveTextCursor(0, 0);
             case 'Delete':
                 e.preventDefault();
-                pushUndo(); paint(tc.x, tc.y, { ch: 32, fg: null, bg: state.bg });
+                pushUndo(); eraseText(tc.x, tc.y);
                 return renderOverlay();
             case 'Escape': state.textCursor = null; return renderOverlay();
         }
         if (k.length === 1 || [...k].length === 1) {
             e.preventDefault();
-            const m = uniMap(state.fontName);
-            if (m.has(k)) typeChar(m.get(k));
+            typeText(k);
             return;
         }
         return;
@@ -930,7 +1106,7 @@ function applyPalette(dirty = true) {
 $('palette-select').addEventListener('change', e => {
     const n = e.target.value;
     e.target.blur();
-    if (n === CUSTOM) { toast('shift-click a swatch to change a colour'); applyPalette(false); return; }
+    if (n === CUSTOM) { toast('shift-click a swatch to change a color'); applyPalette(false); return; }
     pushUndo();
     state.doc.meta.palette = PALETTES[n].slice();
     state.doc.meta.paletteName = n;
@@ -985,6 +1161,15 @@ document.querySelectorAll('#brush-size button').forEach(b => b.addEventListener(
 document.querySelectorAll('#spray-size button').forEach(b => b.addEventListener('click', () => { setSpray({ size: +b.dataset.size }); b.blur(); }));
 document.querySelectorAll('#spray-flow button').forEach(b => b.addEventListener('click', () => { setSpray({ flow: +b.dataset.flow }); b.blur(); }));
 $('spray-build').addEventListener('change', e => { setSpray({ build: e.target.checked }); e.target.blur(); });
+$('text-font').addEventListener('change', e => {
+    if (e.target.value === 'big' && !hasHalfBlocks()) {
+        toast(`${state.fontName} has no half-block characters for big letters`);
+        e.target.value = 'normal';
+    }
+    state.text.font = e.target.value; e.target.blur(); renderOverlay();
+});
+$('text-case').addEventListener('change', e => { state.text.case = e.target.value; e.target.blur(); });
+$('text-shadow').addEventListener('change', e => { state.text.shadow = e.target.checked; e.target.blur(); });
 $('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTiles(); });
 
 // The UI text uses the 8x16 VGA webfont at 16px. On a 150% display that is 1.5 screen pixels per
@@ -1131,7 +1316,7 @@ function buildPalette() {
         s.className = 'swatch';
         s.style.background = c;
         const ice = i > 7 && fontGroup(state.fontName) !== 'C64';
-        s.title = `${i}: ${c}${ice ? ' (bright: as background this needs iCE colours)' : ''}  ·  shift-click to edit`;
+        s.title = `${i}: ${c}${ice ? ' (bright: as background this needs iCE colors)' : ''}  ·  shift-click to edit`;
         s.addEventListener('click', e => {
             if (e.shiftKey) return editSwatch(i);
             state.fg = i; updateBrushUI();
@@ -1223,7 +1408,7 @@ fkeyCanvas.addEventListener('mousemove', e => {
 });
 fkeyCanvas.addEventListener('mouseleave', () => { fkeyHover = -1; $('glyph-mag').hidden = true; drawGlyphPicker(); });
 
-/** The glyphs' colour: fg, or the most contrasting colour if fg and bg are the same (they'd vanish). */
+/** The glyphs' color: fg, or the most contrasting color if fg and bg are the same (they'd vanish). */
 function pickerFg() {
     let pfg = state.fg;
     if (pal()[pfg] === pal()[state.bg]) {
@@ -1320,7 +1505,7 @@ function updateStatus() {
         const c = d.get(pos.x, pos.y);
         s += `  │  col ${pos.x + 1} row ${pos.y + 1}  │  ${plainChar(state.fontName, c.ch)} ${hex(c.ch)} fg ${c.fg} bg ${c.bg}`;
     }
-    if (d.usesIceColors()) s += '  │  iCE colours on';
+    if (d.usesIceColors()) s += '  │  iCE colors on';
     s += `  │  ${state.fontName}`;
     s += `  │  zoom ${state.zoom}× screen px${dpr() !== 1 ? ` (display scale ${Math.round(dpr() * 100)}%)` : ''}`;
     s += `  │  undo ${state.undo.length}`;
@@ -1423,7 +1608,7 @@ const actions = {
             toast('.ans is a PC/Amiga format: save C64 art as .json, .png or .html');
             return;
         }
-        if (pal().join() !== PALETTE.join()) toast('note: .ans stores colour numbers only, so ANSI viewers show it in VGA colours');
+        if (pal().join() !== PALETTE.join()) toast('note: .ans stores color numbers only, so ANSI viewers show it in VGA colors');
         download(docToANS(state.doc), baseName() + '.ans', 'application/octet-stream');
     },
     'export-txt'() {
@@ -1636,7 +1821,7 @@ fontSelect.addEventListener('change', async e => {
     if (fontGroup(to) !== fontGroup(from)) {
         const convert = await confirmBox(
             `Switch to ${GROUP_LABELS[fontGroup(to)]}: convert the art to look-alike ${fontGroup(to)} characters` +
-            `${fontGroup(to) === 'C64' || fontGroup(from) === 'C64' ? ' and colours' : ''}?\n\n` +
+            `${fontGroup(to) === 'C64' || fontGroup(from) === 'C64' ? ' and colors' : ''}?\n\n` +
             'OK converts it. Cancel keeps the character codes as they are, which is right when a file ' +
             'opened with the wrong font. (Either way you can undo.)');
         if (convert) convertDoc(to);

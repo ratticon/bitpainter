@@ -32,7 +32,7 @@
                     <button role="menuitem" data-action="export-ans"><b>.ans</b><small>ANSI + SAUCE, for viewers and archives</small></button>
                     <button role="menuitem" data-action="export-html"><b>.html</b><small>a web page with the art as real text</small></button>
                     <button role="menuitem" data-action="copy-html"><b>copy &lt;pre&gt;</b><small>just the art, to paste into a site</small></button>
-                    <button role="menuitem" data-action="export-txt"><b>.txt</b><small>plain UTF-8 text, no colour</small></button>
+                    <button role="menuitem" data-action="export-txt"><b>.txt</b><small>plain UTF-8 text, no color</small></button>
                     <span class="menu-row"><b>.png</b>
                         <button role="menuitem" data-png="1">1×</button><button role="menuitem" data-png="2">2×</button><button role="menuitem" data-png="3">3×</button><button role="menuitem" data-png="4">4×</button>
                     </span>
@@ -46,14 +46,14 @@
 
     <main>
         <aside id="toolbar" aria-label="Tools">
-            <button class="tool" data-tool="brush" data-key="B" title="Brush (B): paint the current glyph and colours. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
-            <button class="tool" data-tool="half" data-key="H" title="Half-block (H): paint chunky pixels at 80×60 using ▀▄█. Right-click paints the background colour."><span class="icon">▀</span><kbd>H</kbd></button>
+            <button class="tool" data-tool="brush" data-key="B" title="Brush (B): paint the current glyph and colors. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
+            <button class="tool" data-tool="half" data-key="H" title="Half-block (H): paint chunky pixels at 80×60 using ▀▄█. Right-click paints the background color."><span class="icon">▀</span><kbd>H</kbd></button>
             <button class="tool" data-tool="text" data-key="T" title="Text (T): click, then type. F1–F10 insert block glyphs."><span class="icon">A</span><kbd>T</kbd></button>
             <button class="tool" data-tool="line" data-key="L" title="Line (L)"><span class="icon">/</span><kbd>L</kbd></button>
             <button class="tool" data-tool="rect" data-key="R" title="Rectangle (R)"><span class="icon">╔</span><kbd>R</kbd></button>
-            <button class="tool" data-tool="spray" data-key="S" title="Spraycan (S): hold to spray. Builds up shading ░▒▓█ in the foreground colour, or sprays the brush glyph."><span class="icon">░</span><kbd>S</kbd></button>
+            <button class="tool" data-tool="spray" data-key="S" title="Spraycan (S): hold to spray. Builds up shading ░▒▓█ in the foreground color, or sprays the brush glyph."><span class="icon">░</span><kbd>S</kbd></button>
             <button class="tool" data-tool="fill" data-key="F" title="Fill (F): flood-fill matching cells"><span class="icon">▒</span><kbd>F</kbd></button>
-            <button class="tool" data-tool="pick" data-key="I" title="Pick (I): copy glyph and colours from a cell. Alt+click does this with any tool."><span class="icon">◘</span><kbd>I</kbd></button>
+            <button class="tool" data-tool="pick" data-key="I" title="Pick (I): copy glyph and colors from a cell. Alt+click does this with any tool."><span class="icon">◘</span><kbd>I</kbd></button>
             <hr>
             <button class="tile-btn" data-action="undo" data-icon="undo" title="Undo (Ctrl+Z)"><span class="icon">←</span></button>
             <button class="tile-btn" data-action="redo" data-icon="redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)"><span class="icon">→</span></button>
@@ -75,6 +75,24 @@
                 <button type="button" data-flow="1">low</button><button type="button" data-flow="3">mid</button><button type="button" data-flow="6">high</button>
             </span>
             <label title="Each hit darkens the cell one step: ░ ▒ ▓ █ (or . : ▒ █ in fonts without shades). Off: sprays the brush glyph."><input type="checkbox" id="spray-build" checked> build up shades</label>
+          </div>
+          <div class="opts" data-for="text">
+            <h2>text</h2>
+            <label title="big: each letter is drawn 8 cells wide and 4 tall in half blocks ▀▄█, from the IBM CGA 8×8 font">font
+                <select id="text-font">
+                    <option value="normal">normal</option>
+                    <option value="big">BIG block letters</option>
+                </select>
+            </label>
+            <label>case
+                <select id="text-case">
+                    <option value="typed">as typed</option>
+                    <option value="upper">UPPER</option>
+                    <option value="lower">lower</option>
+                    <option value="elite">eLiTE cASE</option>
+                </select>
+            </label>
+            <label title="Puts a copy of each letter one cell down and right, in a darker shade, on empty cells only"><input type="checkbox" id="text-shadow"> drop shadow</label>
           </div>
           <div class="opts" data-for="rect">
             <h2>rectangle</h2>
@@ -104,12 +122,12 @@
         <aside id="panel">
             <button type="button" id="preview-stub" hidden title="Show the 1× preview (P)"><span>1× preview</span><small>P</small></button>
             <section>
-                <h2>colours<button type="button" class="help-btn" aria-expanded="false" aria-controls="colour-help" title="click: foreground · right-click: background · shift-click: edit the colour">?</button></h2>
+                <h2>colors<button type="button" class="help-btn" aria-expanded="false" aria-controls="colour-help" title="click: foreground · right-click: background · shift-click: edit the color">?</button></h2>
                 <div class="row">
                     <label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label></div>
                 <div id="swatch-row">
                     <div id="fgbg-col">
-                        <span id="fgbg" title="Foreground (front) and background (back) colours">
+                        <span id="fgbg" title="Foreground (front) and background (back) colors">
                             <span id="bg-chip" title="background: right-click a swatch"></span>
                             <span id="fg-chip" title="foreground: left-click a swatch"></span>
                         </span>
@@ -117,13 +135,13 @@
                     </div>
                     <div id="palette"></div>
                 </div>
-                <div class="checks" title="Which parts of a cell the brush, spray, line, rect and fill tools change. Untick glyph to recolour art without changing its characters.">
+                <div class="checks" title="Which parts of a cell the brush, spray, line, rect and fill tools change. Untick glyph to recolor art without changing its characters.">
                     <span class="lbl">paints</span>
                     <label><input type="checkbox" id="affect-char" checked> glyph</label>
                     <label><input type="checkbox" id="affect-fg" checked> fg</label>
                     <label><input type="checkbox" id="affect-bg" checked> bg</label>
                 </div>
-                <p class="hint" id="colour-help" hidden>click: foreground · right-click: background<br>shift-click: edit the colour</p>
+                <p class="hint" id="colour-help" hidden>click: foreground · right-click: background<br>shift-click: edit the color</p>
                 <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">
             </section>
 
