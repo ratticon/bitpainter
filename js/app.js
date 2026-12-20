@@ -196,7 +196,7 @@ function watchDpr() {
     mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); applyUiZoom(); drawToolTiles(); drawLogo(); drawGlyphPicker(); placeToolOptions(); watchDpr(); }, { once: true });
 }
 watchDpr();
-window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); snapToDevicePixels($('save-icon'), uiZoom); if (window.drawSoundIcon) drawSoundIcon(); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
+window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); snapToDevicePixels($('save-icon'), uiZoom); if (window.drawSoundIcon) drawSoundIcon(); if (window.drawFanIcon) drawFanIcon(); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
 
 function renderCell(x, y) {
     const d = state.doc, i = d.idx(x, y);
@@ -1446,6 +1446,7 @@ function applyUiZoom() {
     snapUi();
     placeZoomBar();
     if (window.drawSoundIcon) drawSoundIcon();
+    if (window.drawFanIcon) drawFanIcon();
 }
 /** Puts the zoomed text areas on whole screen pixels, so their text lands on the pixel grid. */
 function snapUi() {
@@ -2262,6 +2263,59 @@ function setupPanelSections() {
     });
 }
 
+/** A little pixel case fan in the header, 13×13: frame, hub and three wide propeller blades
+ *  (three, not four: four bent arms at this size read as the wrong symbol).
+ *  It revs up with the boot and winds down when the ambience (or all sound) is switched off. */
+function fanFrame(angle) {
+    const N = 13, c = (N - 1) / 2, rows = [];
+    const RC = 3.3, RA = 2.9, RT = 1.6, TILT = 0.6;                // blade centre radius, half-length, half-width, pitch
+    for (let y = 0; y < N; y++) {
+        let r = '';
+        for (let x = 0; x < N; x++) {
+            const dx = x - c, dy = y - c;
+            const edge = x === 0 || y === 0 || x === N - 1 || y === N - 1;
+            const corner = (x < 2 || x > N - 3) && (y < 2 || y > N - 3);
+            let on = (edge && !corner) || ((x === 1 || x === N - 2) && (y === 1 || y === N - 2));   // frame, rounded corners
+            if (Math.hypot(dx, dy) <= 1.2) on = true;                   // hub
+            for (let k = 0; k < 3 && !on; k++) {
+                const th = angle + k * 2 * Math.PI / 3, ang = th + TILT;
+                const u0 = dx - RC * Math.cos(th), v0 = dy - RC * Math.sin(th);
+                const u = u0 * Math.cos(ang) + v0 * Math.sin(ang), v = -u0 * Math.sin(ang) + v0 * Math.cos(ang);
+                if ((u / RA) ** 2 + (v / RT) ** 2 <= 1) on = true;
+            }
+            r += on ? '#' : '.';
+        }
+        rows.push(r);
+    }
+    return rows;
+}
+function setupFanIcon() {
+    const c = $('fan-icon'), FULL = 7.5;                                // rad/s at full speed
+    let angle = 0, speed = 0, target = 0, lastT = 0, raf = 0, lastKey = '';
+    const draw = () => {
+        const third = 2 * Math.PI / 3, step = Math.round(angle / (third / 12)) % 12;   // 12 frames per blade spacing
+        const key = step + '|' + uiZoom;
+        if (key !== lastKey) { drawPixelIcon(c, fanFrame(step * third / 12), '#000', uiZoom); snapToDevicePixels(c, uiZoom); lastKey = key; }
+    };
+    const tick = now => {
+        const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0;
+        lastT = now;
+        // spin-up takes about a second, like the boot's fan surge; spin-down coasts for a few seconds
+        speed += (target - speed) * Math.min(1, dt * (target > speed ? 2.2 : 0.7));
+        if (target === 0 && speed < 0.05) speed = 0;
+        angle = (angle + speed * dt) % (Math.PI * 2);
+        draw();
+        raf = speed > 0 || target > 0 ? requestAnimationFrame(tick) : 0;
+        if (!raf) lastT = 0;
+    };
+    BP_SOUND.onFan(on => {
+        target = on ? FULL : 0;
+        if (!raf) raf = requestAnimationFrame(tick);
+    });
+    window.drawFanIcon = () => { lastKey = ''; draw(); };
+    draw();
+}
+
 // Sound: a real mouse clicks wherever you click, a Model M clacks on every key, and the first
 // click or key press powers the machine on (browsers allow no audio before that).
 function setupSound() {
@@ -2307,6 +2361,7 @@ function setupSound() {
         BP_SOUND.boot();
         BP_SOUND.play({ ' ': 'space', Enter: 'enter', Backspace: 'backspace' }[e.key] || 'key');   // repeats are skipped, so holding space to pan thunks once
     }, true);
+    setupFanIcon();
     BP_SOUND.bootOnLoad();   // power on now if the browser allows audio before a click
 }
 

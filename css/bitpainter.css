@@ -350,6 +350,8 @@ body > footer { grid-row: 4; }
 #zoom-bar button:hover { border-color: var(--green); position: relative; }
 #zoom-reset { min-width: 5ch; }
 #sound-menu { position: relative; display: inline-block; }
+#fan { display: flex; align-items: center; padding: 0 2px 0 6px; }
+#fan-icon { display: block; image-rendering: pixelated; }
 #sound-button { display: flex; align-items: center; padding-left: 8px; padding-right: 8px; }
 #sound-icon { display: block; image-rendering: pixelated; }
 #sound-pop {

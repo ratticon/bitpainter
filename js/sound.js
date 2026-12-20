@@ -256,7 +256,7 @@ const BP_SOUND = (() => {
     // ---------------------------------------------------------------- the effects
 
     const fx = {
-        boot(t) { synthBoot(ctx, master, PARAMS_BOOT, t); },
+        boot(t) { synthBoot(ctx, bus(0.8), PARAMS_BOOT, t); },   // Ben: the boot 20% down
 
         /** 90s IntelliMouse button: press, and the lighter release (ratticon/Gemini). */
         click(t) {
@@ -471,6 +471,8 @@ const BP_SOUND = (() => {
     // After the boot the machine keeps running, heard through the case: a soft fan, a faint
     // spindle, and now and then a muffled seek. It fades in as the boot's fan surge fades out.
     let amb = null, seekTimer = null;
+    let fanListener = () => {};
+    const fanSpin = on => fanListener(on);
     function startAmbience(t) {
         if (amb || !enabled || !ambience || !audio()) return;
         t = Math.max(t ?? ctx.currentTime, ctx.currentTime);
@@ -497,6 +499,7 @@ const BP_SOUND = (() => {
         spindle.connect(spindleG).connect(caseLP);
         [fan, drift, motor, spindle].forEach(n => n.start(t));
         amb = { out, caseLP, nodes: [fan, drift, motor, spindle] };
+        fanSpin(true);
         scheduleSeek(4 + Math.random() * 6);
     }
     function scheduleSeek(sec) {
@@ -515,6 +518,7 @@ const BP_SOUND = (() => {
     }
     function stopAmbience() {
         clearTimeout(seekTimer);
+        fanSpin(false);
         if (!amb) return;
         const a = amb, now = ctx.currentTime;
         amb = null;
@@ -548,7 +552,10 @@ const BP_SOUND = (() => {
             if (booted || !enabled) return;
             booted = true;
             play('boot');
+            fanSpin(true);
             startAmbience(ctx.currentTime + PARAMS_BOOT.duration - 1.8);   // hand off as the boot fan fades
+            // with ambience off, the fan winds down as the boot's fan surge fades
+            setTimeout(() => { if (!amb) fanSpin(false); }, (PARAMS_BOOT.duration - 1.8) * 1000);
         },
         /** Tries to power on as the page loads. Browsers often hold audio until the first click or key
          *  press; then the boot simply waits for that, as before. Muted means silent, always. */
@@ -559,6 +566,8 @@ const BP_SOUND = (() => {
             if (!booted) ctx.resume().then(go).catch(() => {});
         },
         get booted() { return booted; },
+        /** fn(true) when the case fan spins up, fn(false) when it winds down (for the header icon). */
+        onFan(fn) { fanListener = fn; },
         get ambience() { return ambience; },
         set ambience(on) {
             ambience = on;
