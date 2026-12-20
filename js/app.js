@@ -2476,31 +2476,49 @@ function setupFavicon() {
     let on = true;
     setInterval(() => { on = !on; link.href = frames[on ? 0 : 1]; }, 530);
 }
-/** The canvas switches on like a CRT: a dot, a bright line, the picture opening up and settling. */
-function crtPowerOn() {
+/** The art arrives with a random flourish: glyph rain, characters rippling on a pond, or a screen
+ *  melt (never the same one twice running; no flashes). old: the picture that was there before, for the
+ *  melt; at startup there is none, so it melts away a BIOS power-on screen instead. */
+function canvasIntro(old) {
     const wrap = $('canvas-wrap');
     wrap.classList.remove('crt-off');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    wrap.classList.remove('crt-on'); void wrap.offsetWidth;    // restart if it was already running
-    wrap.classList.add('crt-on');
-    clearTimeout(crtPowerOn.timer);
-    crtPowerOn.timer = setTimeout(() => { wrap.classList.remove('crt-on'); snapToDevicePixels(wrap); }, 900);
-}
-/** The art arrives with a random flourish: CRT power-on, glyph rain, pond ripples or a screen melt
- *  (never the same one twice running). old: the picture that was there before, for the melt. */
-function canvasIntro(old) {
-    const wrap = $('canvas-wrap');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { wrap.classList.remove('crt-off'); return; }
-    const kinds = ['crt', ...BP_TRANSITIONS.kinds];
     let last = null;
     try { last = localStorage.getItem('bitpainter.intro'); } catch (e) { /* ignore */ }
-    const pool = kinds.filter(k => k !== last);
+    const pool = BP_TRANSITIONS.kinds.filter(k => k !== last);
     const kind = window.BP_FORCE_INTRO || pool[Math.floor(Math.random() * pool.length)];
     try { localStorage.setItem('bitpainter.intro', kind); } catch (e) { /* ignore */ }
-    if (kind === 'crt') { BP_TRANSITIONS.stop(); return crtPowerOn(); }
-    wrap.classList.remove('crt-off', 'crt-on');
-    const z = state.zoom, d = state.doc;
-    BP_TRANSITIONS.play(kind, { screen: screenCanvas, cols: d.w, rows: d.h, cw: CW * z, ch: CH * z, old });
+    const z = state.zoom, d = state.doc, boot = kind === 'melt' && !old;
+    BP_TRANSITIONS.play(kind, { screen: screenCanvas, cols: d.w, rows: d.h, cw: CW * z, ch: CH * z,
+        old: boot ? postScreen() : old, hold: boot ? 0.6 : 0 });
+}
+/** A BIOS power-on screen in the current font and palette, for the melt to drip away at startup. */
+function postScreen() {
+    const c = document.createElement('canvas');
+    c.width = screenCanvas.width; c.height = screenCanvas.height;
+    const ctx = c.getContext('2d'), z = state.zoom, map = uniMap(state.fontName), d = state.doc;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = pal()[0]; ctx.fillRect(0, 0, c.width, c.height);
+    const lines = [
+        [15, 'bitpainter BIOS v1.0'],
+        [7, '(C) 1993 X0PTIS Systems'],
+        [7, ''],
+        [7, 'Main Processor : 80486DX2-66'],
+        [7, 'Memory Test    : 640K OK'],
+        [7, `Display        : ${state.fontName}, 16 colors`],
+        [7, `Canvas         : ${d.w} x ${d.h} cells`],
+        [7, 'Charsets       : PC, Amiga, C64 ... OK'],
+        [7, ''],
+        [15, 'Starting bitpainter...'],
+    ];
+    lines.forEach(([fg, text], y) => {
+        if (y + 1 >= d.h) return;
+        [...text].forEach((ch, x) => {
+            const code = map.get(ch) ?? map.get(ch.toUpperCase());
+            if (code != null && x + 1 < d.w) drawGlyph(ctx, code, fg, null, (x + 1) * CW * z, (y + 1) * CH * z, z);
+        });
+    });
+    return c;
 }
 /** A copy of what the screen canvas shows now (the melt drips it away when a new piece opens). */
 function snapshotScreen() {

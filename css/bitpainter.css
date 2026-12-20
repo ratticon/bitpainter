@@ -408,28 +408,5 @@ body > footer { grid-row: 4; }
 #splash .blink { animation: splash-blink 1s steps(1) infinite; }
 @keyframes splash-blink { 50% { opacity: 0; } }
 
-/* CRT power-on: the picture is a dot, then a bright line, opens to full height and settles from a flash.
-   Only clip-path and filter animate (no scaling), and the classes come off afterwards, so the canvas
-   is pixel-exact again once it has settled. */
+/* the screen stays dark while the welcome screen is up */
 #canvas-wrap.crt-off { clip-path: inset(50% 50% 50% 50%); }
-#canvas-wrap.crt-on { animation: crt-open 820ms cubic-bezier(.2, .7, .3, 1) both; }
-#canvas-wrap.crt-on::after {
-    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; z-index: 5;
-    pointer-events: none; background: #fff; box-shadow: 0 0 6px 2px #cfe, 0 0 24px 6px rgba(160, 255, 200, .55);
-    animation: crt-line 820ms ease-out both;
-}
-@keyframes crt-open {
-    0%   { clip-path: inset(50% 50% 50% 50%); filter: brightness(4); }
-    18%  { clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0); filter: brightness(4); }
-    42%  { clip-path: inset(0 0 0 0); filter: brightness(2.6) saturate(.6); }
-    60%  { filter: brightness(.8); }
-    72%  { filter: brightness(1.25); }
-    100% { clip-path: inset(0 0 0 0); filter: none; }
-}
-@keyframes crt-line {
-    0%   { transform: scaleX(0); opacity: 1; }
-    18%  { transform: scaleX(1); opacity: 1; }
-    30%  { transform: scaleX(1) scaleY(6); opacity: .7; }
-    44%  { transform: scaleX(1) scaleY(40); opacity: 0; }
-    100% { opacity: 0; }
-}

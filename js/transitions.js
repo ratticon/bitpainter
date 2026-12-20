@@ -2,7 +2,7 @@
 // after the welcome screen, and when a demo or file is opened. A random one plays each time.
 //
 // They draw on a throwaway canvas laid exactly over the real screen canvas (same size, same device
-// pixels), copying pieces of the finished picture, and remove it when done. The real canvas is never
+// pixels), copying pieces of the finished picture, and remove it when done. No flashes: Ben's rule. The real canvas is never
 // touched, so editing, snapping and pixel-exactness are unaffected.
 const BP_TRANSITIONS = (() => {
     const ease = t => 1 - Math.pow(1 - t, 3);
@@ -28,46 +28,41 @@ const BP_TRANSITIONS = (() => {
                     if (p <= 0) continue;
                     const q = clamp01(p), dy = (1 - q * q) * (c.y + 3) * ch;       // accelerates like a drop
                     ctx.drawImage(src, c.x * cw, c.y * ch, cw, ch, c.x * cw, c.y * ch - dy, cw, ch);
-                    if (p < 1.25) {                                                // a short flash as it lands
-                        ctx.globalAlpha = 0.55 * (1 - clamp01(p - 0.25)); ctx.fillStyle = '#cfffd8';
-                        ctx.globalCompositeOperation = 'lighter';
-                        ctx.fillRect(c.x * cw, c.y * ch - dy, cw, ch);
-                        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-                    }
                 }
             },
         };
     }
 
-    /** Splashes on a pond: a few drops land and their rings uncover the picture as they spread. */
+    /** Drops on a pond: the picture spreads out from where each drop lands, and the characters
+     *  themselves bob and sway on the rings of waves, which settle as they travel. */
     function ripple(g) {
         const { ctx, src, cols, rows, cw, ch } = g, r = rng((Math.random() * 1e6) | 0);
         const aspect = ch / cw;                                         // distances in cell-widths
-        const drops = [{ x: cols * (0.3 + r() * 0.4), y: rows * (0.3 + r() * 0.4), at: 0 }];
-        for (let i = 0; i < 2; i++) drops.push({ x: r() * cols, y: r() * rows, at: 0.18 + i * 0.16 + r() * 0.1 });
-        const reach = Math.hypot(cols, rows * aspect), speed = reach / 0.8;  // the first ring crosses it all in 0.8 s
+        const drops = [{ x: cols * (0.35 + r() * 0.3), y: rows * (0.35 + r() * 0.3), at: 0 }];
+        for (let i = 0; i < 2; i++) drops.push({ x: r() * cols, y: r() * rows, at: 0.25 + i * 0.2 + r() * 0.1 });
+        const reach = Math.hypot(cols, rows * aspect), speed = reach / 0.9;
+        const WAVE = 7;                                                 // cell-widths from one crest to the next
         return {
-            duration: 1.3,
+            duration: 1.9,
             frame(t) {
                 ctx.fillStyle = '#000'; ctx.fillRect(0, 0, g.w, g.h);
                 for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-                    let shown = false, wave = 0;
+                    let shown = false, dx = 0, dy = 0;
                     for (const d of drops) {
                         if (t < d.at) continue;
-                        const rad = (t - d.at) * speed, dist = Math.hypot(x + 0.5 - d.x, (y + 0.5 - d.y) * aspect);
-                        if (dist <= rad) shown = true;
-                        const band = rad - dist;                                // >0 inside, the crest near 0
-                        if (band > -1 && band < 4) wave = Math.max(wave, Math.cos(band / 4 * Math.PI / 2) * (1 - clamp01((t - d.at) / 1.1)));
+                        const age = t - d.at, rad = age * speed;
+                        const vx = x + 0.5 - d.x, vy = (y + 0.5 - d.y) * aspect, dist = Math.hypot(vx, vy) || 1;
+                        if (dist > rad) continue;
+                        shown = true;
+                        const behind = rad - dist;                              // how far the front has passed
+                        // a train of waves behind the front, fading with age and with distance from the front
+                        const amp = Math.exp(-behind / (WAVE * 1.6)) * Math.max(0, 1 - age / 1.6);
+                        const h = Math.sin(behind / WAVE * 2 * Math.PI) * amp;
+                        dx += vx / dist * h * cw * 0.45;                        // sway along the ring's radius
+                        dy += vy / dist * h * ch * 0.3 - h * ch * 0.25;         // and bob up on the crest
                     }
                     if (!shown) continue;
-                    const lift = Math.round(wave * ch * 0.35);                  // the crest bobs the letters up
-                    ctx.drawImage(src, x * cw, y * ch, cw, ch, x * cw, y * ch - lift, cw, ch);
-                    if (wave > 0.05) {
-                        ctx.globalAlpha = wave * 0.5; ctx.fillStyle = '#bfefff';
-                        ctx.globalCompositeOperation = 'lighter';
-                        ctx.fillRect(x * cw, y * ch - lift, cw, ch);
-                        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-                    }
+                    ctx.drawImage(src, x * cw, y * ch, cw, ch, Math.round(x * cw + dx), Math.round(y * ch + dy), cw, ch);
                 }
             },
         };
@@ -75,14 +70,15 @@ const BP_TRANSITIONS = (() => {
 
     /** Screen melt: the old picture drips off the bottom in uneven strips, the new one behind it. */
     function melt(g) {
-        const { ctx, src, old, cw } = g, r = rng((Math.random() * 1e6) | 0);
+        const { ctx, src, old, cw } = g, hold = g.hold || 0, r = rng((Math.random() * 1e6) | 0);
         const sw = Math.max(2, Math.round(cw / 4));                        // strip width: a quarter of a cell
         const n = Math.ceil(g.w / sw), offs = [];
         let o = r() * 0.2;
         for (let i = 0; i < n; i++) { o = Math.max(0, Math.min(0.32, o + (r() - 0.5) * 0.06)); offs.push(o); }  // neighbours stay close
         return {
-            duration: 1.35,
+            duration: 1.35 + hold,
             frame(t) {
+                t -= hold;
                 ctx.drawImage(src, 0, 0);
                 for (let i = 0; i < n; i++) {
                     const p = clamp01((t - offs[i]) / 1.0), dy = Math.round(ease(p * p) * g.h);
@@ -95,12 +91,99 @@ const BP_TRANSITIONS = (() => {
         };
     }
 
-    const KINDS = { rain, ripple, melt };
+    /** Baud-rate draw: the art streams in cell by cell, left to right and top to bottom, like an ANSI
+     *  coming down a modem, with the cursor riding along at the end. */
+    function baud(g) {
+        const { ctx, src, cols, rows, cw, ch } = g, total = cols * rows, T = 1.4;
+        return {
+            duration: T + 0.1,
+            frame(t) {
+                const n = Math.min(total, Math.floor(total * clamp01(t / T)));
+                ctx.fillStyle = '#000'; ctx.fillRect(0, 0, g.w, g.h);
+                const full = Math.floor(n / cols), part = n % cols;
+                if (full) ctx.drawImage(src, 0, 0, g.w, full * ch, 0, 0, g.w, full * ch);
+                if (part) ctx.drawImage(src, 0, full * ch, part * cw, ch, 0, full * ch, part * cw, ch);
+                if (n < total) { ctx.fillStyle = '#aaa'; ctx.fillRect(part * cw, full * ch + ch * 0.8, cw, Math.max(1, ch * 0.12)); }
+            },
+        };
+    }
+
+    /** Fizzle fade: the cells turn up in a scattered order until the whole picture is there. */
+    function fizzle(g) {
+        const { ctx, src, cols, rows, cw, ch } = g, r = rng((Math.random() * 1e6) | 0), T = 1.1;
+        const order = Array.from({ length: cols * rows }, (_, i) => i);
+        for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+        let drawn = 0;
+        return {
+            duration: T + 0.05,
+            frame(t) {
+                if (t === 0) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, g.w, g.h); drawn = 0; }
+                const n = Math.min(order.length, Math.floor(order.length * clamp01(t / T)));
+                for (; drawn < n; drawn++) {                                  // only the new cells each frame
+                    const x = order[drawn] % cols, y = (order[drawn] / cols) | 0;
+                    ctx.drawImage(src, x * cw, y * ch, cw, ch, x * cw, y * ch, cw, ch);
+                }
+            },
+        };
+    }
+
+    /** Palette fade: the picture comes up from black in coarse steps, like a DOS game ramping the VGA DAC. */
+    function fade(g) {
+        const { ctx, src } = g, T = 1.0, STEPS = 16;
+        return {
+            duration: T + 0.05,
+            frame(t) {
+                ctx.fillStyle = '#000'; ctx.fillRect(0, 0, g.w, g.h);
+                ctx.globalAlpha = Math.floor(clamp01(t / T) * STEPS) / STEPS;
+                ctx.drawImage(src, 0, 0);
+                ctx.globalAlpha = 1;
+            },
+        };
+    }
+
+    /** Mosaic: big chunky blocks that sharpen, step by step, into the full detail. */
+    function mosaic(g) {
+        const { ctx, src, cw } = g, small = document.createElement('canvas'), sctx = small.getContext('2d');
+        const sizes = [];
+        for (let b = cw * 8; b >= 2; b = Math.round(b / 2)) sizes.push(b);
+        const STEP = 0.16;
+        return {
+            duration: sizes.length * STEP + 0.05,
+            frame(t) {
+                const b = sizes[Math.min(sizes.length - 1, Math.floor(t / STEP))];
+                const w = Math.ceil(g.w / b), h = Math.ceil(g.h / b);
+                if (small.width !== w || small.height !== h) { small.width = w; small.height = h; }
+                sctx.imageSmoothingEnabled = true;                              // average each block's colour
+                sctx.drawImage(src, 0, 0, w * b, h * b, 0, 0, w, h);
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(small, 0, 0, w, h, 0, 0, w * b, h * b);
+            },
+        };
+    }
+
+    /** Venetian blinds, interlaced: the even character rows open down like slats, then the odd ones. */
+    function blinds(g) {
+        const { ctx, src, rows, ch } = g, OPEN = 0.28, PASS = 0.55;
+        const at = y => (y % 2 ? PASS : 0) + (Math.floor(y / 2) / Math.ceil(rows / 2)) * (PASS - OPEN / 2);
+        return {
+            duration: PASS * 2 + 0.05,
+            frame(t) {
+                ctx.fillStyle = '#000'; ctx.fillRect(0, 0, g.w, g.h);
+                for (let y = 0; y < rows; y++) {
+                    const h = Math.round(ease(clamp01((t - at(y)) / OPEN)) * ch);
+                    if (h > 0) ctx.drawImage(src, 0, y * ch, g.w, h, 0, y * ch, g.w, h);
+                }
+            },
+        };
+    }
+
+    const KINDS = { rain, ripple, melt, baud, fizzle, fade, mosaic, blinds };
     let running = null;
 
-    /** Plays a transition over `screen` (the real screen canvas). kind: 'rain' | 'ripple' | 'melt'.
-     *  old: an optional canvas with the picture that was there before (the melt drips it away). */
-    function play(kind, { screen, cols, rows, cw, ch, old }) {
+    /** Plays a transition over `screen` (the real screen canvas). kind: one of BP_TRANSITIONS.kinds.
+     *  old: an optional canvas with the picture that was there before (the melt drips it away);
+     *  hold: seconds to show it still before it starts to go. */
+    function play(kind, { screen, cols, rows, cw, ch, old, hold }) {
         stop();
         const fx = document.createElement('canvas');
         fx.width = screen.width; fx.height = screen.height;
@@ -109,12 +192,12 @@ const BP_TRANSITIONS = (() => {
         screen.after(fx);
         const ctx = fx.getContext('2d');
         ctx.imageSmoothingEnabled = false;
-        const g = { ctx, src: screen, old, cols, rows, cw, ch, w: fx.width, h: fx.height };
+        const g = { ctx, src: screen, old, hold, cols, rows, cw, ch, w: fx.width, h: fx.height };
         const anim = KINDS[kind](g);
         const t0 = performance.now();
         running = { fx, raf: 0 };
         const tick = now => {
-            const t = (now - t0) / 1000;
+            const t = Math.max(0, (now - t0) / 1000);   // a frame time can be a hair before t0
             if (t >= anim.duration) return stop();
             anim.frame(t);
             running.raf = requestAnimationFrame(tick);
