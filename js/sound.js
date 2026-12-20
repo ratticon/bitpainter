@@ -1,6 +1,6 @@
 // Bitpainter sound: a 1990s desk, synthesized live with the Web Audio API (no sample files).
 // The boot sequence (AT power switch, PSU fan, HDD spin-up, POST beep, floppy check, IDE chatter),
-// the Model M key, the IntelliMouse click, the hard disk write and the info/warning/error chimes
+// the Model M key and space bar, the IntelliMouse click, the hard disk write and the info/warning/error chimes
 // were designed by ratticon with Gemini; the floppy write and disk read are built from the same parts.
 // Browsers only allow audio after a click or key press, so nothing plays before that.
 'use strict';
@@ -15,7 +15,7 @@ const BP_SOUND = (() => {
         const v = parseFloat(localStorage.getItem('bitpainter.volume'));
         if (v >= 0 && v <= 1) volume = v;
     } catch (e) { /* ignore */ }
-    let clickBuf = null, keyBuf = null, mouseBuf = null;
+    let clickBuf = null, keyBuf = null, mouseBuf = null, spaceBuf = null;
 
     function audio() {
         if (!ctx) {
@@ -28,6 +28,7 @@ const BP_SOUND = (() => {
             clickBuf = createNoiseBuffer(ctx, 0.015, 'white');
             keyBuf = createNoiseBuffer(ctx, 0.04, 'white');
             mouseBuf = createNoiseBuffer(ctx, 0.025, 'white');
+            spaceBuf = createNoiseBuffer(ctx, 0.065, 'white');
         }
         if (ctx.state === 'suspended') ctx.resume();
         return ctx;
@@ -283,6 +284,41 @@ const BP_SOUND = (() => {
             sweep(dest, 'triangle', 310 * pm, 160 * pm, 0.14, up, 0.014);
         },
 
+        /** IBM Model M space bar: snap, hollow beam "thunk", desk thump, stabilizer wire rattle,
+         *  and a heavy release (ratticon/Gemini). */
+        space(t0) {
+            const p = { barHollowness: 480, stabRattle: 91, bucklingSnap: 88, deskThump: 45, caseWarmth: 4300, pressDuration: 101 };
+            const snapAmt = p.bucklingSnap / 100, stabAmt = p.stabRattle / 100, thumpAmt = p.deskThump / 100;
+            const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(p.caseWarmth, t0); lp.Q.value = 0.7;
+            lp.connect(bus(0.6));
+            // buckling spring snap + damped steel ping
+            burst(lp, 3850 + (Math.random() * 2 - 1) * 200, 2.6, 0.75 * snapAmt, 0.0008, 0.006, t0, spaceBuf);
+            [2900, 4100].forEach((f, i) => burst(lp, f, 11.5, (i === 0 ? 0.13 : 0.09) * snapAmt, 0.0012, 0.0238, t0 + 0.002, spaceBuf));
+            // hollow beam cavity resonance (two modes) + desk thump
+            const cavT = t0 + 0.003;
+            burst(lp, p.barHollowness, 4.5, 0.95, 0.0025, 0.0455, cavT, spaceBuf);
+            burst(lp, p.barHollowness * 1.85, 3.5, 0.62, 0.002, 0.034, cavT, spaceBuf);
+            const thOsc = ctx.createOscillator(); thOsc.type = 'triangle';
+            thOsc.frequency.setValueAtTime(135, cavT);
+            thOsc.frequency.exponentialRampToValueAtTime(62, cavT + 0.038);
+            const thG = ctx.createGain();
+            thG.gain.setValueAtTime(0.0001, cavT);
+            thG.gain.linearRampToValueAtTime(0.46 * thumpAmt, cavT + 0.003);
+            thG.gain.exponentialRampToValueAtTime(0.0001, cavT + 0.046);
+            thOsc.connect(thG).connect(lp); thOsc.start(cavT); thOsc.stop(cavT + 0.05);
+            // stabilizer wire and insert rattle: three micro-taps
+            for (const tap of [{ dt: 0.004, f: 2150, g: 0.56, d: 0.007 }, { dt: 0.0095, f: 2680, g: 0.44, d: 0.0065 }, { dt: 0.015, f: 1950, g: 0.34, d: 0.008 }]) {
+                burst(lp, tap.f, 4.2, tap.g * stabAmt, 0.0008, tap.d - 0.0008, t0 + tap.dt, spaceBuf);
+            }
+            // upstroke: heavy hollow release + two-tap wire settle
+            const upT = t0 + p.pressDuration / 1000;
+            burst(lp, p.barHollowness * 1.55, 3.8, 0.62, 0.0018, 0.0262, upT, spaceBuf);
+            sweep(lp, 'triangle', 210, 115, 0.16 * Math.max(0.3, thumpAmt), upT, 0.022);
+            burst(lp, 2450, 4.4, 0.42 * stabAmt, 0.0008, 0.0067, upT, spaceBuf);
+            burst(lp, 2050, 4.4, 0.28 * stabAmt, 0.0008, 0.0067, upT + 0.007, spaceBuf);
+        },
+
         /** Hard disk write (save): block chatter over a faint platter hum (ratticon/Gemini). */
         hddWrite(t0) {
             const p = { startPitch: 780, pitchVariation: 30, duration: 1.6, chatterDensity: 70, caseWarmth: 3400, platterHum: 5 };
@@ -429,7 +465,7 @@ const BP_SOUND = (() => {
         if (!audio()) return;
         const now = ctx.currentTime;
         // don't stack the same effect on itself (held keys, double clicks)
-        const gap = { click: 0.03, key: 0.025 }[name] ?? 0.12;
+        const gap = { click: 0.03, key: 0.025, space: 0.05 }[name] ?? 0.12;
         if (last[name] && now - last[name] < gap) return;
         last[name] = now;
         fx[name](now + 0.005);
