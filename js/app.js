@@ -189,6 +189,7 @@ function sizePreview() {
 function setPreview(on) {
     $('preview-box').hidden = !on;
     $('preview-toggle').checked = on;
+    if (!on) $('panel').style.width = '';
     try { localStorage.setItem('bitpainter.preview', on ? '1' : '0'); } catch (e) { /* ignore */ }
     schedulePreview();
     placePreview();
@@ -213,6 +214,16 @@ try { const p = JSON.parse(localStorage.getItem('bitpainter.previewPos') || 'nul
 function stageRect() { return $('stage').getBoundingClientRect(); }
 let previewDocked = false;
 try { previewDocked = localStorage.getItem('bitpainter.previewDock') === '1'; } catch (e) { /* ignore */ }
+/** Docked, the side panel widens so the whole 1x preview fits (up to half the window). */
+function fitPanelToPreview() {
+    const panel = $('panel');
+    if (!previewDocked || $('preview-box').hidden) { panel.style.width = ''; return; }
+    const pw = previewCanvas.getBoundingClientRect().width + 2;      // screen css px, plus the box border
+    const pad = 24 + 10;                                              // panel padding + a thin scrollbar
+    const want = pw / uiZoom + pad, max = innerWidth * 0.5 / uiZoom;
+    panel.style.width = Math.round(Math.max(330, Math.min(max, want))) + 'px';
+}
+
 /** Moves the 1x preview between floating over the stage and docked at the top of the side panel. */
 function setPreviewDock(on) {
     previewDocked = on;
@@ -224,6 +235,7 @@ function setPreviewDock(on) {
     $('preview-dock').textContent = on ? 'float' : 'dock';
     $('preview-dock').title = on ? 'Float over the canvas' : 'Dock at the top of the side panel';
     try { localStorage.setItem('bitpainter.previewDock', on ? '1' : '0'); } catch (e) { /* ignore */ }
+    if (!on) $('panel').style.width = '';
     sizePreview();
     snapUi();
 }
@@ -232,7 +244,7 @@ $('preview-dock').addEventListener('click', () => setPreviewDock(!previewDocked)
 function placePreview() {
     const box = $('preview-box');
     if (box.hidden) return;
-    if (previewDocked) { box.style.zoom = uiZoom !== 1 ? 1 / uiZoom : ''; snapToDevicePixels(previewCanvas); return; }
+    if (previewDocked) { box.style.zoom = uiZoom !== 1 ? 1 / uiZoom : ''; fitPanelToPreview(); snapToDevicePixels(previewCanvas); return; }
     const S = stageRect(), w = box.offsetWidth, h = box.offsetHeight;
     let x = previewPos.corner[1] === 'l' ? S.left + previewPos.dx : S.right - previewPos.dx - w;
     let y = previewPos.corner[0] === 't' ? S.top + previewPos.dy : S.bottom - previewPos.dy - h;

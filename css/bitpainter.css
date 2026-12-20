@@ -212,8 +212,8 @@ dialog button:hover { background: red; }
 #panel .hint { color: var(--dim); margin: 6px 0 0; }
 
 #stage { position: relative; }
-#stage.hand, #stage.hand #overlay { cursor: grab; }
-#stage.panning, #stage.panning #overlay { cursor: grabbing; }
+#stage.hand, #stage.hand * { cursor: grab !important; }   /* beats the tool cursor set on the overlay */
+#stage.panning, #stage.panning * { cursor: grabbing !important; }
 #preview-box {
     position: fixed;
     right: 350px;
