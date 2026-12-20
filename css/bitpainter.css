@@ -222,6 +222,12 @@ dialog button:hover { background: red; }
     background: var(--green); color: #000; padding: 2px 6px;
 }
 #preview-box .preview-head button { color: #000; padding: 0 6px; }
+#preview-box .preview-head button:hover { background: #000; color: var(--green); }
+#preview-box .head-btns { display: flex; gap: 2px; }
+/* docked: the first thing in the side panel, at true 1x (the panel's UI zoom is undone) */
+#preview-box.docked { position: static; max-width: none; box-shadow: none; margin: 0 0 14px; flex: none; }
+#preview-box.docked .preview-head { cursor: default; }
+#preview-box.docked #preview-scroll { max-height: 40vh; }
 #preview-scroll { max-height: 50vh; overflow: auto; }
 #preview { display: block; cursor: pointer; image-rendering: pixelated; }
 #color-edit { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

@@ -211,9 +211,28 @@ $('preview-close').addEventListener('click', () => setPreview(false));
 let previewPos = { corner: 'br', dx: 16, dy: 16 };
 try { const p = JSON.parse(localStorage.getItem('bitpainter.previewPos') || 'null'); if (p && p.corner) previewPos = p; } catch (e) { /* ignore */ }
 function stageRect() { return $('stage').getBoundingClientRect(); }
+let previewDocked = false;
+try { previewDocked = localStorage.getItem('bitpainter.previewDock') === '1'; } catch (e) { /* ignore */ }
+/** Moves the 1x preview between floating over the stage and docked at the top of the side panel. */
+function setPreviewDock(on) {
+    previewDocked = on;
+    const box = $('preview-box'), panel = $('panel');
+    box.classList.toggle('docked', on);
+    if (on) panel.prepend(box); else $('stage').appendChild(box);
+    box.style.zoom = on && uiZoom !== 1 ? 1 / uiZoom : '';   // inside the zoomed panel, stay 1x
+    if (on) { box.style.left = box.style.top = box.style.right = box.style.bottom = ''; }
+    $('preview-dock').textContent = on ? 'float' : 'dock';
+    $('preview-dock').title = on ? 'Float over the canvas' : 'Dock at the top of the side panel';
+    try { localStorage.setItem('bitpainter.previewDock', on ? '1' : '0'); } catch (e) { /* ignore */ }
+    sizePreview();
+    snapUi();
+}
+$('preview-dock').addEventListener('click', () => setPreviewDock(!previewDocked));
+
 function placePreview() {
     const box = $('preview-box');
     if (box.hidden) return;
+    if (previewDocked) { box.style.zoom = uiZoom !== 1 ? 1 / uiZoom : ''; snapToDevicePixels(previewCanvas); return; }
     const S = stageRect(), w = box.offsetWidth, h = box.offsetHeight;
     let x = previewPos.corner[1] === 'l' ? S.left + previewPos.dx : S.right - previewPos.dx - w;
     let y = previewPos.corner[0] === 't' ? S.top + previewPos.dy : S.bottom - previewPos.dy - h;
@@ -232,7 +251,7 @@ function rememberPreviewPos() {
 }
 // Drag the preview window around by its title bar.
 document.querySelector('#preview-box .preview-head').addEventListener('pointerdown', e => {
-    if (e.target.tagName === 'BUTTON') return;
+    if (e.target.tagName === 'BUTTON' || previewDocked) return;
     const box = $('preview-box'), r = box.getBoundingClientRect();
     const dx = e.clientX - r.left, dy = e.clientY - r.top;
     const move = ev => {
@@ -1504,6 +1523,7 @@ function init() {
     let showPreview = true;
     try { showPreview = localStorage.getItem('bitpainter.preview') !== '0'; } catch (e) { /* ignore */ }
     setPreview(showPreview);
+    if (previewDocked) setPreviewDock(true);
     $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
     applyUiZoom();
     new ResizeObserver(() => snapUi()).observe(document.querySelector('main'));
