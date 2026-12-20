@@ -4,25 +4,26 @@
 // per art pixel, so they stay sharp at any display scaling.
 'use strict';
 
-// # = green, + = amber accent, o = bright highlight, d = dim green shading, . = empty
+// # = green, + = amber accent, o = bright highlight, d = dim green shading,
+// f = the current foreground colour, . = empty
 const BP_ICONS = {
-    brush: [ // artist's brush: wooden handle (amber), metal ferrule, green bristles coming to a point
-        '................',
-        '............++..',
-        '...........++++.',
-        '..........++++..',
-        '.........++++...',
-        '........o+++....',
-        '.......ooo+.....',
-        '......ooooo.....',
-        '.....#ooooo.....',
-        '....##dooo......',
-        '...##d###o......',
-        '..##d####.......',
-        '..#d####........',
-        '.#d###..........',
-        '.###............',
-        '##..............'],
+    brush: [ // flat paintbrush: handle with a hanging hole, metal ferrule, bristles (f = the current foreground colour) and a stroke of paint
+        '......++++......',
+        '......+..+......',
+        '......++++......',
+        '......++++......',
+        '......++++......',
+        '...##########...',
+        '...#oooooooo#...',
+        '...##########...',
+        '...#ffffffff#...',
+        '...#ffffffff#...',
+        '...#ffffffff#...',
+        '...#ffffffff#...',
+        '...ffffffffff...',
+        '...f.f.f.f.f....',
+        '.f.f.f.f.f.f....',
+        'ffffffffffff....'],
     half: [ // a cell split exactly in half: empty top, solid bottom
         '................',
         '.##############.',
@@ -91,22 +92,22 @@ const BP_ICONS = {
         '.++##########++.',
         '................',
         '................'],
-    spray: [ // spraycan with a puff of paint
-        '..+.+...........',
-        '+...+.+..##.....',
-        '.+.+...######...',
-        '..+..+.#.oo.#...',
-        '.+..+..######...',
-        '.......#....#...',
-        '.......#.oo.#...',
-        '.......#.oo.#...',
-        '.......#.oo.#...',
-        '.......#.oo.#...',
-        '.......#....#...',
-        '.......#....#...',
-        '.......######...',
-        '................',
-        '................',
+    spray: [ // spraycan, centred, with a wide puff of paint to the left
+        '+..+.+..........',
+        '.+.+..+.........',
+        '+.+.++.o##......',
+        '.+.+..+.##......',
+        '+..+.+.####.....',
+        '.....######.....',
+        '.....#....#.....',
+        '.....#.oo.#.....',
+        '.....#.oo.#.....',
+        '.....#.oo.#.....',
+        '.....#.oo.#.....',
+        '.....#....#.....',
+        '.....#....#.....',
+        '.....#....#.....',
+        '.....######.....',
         '................'],
     fill: [ // a tipped paint bucket pouring
         '.....##.........',
@@ -144,6 +145,9 @@ const BP_ICONS = {
         '.+..............'],
 };
 
+// Pictures drawn centred on the 16x16 grid on purpose (not centred by their pixels).
+const BP_ICON_FIXED = { spray: true };
+
 const BP_ICON_LABELS = { brush: 'BRUSH', half: 'HALF', text: 'TEXT', line: 'LINE', rect: 'RECT', spray: 'SPRAY', fill: 'FILL', pick: 'PICK' };
 
 // 3x5 pixel font for the labels: whole pixels only, so there is nothing to blur.
@@ -174,7 +178,7 @@ const TILE_COLOURS = {
 };
 
 /** Draws one tool tile on a canvas: 24x26 art pixels, each a whole number of screen pixels. */
-function drawToolTile(canvas, tool, key, active) {
+function drawToolTile(canvas, tool, key, active, fgColour = '#33ff33') {
     const d = window.devicePixelRatio || 1;
     const s = Math.max(1, Math.round(2 * d));          // screen pixels per art pixel
     canvas.width = TILE_W * s; canvas.height = TILE_H * s;
@@ -195,10 +199,11 @@ function drawToolTile(canvas, tool, key, active) {
     ctx.fillStyle = 'rgba(51, 255, 51, 0.08)';
     for (let y = 2; y < 18; y += 2) px(1, y, TILE_W - 2, 1);
     // picture
+    const { ox, oy } = iconOffset(tool);
     (BP_ICONS[tool] || []).forEach((row, y) => [...row].forEach((c, x) => {
         if (c === '.') return;
-        ctx.fillStyle = c === '+' ? C.amber : c === 'o' ? C.bright : c === 'd' ? C.dim : (active ? '#ffffff' : C.green);
-        px(2 + x, 1 + y, 1, 1);
+        ctx.fillStyle = c === '+' ? C.amber : c === 'o' ? C.bright : c === 'd' ? C.dim : c === 'f' ? fgColour : (active ? '#ffffff' : C.green);
+        px(ox + x, oy + y, 1, 1);
     }));
     // hotkey badge, top right
     ctx.fillStyle = active ? C.green : C.dim; px(TILE_W - 6, 1, 5, 7);
@@ -208,6 +213,21 @@ function drawToolTile(canvas, tool, key, active) {
     ctx.fillStyle = active ? '#000' : C.green;
     const label = BP_ICON_LABELS[tool] || tool.toUpperCase();
     miniText(px, ctx, label, Math.floor((TILE_W - (label.length * 4 - 1)) / 2), 19);
+}
+
+/** Centres a picture's visible pixels on the tile's screen, nudged left if it would run under the hotkey badge. */
+function iconOffset(tool) {
+    const rows = BP_ICONS[tool] || [];
+    if (BP_ICON_FIXED[tool]) return { ox: (TILE_W - 16) / 2, oy: 1 };
+    let x0 = 16, x1 = -1, y0 = 16, y1 = -1;
+    rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }));
+    if (x1 < 0) return { ox: 2, oy: 1 };
+    let ox = Math.round((TILE_W - (x1 - x0 + 1)) / 2) - x0;
+    const oy = 1 + Math.round((17 - (y1 - y0 + 1)) / 2) - y0;
+    const badgeLeft = TILE_W - 7;   // keep a 1px gap from the badge (rows 1-7)
+    const hitsBadge = () => rows.some((r, y) => oy + y <= 8 && [...r].some((c, x) => c !== '.' && ox + x >= badgeLeft));
+    while (ox > 1 && hitsBadge()) ox--;
+    return { ox, oy };
 }
 
 function miniText(px, ctx, str, x, y) {

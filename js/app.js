@@ -879,7 +879,7 @@ function drawToolTiles() {
             c.className = 'tile';
             b.replaceChildren(c);
         }
-        drawToolTile(c, b.dataset.tool, b.dataset.key, b.dataset.tool === state.tool);
+        drawToolTile(c, b.dataset.tool, b.dataset.key, b.dataset.tool === state.tool, pal()[state.fg]);
     });
 }
 
@@ -1029,6 +1029,7 @@ function updateBrushUI() {
         s.style.color = i > 8 || i === 7 ? '#000' : '#fff';
     });
     drawGlyphPicker();
+    drawToolTiles();   // the brush tile's bristles show the foreground colour
     renderOverlay();
     updateStatus();
 }
