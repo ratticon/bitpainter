@@ -2289,10 +2289,39 @@ function fanFrame(angle) {
     }
     return rows;
 }
+/** Full speed: the blades blur into a bowtie, like a spinning wheel under lights. */
+function fanBlurFrame(angle) {
+    const N = 13, c = (N - 1) / 2, rows = [];
+    for (let y = 0; y < N; y++) {
+        let r = '';
+        for (let x = 0; x < N; x++) {
+            const dx = x - c, dy = y - c, d = Math.hypot(dx, dy);
+            const edge = x === 0 || y === 0 || x === N - 1 || y === N - 1;
+            const corner = (x < 2 || x > N - 3) && (y < 2 || y > N - 3);
+            let on = (edge && !corner) || ((x === 1 || x === N - 2) && (y === 1 || y === N - 2));
+            if (d <= 1.2) on = true;
+            else if (d < 5.3) {
+                let a = ((Math.atan2(dy, dx) - angle) % Math.PI + Math.PI) % Math.PI;
+                a = Math.min(a, Math.PI - a);
+                if (a < 0.55) on = true;                                // two wedges meeting at the hub
+            }
+            r += on ? '#' : '.';
+        }
+        rows.push(r);
+    }
+    return rows;
+}
+
 function setupFanIcon() {
     const c = $('fan-icon'), FULL = 7.5;                                // rad/s at full speed
-    let angle = 0, speed = 0, target = 0, lastT = 0, raf = 0, lastKey = '';
+    let angle = 0, speed = 0, target = 0, lastT = 0, raf = 0, lastKey = '', strobe = 0;
     const draw = () => {
+        if (speed > FULL * 0.9) {                                       // third stage: the strobing bowtie
+            const step = Math.round(strobe / (Math.PI / 12)) % 12;
+            const key = 'b' + step + '|' + uiZoom;
+            if (key !== lastKey) { drawPixelIcon(c, fanBlurFrame(step * Math.PI / 12), '#000', uiZoom); snapToDevicePixels(c, uiZoom); lastKey = key; }
+            return;
+        }
         const third = 2 * Math.PI / 3, step = Math.round(angle / (third / 12)) % 12;   // 12 frames per blade spacing
         const key = step + '|' + uiZoom;
         if (key !== lastKey) { drawPixelIcon(c, fanFrame(step * third / 12), '#000', uiZoom); snapToDevicePixels(c, uiZoom); lastKey = key; }
@@ -2304,6 +2333,7 @@ function setupFanIcon() {
         speed += (target - speed) * Math.min(1, dt * (target > speed ? 2.2 : 0.7));
         if (target === 0 && speed < 0.05) speed = 0;
         angle = (angle + speed * dt) % (Math.PI * 2);
+        strobe = ((strobe - 0.45 * dt) % Math.PI + Math.PI) % Math.PI;   // the bowtie creeps backwards, wagon-wheel style
         draw();
         raf = speed > 0 || target > 0 ? requestAnimationFrame(tick) : 0;
         if (!raf) lastT = 0;
