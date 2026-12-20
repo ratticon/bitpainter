@@ -53,6 +53,7 @@
             <button class="tool" data-tool="text" title="Text (T): click, then type. F1–F10 insert block glyphs."><span class="icon">A</span><kbd>T</kbd></button>
             <button class="tool" data-tool="line" title="Line (L)"><span class="icon">/</span><kbd>L</kbd></button>
             <button class="tool" data-tool="rect" title="Rectangle (R)"><span class="icon">╔</span><kbd>R</kbd></button>
+            <button class="tool" data-tool="spray" title="Spraycan (S): hold to spray. Builds up shading ░▒▓█ in the foreground colour, or sprays the brush glyph."><span class="icon">░</span><kbd>S</kbd></button>
             <button class="tool" data-tool="fill" title="Fill (F): flood-fill matching cells"><span class="icon">▒</span><kbd>F</kbd></button>
             <button class="tool" data-tool="pick" title="Pick (I): copy glyph and colours from a cell. Alt+click does this with any tool."><span class="icon">◘</span><kbd>I</kbd></button>
             <hr>
@@ -60,7 +61,24 @@
             <button data-action="redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)"><span class="icon">→</span></button>
         </aside>
 
-        <div id="tool-options" class="flyout" hidden aria-label="Rectangle options">
+        <div id="tool-options" class="flyout" hidden aria-label="Tool options">
+          <div class="opts" data-for="brush">
+            <h2>brush</h2>
+            <span class="seg" id="brush-size" role="group" aria-label="brush size">size
+                <button type="button" data-size="1" title="1×1 (key 1)">1×1</button><button type="button" data-size="2" title="2×2 (key 2)">2×2</button><button type="button" data-size="3" title="3×3 (key 3)">3×3</button>
+            </span>
+          </div>
+          <div class="opts" data-for="spray">
+            <h2>spraycan</h2>
+            <span class="seg" id="spray-size" role="group" aria-label="spray size">size
+                <button type="button" data-size="2" title="small (key 1)">S</button><button type="button" data-size="4" title="medium (key 2)">M</button><button type="button" data-size="7" title="large (key 3)">L</button>
+            </span>
+            <span class="seg" id="spray-flow" role="group" aria-label="flow">flow
+                <button type="button" data-flow="1">low</button><button type="button" data-flow="3">mid</button><button type="button" data-flow="6">high</button>
+            </span>
+            <label title="Each hit darkens the cell one step: ░ ▒ ▓ █ (or . : ▒ █ in fonts without shades). Off: sprays the brush glyph."><input type="checkbox" id="spray-build" checked> build up shades</label>
+          </div>
+          <div class="opts" data-for="rect">
             <h2>rectangle</h2>
             <label>style
                 <select id="rect-style">
@@ -72,6 +90,7 @@
                 </select>
             </label>
             <label><input type="checkbox" id="rect-filled"> filled</label>
+          </div>
         </div>
         <section id="stage">
             <div id="canvas-wrap">

@@ -43,6 +43,8 @@ const state = {
     hover: null,         // {x, y, half}
     drag: null,          // active pointer gesture
     textCursor: null,    // {x, y, startX}
+    brushSize: 1,        // the brush paints an n×n block of cells
+    spray: { size: 4, flow: 3, build: true },
     undo: [],
     redo: [],
 };
@@ -66,6 +68,8 @@ function setFontGlyphs() {
     const m = uniMap(state.fontName);
     const find = alts => { for (const c of alts) if (m.has(c) && curTable()[m.get(c)] === c) return m.get(c); return null; };
     G = { full: find(['█']), upper: find(['▀']), lower: find(['▄']) };
+    // Spraycan shading ramp, light to solid.
+    G.shades = (curFont().charset === 'cp437' ? ['░', '▒', '▓', '█'] : ['.', ':', '▒', '█']).map(c => find([c])).filter(c => c != null);
     G.blank = new Set(curTable().map((c, i) => (c === ' ' || c === '\u0000' || c === '\u00a0') ? i : -1).filter(i => i >= 0));
     const cs = curFont().charset;
     FKEY_GLYPHS = FKEY_SETS[cs.startsWith('petscii') ? 'petscii' : cs].map(c => find([c])).map(c => (c == null ? 32 : c));
@@ -249,15 +253,29 @@ function renderOverlay() {
         if (state.tool === 'half') {
             ovCtx.strokeRect(hv.x * CW + 0.5, hv.y * CH + hv.half * (CH / 2) + 0.5, CW - 1, CH / 2 - 1);
         } else {
-            if (state.tool === 'brush' && !state.drag) {
-                // Ghost of what the brush will paint
-                const cur = state.doc.get(hv.x, hv.y);
-                ovCtx.globalAlpha = 0.75;
-                drawGlyph(ovCtx, state.affect.ch ? state.glyph : cur.ch,
-                    state.affect.fg ? state.fg : cur.fg, state.affect.bg ? state.bg : cur.bg, hv.x * CW, hv.y * CH);
-                ovCtx.globalAlpha = 1;
+            if (state.tool === 'brush') {
+                // Ghost of what the brush will paint, and its outline
+                const cells = brushCells(hv.x, hv.y);
+                if (!state.drag) {
+                    ovCtx.globalAlpha = 0.75;
+                    for (const [x, y] of cells) {
+                        const cur = state.doc.get(x, y);
+                        drawGlyph(ovCtx, state.affect.ch ? state.glyph : cur.ch,
+                            state.affect.fg ? state.fg : cur.fg, state.affect.bg ? state.bg : cur.bg, x * CW, y * CH);
+                    }
+                    ovCtx.globalAlpha = 1;
+                }
+                const o = brushOrigin(hv.x, hv.y), n = state.brushSize;
+                ovCtx.strokeRect(o.x * CW - 0.5, o.y * CH - 0.5, n * CW + 1, n * CH + 1);
+            } else if (state.tool === 'spray') {
+                // Dotted ellipse showing the spray area (round on screen, so fewer rows than columns for tall cells)
+                const r = state.spray.size, cx = (hv.x + 0.5) * CW, cy = (hv.y + 0.5) * CH;
+                ovCtx.setLineDash([2, 3]);
+                ovCtx.beginPath(); ovCtx.ellipse(cx, cy, (r + 0.5) * CW, (r + 0.5) * CW, 0, 0, Math.PI * 2); ovCtx.stroke();
+                ovCtx.setLineDash([]);
+            } else {
+                ovCtx.strokeRect(hv.x * CW - 0.5, hv.y * CH - 0.5, CW + 1, CH + 1);
             }
-            ovCtx.strokeRect(hv.x * CW - 0.5, hv.y * CH - 0.5, CW + 1, CH + 1);
         }
     }
     // Text cursor
@@ -283,6 +301,41 @@ function paint(x, y, cell = brushCell()) {
         markDirty();
     }
 }
+
+/** Top-left cell of the n×n brush centred (as near as it can be) on x, y. */
+function brushOrigin(x, y) {
+    const k = Math.floor((state.brushSize - 1) / 2);
+    return { x: x - k, y: y - k };
+}
+function brushCells(x, y) {
+    const o = brushOrigin(x, y), out = [];
+    for (let dy = 0; dy < state.brushSize; dy++) for (let dx = 0; dx < state.brushSize; dx++) {
+        if (state.doc.inBounds(o.x + dx, o.y + dy)) out.push([o.x + dx, o.y + dy]);
+    }
+    return out;
+}
+function stamp(x, y, cell) { for (const [cx, cy] of brushCells(x, y)) paint(cx, cy, cell); }
+
+/** One puff of the spraycan: a few random cells inside a circle (on screen) around x, y. */
+function sprayPuff(x, y, secondary) {
+    const s = state.spray, rx = s.size + 0.5, ry = (s.size + 0.5) * CW / CH;
+    for (let n = 0; n < s.flow; n++) {
+        let dx, dy;
+        do { dx = Math.random() * 2 - 1; dy = Math.random() * 2 - 1; } while (dx * dx + dy * dy > 1);
+        const cx = Math.round(x + dx * rx), cy = Math.round(y + dy * ry);
+        if (!state.doc.inBounds(cx, cy)) continue;
+        if (secondary) { paint(cx, cy, eraseCell()); continue; }
+        if (s.build && G.shades.length) {
+            const cur = state.doc.get(cx, cy), k = G.shades.indexOf(cur.ch);
+            // Spraying a different colour over shading starts that cell's ramp again.
+            const next = (k < 0 || cur.fg !== state.fg) ? 0 : Math.min(G.shades.length - 1, k + 1);
+            paint(cx, cy, { ch: G.shades[next], fg: state.fg, bg: null });
+        } else {
+            paint(cx, cy, brushCell());
+        }
+    }
+}
+let sprayTimer = null;
 
 function brushCell() {
     return {
@@ -521,7 +574,13 @@ overlay.addEventListener('pointerdown', e => {
     const cell = secondary ? eraseCell() : brushCell();
     state.drag = { start: p, last: p, secondary, cell };
     switch (state.tool) {
-        case 'brush': paint(p.x, p.y, cell); break;
+        case 'brush': stamp(p.x, p.y, cell); break;
+        case 'spray':
+            sprayPuff(p.x, p.y, secondary);
+            clearInterval(sprayTimer);
+            // Keep spraying while the button is held, even without moving.
+            sprayTimer = setInterval(() => { const d = state.drag; if (d) sprayPuff(d.last.x, d.last.y, d.secondary); }, 40);
+            break;
         case 'half': paintHalf(p.x, p.y, p.half, secondary ? state.bg : state.fg); break;
         case 'fill': floodFill(p.x, p.y, cell); state.drag = null; settleUndo(); break;
         case 'line': case 'rect': updateShapePreview(p); break;
@@ -537,7 +596,7 @@ overlay.addEventListener('pointermove', e => {
     if (dr) {
         if (state.tool === 'brush') {
             // Interpolate so fast strokes don't leave gaps.
-            for (const [x, y] of lineCells(dr.last.x, dr.last.y, p.x, p.y)) paint(x, y, dr.cell);
+            for (const [x, y] of lineCells(dr.last.x, dr.last.y, p.x, p.y)) stamp(x, y, dr.cell);
         } else if (state.tool === 'half') {
             const color = dr.secondary ? state.bg : state.fg;
             const a = [dr.last.x, dr.last.y * 2 + dr.last.half], b = [p.x, p.y * 2 + p.half];
@@ -564,6 +623,7 @@ function updateShapePreview(p) {
 }
 
 function endDrag() {
+    clearInterval(sprayTimer); sprayTimer = null;
     const dr = state.drag;
     if (!dr) return;
     if (dr.preview) for (const [x, y, c] of dr.preview) paint(x, y, c);
@@ -650,7 +710,13 @@ document.addEventListener('keydown', e => {
     }
     if (ctrl || e.altKey) return;
 
-    const toolKeys = { b: 'brush', h: 'half', t: 'text', l: 'line', r: 'rect', f: 'fill', i: 'pick' };
+    const toolKeys = { b: 'brush', h: 'half', t: 'text', l: 'line', r: 'rect', s: 'spray', f: 'fill', i: 'pick' };
+    if (['1', '2', '3'].includes(k) && (state.tool === 'brush' || state.tool === 'spray')) {
+        const i = +k - 1;
+        if (state.tool === 'brush') setBrushSize(i + 1);
+        else setSpray({ size: [2, 4, 7][i] });
+        return;
+    }
     const lk = k.toLowerCase();
     if (toolKeys[lk]) { setTool(toolKeys[lk]); return; }
     switch (k) {
@@ -776,16 +842,32 @@ $('color-edit').addEventListener('input', e => {
 
 // ------------------------------------------------------------------ UI: tools, palette, glyphs
 
-/** Keeps the rectangle options next to the rectangle button. */
+/** Keeps the current tool's options right next to its button. */
 function placeToolOptions() {
     const box = $('tool-options');
     if (box.hidden) return;
-    const r = document.querySelector('.tool[data-tool="rect"]').getBoundingClientRect();
+    const r = document.querySelector(`.tool[data-tool="${state.tool}"]`).getBoundingClientRect();
     box.style.left = (r.right + 8) + 'px';
     box.style.top = (r.top - 6) + 'px';
 }
 window.addEventListener('resize', placeToolOptions);
 $('rect-style').addEventListener('change', e => e.target.blur());
+function setBrushSize(n) {
+    state.brushSize = n;
+    document.querySelectorAll('#brush-size button').forEach(b => b.classList.toggle('on', +b.dataset.size === n));
+    renderOverlay();
+}
+function setSpray(opts) {
+    Object.assign(state.spray, opts);
+    document.querySelectorAll('#spray-size button').forEach(b => b.classList.toggle('on', +b.dataset.size === state.spray.size));
+    document.querySelectorAll('#spray-flow button').forEach(b => b.classList.toggle('on', +b.dataset.flow === state.spray.flow));
+    $('spray-build').checked = state.spray.build;
+    renderOverlay();
+}
+document.querySelectorAll('#brush-size button').forEach(b => b.addEventListener('click', () => { setBrushSize(+b.dataset.size); b.blur(); }));
+document.querySelectorAll('#spray-size button').forEach(b => b.addEventListener('click', () => { setSpray({ size: +b.dataset.size }); b.blur(); }));
+document.querySelectorAll('#spray-flow button').forEach(b => b.addEventListener('click', () => { setSpray({ flow: +b.dataset.flow }); b.blur(); }));
+$('spray-build').addEventListener('change', e => { setSpray({ build: e.target.checked }); e.target.blur(); });
 $('rect-filled').addEventListener('change', e => e.target.blur());
 
 function setTool(t) {
@@ -796,7 +878,9 @@ function setTool(t) {
     state.tool = t;
     if (t !== 'text') state.textCursor = null;
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
-    $('tool-options').hidden = t !== 'rect';
+    let any = false;
+    document.querySelectorAll('#tool-options .opts').forEach(o => { o.hidden = o.dataset.for !== t; any = any || !o.hidden; });
+    $('tool-options').hidden = !any;
     placeToolOptions();
     overlay.style.cursor = t === 'text' ? 'text' : 'crosshair';
     renderOverlay();
@@ -1269,6 +1353,8 @@ function init() {
     try { showPreview = localStorage.getItem('bitpainter.preview') !== '0'; } catch (e) { /* ignore */ }
     setPreview(showPreview);
     $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
+    setBrushSize(1);
+    setSpray({});
     setTool('brush');
     setZoom(2);
     centerView();
