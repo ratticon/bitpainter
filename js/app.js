@@ -248,10 +248,13 @@ previewCanvas.addEventListener('click', e => {
     // Jump the zoomed main view to the clicked spot.
     const r = previewCanvas.getBoundingClientRect();
     const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
-    const stage = $('stage');
+    const stage = $('stage'), sr = stage.getBoundingClientRect(), ar = overlay.getBoundingClientRect();
+    // where the art sits inside the scrolled content (it has the pasteboard margins round it)
+    const artX = ar.left - sr.left - stage.clientLeft + stage.scrollLeft;
+    const artY = ar.top - sr.top - stage.clientTop + stage.scrollTop;
     stage.scrollTo({
-        left: fx * overlay.clientWidth - stage.clientWidth / 2,
-        top: fy * overlay.clientHeight - stage.clientHeight / 2,
+        left: artX + fx * ar.width - stage.clientWidth / 2,
+        top: artY + fy * ar.height - stage.clientHeight / 2,
         behavior: 'smooth',
     });
 });
