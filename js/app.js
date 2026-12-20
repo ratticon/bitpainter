@@ -2459,11 +2459,21 @@ function setupSplash() {
         close(document.activeElement === silentBtn ? false : document.activeElement === soundBtn ? true : primary === soundBtn);
     }, true);
 }
+/** The tab icon is a little CRT with a block cursor, blinking like a DOS prompt (where browsers redraw favicons). */
+function setupFavicon() {
+    const link = $('favicon');
+    if (!link || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const frames = ['favicon.png', 'favicon-off.png'];
+    new Image().src = frames[1];                                // load the "off" frame up front
+    let on = true;
+    setInterval(() => { on = !on; link.href = frames[on ? 0 : 1]; }, 530);
+}
 function canvasFocus() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
 
 function init() {
     setupSound();
     setupSplash();
+    setupFavicon();
     setupPanelSections();
     pendingRestore = readAutosave();
     state.doc = defaultDoc();
