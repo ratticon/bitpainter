@@ -4,25 +4,25 @@
 // per art pixel, so they stay sharp at any display scaling.
 'use strict';
 
-// # = green, + = amber accent, o = bright highlight, . = empty
+// # = green, + = amber accent, o = bright highlight, d = dim green shading, . = empty
 const BP_ICONS = {
-    brush: [ // close-up of a loaded artist's brush: paint tip, metal ferrule, handle
-        '..............+.',
-        '.............++.',
-        '............+++.',
+    brush: [ // artist's brush: wooden handle (amber), metal ferrule, green bristles coming to a point
+        '................',
+        '............++..',
         '...........++++.',
         '..........++++..',
         '.........++++...',
         '........o+++....',
         '.......ooo+.....',
-        '......oooo......',
-        '.....#oo........',
-        '....###.........',
-        '...###..........',
-        '..###...........',
+        '......ooooo.....',
+        '.....#ooooo.....',
+        '....##dooo......',
+        '...##d###o......',
+        '..##d####.......',
+        '..#d####........',
+        '.#d###..........',
         '.###............',
-        '.##.............',
-        '................'],
+        '##..............'],
     half: [ // a cell split exactly in half: empty top, solid bottom
         '................',
         '.##############.',
@@ -197,7 +197,7 @@ function drawToolTile(canvas, tool, key, active) {
     // picture
     (BP_ICONS[tool] || []).forEach((row, y) => [...row].forEach((c, x) => {
         if (c === '.') return;
-        ctx.fillStyle = c === '+' ? C.amber : c === 'o' ? C.bright : (active ? '#ffffff' : C.green);
+        ctx.fillStyle = c === '+' ? C.amber : c === 'o' ? C.bright : c === 'd' ? C.dim : (active ? '#ffffff' : C.green);
         px(2 + x, 1 + y, 1, 1);
     }));
     // hotkey badge, top right
