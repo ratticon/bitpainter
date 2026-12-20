@@ -1199,6 +1199,7 @@ function snapUi() {
     }
     placePreview();
     for (const sel of ['#panel', '#status']) { const el = document.querySelector(sel); if (el) snapToDevicePixels(el, uiZoom); }
+    snapToDevicePixels($('canvas-wrap'));   // the header or panel may have moved the stage by a fraction of a pixel
 }
 
 // Header logo: the app name in a bitmap font, glyphs trimmed and set 1px apart (no DOS cell gaps).
@@ -1891,6 +1892,8 @@ function init() {
     $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
     applyUiZoom();
     new ResizeObserver(() => snapUi()).observe(document.querySelector('main'));
+    // the stage also changes size without a window resize (docked preview widening the panel, folding)
+    new ResizeObserver(() => snapToDevicePixels($('canvas-wrap'))).observe($('stage'));
     document.fonts.ready.then(() => snapUi());
     drawLogo();
     setBrushSize(1);
