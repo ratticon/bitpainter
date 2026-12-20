@@ -2298,7 +2298,7 @@ function setupSound() {
     document.addEventListener('keydown', e => {
         if (e.repeat) return;
         BP_SOUND.boot();
-        BP_SOUND.play(e.key === ' ' ? 'space' : 'key');   // repeats are skipped, so holding space to pan thunks once
+        BP_SOUND.play(e.key === ' ' ? 'space' : e.key === 'Enter' ? 'enter' : 'key');   // repeats are skipped, so holding space to pan thunks once
     }, true);
 }
 
