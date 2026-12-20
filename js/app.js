@@ -1918,6 +1918,7 @@ function syncFormFromMeta() {
 }
 
 function openDoc(doc) {
+    BP_LOG('doc', 'open', doc.meta.fileName || doc.meta.title || '(untitled)', doc.w + 'x' + doc.h, doc.meta.font);
     const before = snapshotScreen();
     pushUndo();
     state.doc = doc;
@@ -2492,6 +2493,7 @@ function canvasIntro(old) {
     try { last = localStorage.getItem('bitpainter.intro'); } catch (e) { /* ignore */ }
     const pool = BP_TRANSITIONS.kinds.filter(k => k !== last);
     const kind = window.BP_FORCE_INTRO || pool[Math.floor(Math.random() * pool.length)];
+    BP_LOG('intro', kind, old ? 'over the previous picture' : '');
     try { localStorage.setItem('bitpainter.intro', kind); } catch (e) { /* ignore */ }
     const z = state.zoom, d = state.doc, boot = kind === 'melt' && !old;
     BP_TRANSITIONS.play(kind, { screen: screenCanvas, cols: d.w, rows: d.h, cw: CW * z, ch: CH * z,

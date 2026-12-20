@@ -6,6 +6,7 @@
 'use strict';
 
 const BP_SOUND = (() => {
+    const log = (...a) => (typeof BP_LOG === 'function' ? BP_LOG(...a) : undefined);   // js/debug.js, if loaded
     let ctx = null, master = null;
     // Volume 0..1 scales the mix; 1 is the original level, and Ben's pick (0.8) is the default.
     const FULL = 0.6;
@@ -475,6 +476,7 @@ const BP_SOUND = (() => {
     const fanSpin = on => fanListener(on);
     function startAmbience(t) {
         if (amb || !enabled || !ambience || !audio()) return;
+        log('sound', 'ambience on');
         t = Math.max(t ?? ctx.currentTime, ctx.currentTime);
         const out = ctx.createGain();
         out.gain.setValueAtTime(0.0001, t);
@@ -507,6 +509,7 @@ const BP_SOUND = (() => {
         seekTimer = setTimeout(() => {
             if (!amb || document.hidden) { if (amb) scheduleSeek(5); return; }
             // a short, muffled burst of head seeks: the OS doing something in the background
+            log('sound', 'disk seek');
             let t = ctx.currentTime + 0.02;
             const n = 2 + Math.floor(Math.random() * 7);
             for (let i = 0; i < n; i++) {
@@ -518,6 +521,7 @@ const BP_SOUND = (() => {
     }
     function stopAmbience() {
         clearTimeout(seekTimer);
+        if (amb) log('sound', 'ambience off');
         fanSpin(false);
         if (!amb) return;
         const a = amb, now = ctx.currentTime;
@@ -530,6 +534,7 @@ const BP_SOUND = (() => {
     // a hidden tab goes quiet (and stops using the CPU); coming back picks up where it was
     document.addEventListener('visibilitychange', () => {
         if (!ctx) return;
+        log('sound', document.hidden ? 'suspend (tab hidden)' : 'resume');
         if (document.hidden) ctx.suspend(); else if (enabled) ctx.resume();
     });
 
@@ -549,6 +554,7 @@ const BP_SOUND = (() => {
         play,
         /** The power-on sequence, once per page load, at the first click or key press. */
         boot() {
+            log('sound', 'boot');
             if (booted || !enabled) return;
             booted = true;
             play('boot');
