@@ -350,7 +350,7 @@ body > footer { grid-row: 4; }
 #zoom-bar button:hover { border-color: var(--green); position: relative; }
 #zoom-reset { min-width: 5ch; }
 #sound-menu { position: relative; display: inline-block; }
-#fan { display: flex; align-items: center; padding: 0 2px 0 6px; }
+#fan { display: flex; align-items: center; padding: 0 2px 0 6px; cursor: pointer; outline: none; }
 #fan-icon { display: block; image-rendering: pixelated; }
 #sound-button { display: flex; align-items: center; padding-left: 8px; padding-right: 8px; }
 #sound-icon { display: block; image-rendering: pixelated; }
@@ -385,3 +385,25 @@ body > footer { grid-row: 4; }
 }
 #sound-vol::-moz-range-thumb { width: 12px; height: 26px; background: var(--green); border: 1px solid #000; border-radius: 0; }
 #sound-vol-val { color: #888; }
+
+/* welcome screen: it also gives the browser the click or key press it needs before any sound */
+#splash {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: rgba(0, 0, 0, 0.9); color: var(--green); font-family: var(--ui-font);
+}
+#splash[hidden] { display: none; }
+#splash .splash-box { background: #000; border: 4px double var(--green); padding: 18px 28px; min-width: 38ch; }
+#splash .splash-box p { margin: 0 0 12px; line-height: 1.4; }
+#splash .splash-box p:last-child { margin-bottom: 0; }
+#splash .splash-name { display: flex; justify-content: space-between; gap: 24px; }
+#splash .splash-box hr { border: 0; border-top: 1px solid var(--green); margin: 0 0 14px; }
+#splash .splash-by { color: #ccc; }
+#splash .splash-buttons { display: flex; gap: 14px; margin: 0 0 12px; }
+#splash .splash-buttons button { flex: 1; white-space: nowrap; padding: 6px 8px; }
+#splash button { font: inherit; font-size: 16px; padding: 6px 14px; background: #000; color: var(--green); border: 1px solid var(--green); cursor: pointer; }
+#splash button:hover, #splash button:focus-visible, #splash button.primary { background: var(--green); color: #000; outline: none; }
+#splash .splash-hint { color: #888; text-align: center; }
+#splash .splash-skip { color: #888; display: flex; align-items: center; gap: 6px; }
+#splash .blink { animation: splash-blink 1s steps(1) infinite; }
+@keyframes splash-blink { 50% { opacity: 0; } }

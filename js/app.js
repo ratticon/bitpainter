@@ -1437,7 +1437,7 @@ $('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTile
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#zoom-bar'];
+const UI_ZOOMED = ['header', '#panel', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#zoom-bar', '#splash'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
@@ -1566,6 +1566,16 @@ function onWheelZoom(e) {
     wheelAcc = 0;
     const z = Math.max(1, Math.min(8, state.zoom + step));
     if (z !== state.zoom) setZoom(z, e.clientX, e.clientY);
+}
+
+/** The biggest whole zoom (1x to 8x) at which the whole canvas fits in the stage with a margin round it. */
+function fitZoom() {
+    const stage = $('stage'), d = dpr(), { w, h } = state.doc;
+    const bar = $('zoom-bar').offsetHeight * uiZoom + 12;                  // keep clear of the zoom buttons
+    const room = { w: stage.clientWidth - 2 * 32, h: stage.clientHeight - 2 * 24 - bar };
+    let z = 1;
+    while (z < 8 && w * CW * (z + 1) / d <= room.w && h * CH * (z + 1) / d <= room.h) z++;
+    return z;
 }
 
 function centerView() {
@@ -1909,6 +1919,7 @@ function openDoc(doc) {
     state.textCursor = null;
     syncFormFromMeta();
     afterDocReplaced();
+    setZoom(fitZoom());
     centerView();
 }
 
@@ -2343,6 +2354,18 @@ function setupFanIcon() {
         if (!raf) raf = requestAnimationFrame(tick);
     });
     window.drawFanIcon = () => { lastKey = ''; draw(); };
+    // clicking the fan switches the ambience: a spinning fan stops, a still one starts (unmuting if needed)
+    const toggle = () => {
+        if (BP_SOUND.enabled && BP_SOUND.ambience) BP_SOUND.ambience = false;
+        else {
+            BP_SOUND.ambience = true;
+            if (!BP_SOUND.enabled) BP_SOUND.enabled = true;   // boots the machine the first time
+        }
+        if (window.drawSoundIcon) drawSoundIcon();
+        toast(BP_SOUND.ambience ? 'Ambience on: fan hum and the odd disk seek' : 'Ambience off', null);
+    };
+    $('fan').addEventListener('click', toggle);
+    $('fan').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); } });
     draw();
 }
 
@@ -2382,7 +2405,7 @@ function setupSound() {
     });
     show();
     document.addEventListener('pointerdown', e => {
-        if (e.target.closest('#sound-menu')) return;   // don't boot while you're reaching for the volume
+        if (e.target.closest('#sound-menu, #splash')) return;   // don't boot while you're reaching for the volume (or choosing on the welcome screen)
         BP_SOUND.boot();
         if (e.pointerType === 'mouse') BP_SOUND.play('click');
     }, true);
@@ -2395,8 +2418,52 @@ function setupSound() {
     BP_SOUND.bootOnLoad();   // power on now if the browser allows audio before a click
 }
 
+/** The welcome screen. Its button (or any key) is the click browsers need before they allow sound,
+ *  so the boot can start right away. The highlighted choice is the one you made last time. */
+function setupSplash() {
+    let skip = false;
+    try { skip = localStorage.getItem('bitpainter.splash') === 'skip'; } catch (e) { /* ignore */ }
+    if (skip) return;
+    const box = $('splash'), soundBtn = $('splash-sound'), silentBtn = $('splash-silent');
+    let remembered = null;
+    try { remembered = localStorage.getItem('bitpainter.sound'); } catch (e) { /* ignore */ }
+    const primary = remembered === '0' ? silentBtn : soundBtn;       // a muted user stays muted by default
+    primary.classList.add('primary');
+    box.hidden = false;
+    primary.focus();
+    const close = withSound => {
+        if (box.hidden) return;
+        box.hidden = true;
+        if ($('splash-skip').checked) { try { localStorage.setItem('bitpainter.splash', 'skip'); } catch (e) { /* ignore */ } }
+        BP_SOUND.enabled = withSound;           // switching on boots the machine; off stays silent
+        if (withSound) BP_SOUND.boot();
+        if (window.drawSoundIcon) drawSoundIcon();
+        canvasFocus();
+    };
+    soundBtn.addEventListener('click', () => close(true));
+    silentBtn.addEventListener('click', () => close(false));
+    // a click anywhere else on the screen powers on with the highlighted choice too
+    box.addEventListener('click', e => { if (!e.target.closest('button, .splash-skip')) close(box.querySelector('.primary') === soundBtn); });
+    // any key powers on with the highlighted choice; keys don't reach the editor while this is up
+    window.addEventListener('keydown', e => {
+        if (box.hidden) return;
+        e.stopPropagation();
+        if (e.key === 'Tab' || e.target === $('splash-skip')) return;
+        e.preventDefault();
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            const other = document.activeElement === soundBtn ? silentBtn : soundBtn;
+            soundBtn.classList.remove('primary'); silentBtn.classList.remove('primary');
+            other.classList.add('primary'); other.focus();
+            return;
+        }
+        close(document.activeElement === silentBtn ? false : document.activeElement === soundBtn ? true : primary === soundBtn);
+    }, true);
+}
+function canvasFocus() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+
 function init() {
     setupSound();
+    setupSplash();
     setupPanelSections();
     pendingRestore = readAutosave();
     state.doc = defaultDoc();
@@ -2421,7 +2488,7 @@ function init() {
     setSpray({});
     setFill({});
     setTool('brush');
-    setZoom(2);
+    setZoom(fitZoom());   // as big as fits the stage comfortably
     centerView();
     requestAnimationFrame(centerView);
     $('canvas-wrap').addEventListener('wheel', onWheelZoom, { passive: false });

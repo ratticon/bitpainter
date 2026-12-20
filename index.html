@@ -40,7 +40,7 @@
                     <select id="png-scale" hidden><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select>
                 </span>
             </span>
-            <span id="fan" title="The case fan: it spins up with the boot and keeps running with the ambience"><canvas id="fan-icon" aria-hidden="true"></canvas></span>
+            <span id="fan" role="button" tabindex="0" aria-label="Ambience on or off" title="The case fan: click to switch the ambience (fan hum and disk seeks) on or off"><canvas id="fan-icon" aria-hidden="true"></canvas></span>
             <span id="sound-menu">
                 <button type="button" id="sound-button" aria-haspopup="true" aria-expanded="false" title="Sound: volume and mute"><canvas id="sound-icon" aria-hidden="true"></canvas></button>
                 <span id="sound-pop" hidden title="The clicks, clacks and drives of a 90s desk">
@@ -241,6 +241,21 @@
             </div>
         </form>
     </dialog>
+    <div id="splash" hidden role="dialog" aria-modal="true" aria-labelledby="splash-title">
+        <div class="splash-box">
+            <p class="splash-name" id="splash-title"><span>b i t p a i n t e r</span><span>v1.0</span></p>
+            <hr>
+            <p>an ANSI / ASCII art studio for<br>the PC, the Amiga and the C64</p>
+            <p class="splash-by">by ratticon / X0PTIS</p>
+            <hr>
+            <div class="splash-buttons">
+                <button type="button" id="splash-sound">♪ with sound</button>
+                <button type="button" id="splash-silent">silent</button>
+            </div>
+            <p class="splash-hint">press any key or click · <span class="blink">_</span></p>
+        </div>
+        <label class="splash-skip"><input type="checkbox" id="splash-skip"> don't show this screen again</label>
+    </div>
     <div id="toast" hidden></div>
 </body>
 </html>

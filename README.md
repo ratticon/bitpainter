@@ -122,7 +122,7 @@ Then host `fonts/bitpainter-vga.woff2` and point the `@font-face` `src` at it. (
 At `font-size: 16px; line-height: 16px` every glyph is exactly 8×16 pixels, so box-drawing and block characters join up seamlessly.
 On scaled displays (Windows 125%/150%, phones) the exported CSS bumps the size up so each font pixel is a whole number of screen pixels, and a tiny script snaps the art to the pixel grid. Without that, dithered blocks like ░ show moiré.
 
-The editor opens at 2× zoom with the canvas centered at every zoom. Zoom is counted in real screen pixels, so it stays crisp at any Windows display scaling.
+The editor opens at the biggest zoom that fits your screen, with the canvas centered at every zoom. Zoom is counted in real screen pixels, so it stays crisp at any Windows display scaling.
 
 ## Files
 
