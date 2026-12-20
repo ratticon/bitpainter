@@ -1386,6 +1386,7 @@ $('rect-style').addEventListener('change', e => e.target.blur());
 function setBrushSize(n) {
     state.brushSize = n;
     document.querySelectorAll('#brush-size button').forEach(b => b.classList.toggle('on', +b.dataset.size === n));
+    if (typeof updateOptsSummary === 'function') updateOptsSummary();
     renderOverlay();
 }
 function setSpray(opts) {
@@ -1393,6 +1394,7 @@ function setSpray(opts) {
     document.querySelectorAll('#spray-size button').forEach(b => b.classList.toggle('on', +b.dataset.size === state.spray.size));
     document.querySelectorAll('#spray-flow button').forEach(b => b.classList.toggle('on', +b.dataset.flow === state.spray.flow));
     $('spray-build').checked = state.spray.build;
+    if (typeof updateOptsSummary === 'function') updateOptsSummary();
     renderOverlay();
 }
 document.querySelectorAll('#brush-size button').forEach(b => b.addEventListener('click', () => { setBrushSize(+b.dataset.size); b.blur(); }));
@@ -1407,6 +1409,7 @@ function setFill(opts) {
     $('fill-spacing').classList.toggle('off', f.pattern === 'solid' || FILL_SHADES.includes(f.pattern));
     $('fill-invert').checked = f.invert;
     $('fill-gaps').checked = f.gaps;
+    if (typeof updateOptsSummary === 'function') updateOptsSummary();
     drawFillPreview();
     drawToolTiles();
 }
@@ -1513,6 +1516,7 @@ function setTool(t) {
         toast(`${state.fontName} has no half-block characters: try the brush with F1-F10`);
         t = 'brush';
     }
+    if (t !== state.tool && toolOptsFolded) foldToolOptions(false);
     state.tool = t;
     if (t !== 'text') state.textCursor = null;
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
@@ -2002,18 +2006,45 @@ document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () =
     if (b.dataset.tool === state.tool) foldToolOptions(!toolOptsFolded);
     else setTool(b.dataset.tool);
 }));
-// The options flyout folds to just its title, so it stops hiding the art behind it.
+// The options flyout folds to its title plus a one-line summary of the settings, so it stops hiding
+// the art. The fold lasts while you stay on that tool: picking another tool opens its options again.
 let toolOptsFolded = false;
-try { toolOptsFolded = localStorage.getItem('bitpainter.optsFolded') === '1'; } catch (e) { /* ignore */ }
 function foldToolOptions(on) {
     toolOptsFolded = on;
     $('tool-options').classList.toggle('folded', on);
-    try { localStorage.setItem('bitpainter.optsFolded', on ? '1' : '0'); } catch (e) { /* ignore */ }
+    updateOptsSummary();
     if (!on) drawFillPreview();
+    placeToolOptions();
 }
-foldToolOptions(toolOptsFolded);
+const optText = id => { const el = $(id); return el.options[el.selectedIndex].text; };
+function optsSummary(t) {
+    const on = id => $(id).checked;
+    const segOn = id => (document.querySelector(`#${id} button.on`) || {}).textContent;
+    switch (t) {
+        case 'brush': return [segOn('brush-size')];
+        case 'spray': return [segOn('spray-size'), segOn('spray-flow') + ' flow', on('spray-build') && 'shades'];
+        case 'text': return [$('text-font').value === 'big' ? 'BIG' : 'normal', $('text-case').value !== 'typed' && optText('text-case'),
+            on('text-leet') && '1337', on('text-shadow') && 'shadow'];
+        case 'fill': {
+            const f = state.fill, spaced = f.pattern !== 'solid' && !FILL_SHADES.includes(f.pattern);
+            return [optText('fill-pattern'), spaced && 'x' + f.spacing, f.invert && 'invert', f.pattern !== 'solid' && !f.gaps && 'no gaps'];
+        }
+        case 'rect': return [optText('rect-style').replace(/ [^a-z ]+$/i, ''), on('rect-filled') && 'filled'];
+        default: return [];
+    }
+}
+function updateOptsSummary() {
+    document.querySelectorAll('#tool-options .opts').forEach(o => {
+        const h = o.querySelector('h2');
+        let sum = h.querySelector('.sum');
+        if (!sum) { sum = document.createElement('span'); sum.className = 'sum'; h.appendChild(sum); }
+        sum.textContent = optsSummary(o.dataset.for).filter(Boolean).map(x => ' · ' + x).join('');
+    });
+}
+$('tool-options').addEventListener('change', () => updateOptsSummary());
+$('tool-options').addEventListener('click', () => updateOptsSummary());
 document.querySelectorAll('#tool-options h2').forEach(h => {
-    h.title = 'Fold or unfold the options (or click the tool again)';
+    h.title = 'Click to fold or open the options (or click the tool again)';
     h.addEventListener('click', () => foldToolOptions(!toolOptsFolded));
 });
 // Keep keyboard shortcuts working after clicking a button.
