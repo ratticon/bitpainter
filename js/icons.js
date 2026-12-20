@@ -126,6 +126,23 @@ const BP_ICONS = {
         '.++ffffffffff++.',
         '................',
         '................'],
+    rectFilled: [ // shown while the rect tool's "filled" option is on
+        '................',
+        '.++ffffffffff++.',
+        '.++ffffffffff++.',
+        '.ffffffffffffff.',
+        '.ffffffffffffff.',
+        '.ffffffffffffff.',
+        '.ffffffffffffff.',
+        '.ffffffffffffff.',
+        '.ffffffffffffff.',
+        '.ffffffffffffff.',
+        '.ffffffffffffff.',
+        '.ffffffffffffff.',
+        '.++ffffffffff++.',
+        '.++ffffffffff++.',
+        '................',
+        '................'],
     spray: [ // spraycan, centred, with a wide puff of paint to the left
         'f..f.f..........',
         '.f.f..f.........',
@@ -182,7 +199,7 @@ const BP_ICONS = {
 // Pictures drawn centred on the 16x16 grid on purpose (not centred by their pixels).
 const BP_ICON_FIXED = { spray: true };
 
-const BP_ICON_LABELS = { undo: 'UNDO', redo: 'REDO', brush: 'BRUSH', half: 'HALF', text: 'TEXT', line: 'LINE', rect: 'RECT', spray: 'SPRAY', fill: 'FILL', pick: 'PICK' };
+const BP_ICON_LABELS = { undo: 'UNDO', redo: 'REDO', brush: 'BRUSH', half: 'HALF', text: 'TEXT', line: 'LINE', rect: 'RECT', rectFilled: 'RECT', spray: 'SPRAY', fill: 'FILL', pick: 'PICK' };
 
 // 3x5 pixel font for the labels: whole pixels only, so there is nothing to blur.
 const BP_MINI_FONT = {
