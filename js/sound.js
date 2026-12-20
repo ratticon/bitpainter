@@ -550,6 +550,14 @@ const BP_SOUND = (() => {
             play('boot');
             startAmbience(ctx.currentTime + PARAMS_BOOT.duration - 1.8);   // hand off as the boot fan fades
         },
+        /** Tries to power on as the page loads. Browsers often hold audio until the first click or key
+         *  press; then the boot simply waits for that, as before. Muted means silent, always. */
+        bootOnLoad() {
+            if (booted || !enabled || !audio()) return;
+            const go = () => { if (ctx.state === 'running' && enabled) this.boot(); };
+            go();
+            if (!booted) ctx.resume().then(go).catch(() => {});
+        },
         get booted() { return booted; },
         get ambience() { return ambience; },
         set ambience(on) {

@@ -2307,6 +2307,7 @@ function setupSound() {
         BP_SOUND.boot();
         BP_SOUND.play({ ' ': 'space', Enter: 'enter', Backspace: 'backspace' }[e.key] || 'key');   // repeats are skipped, so holding space to pan thunks once
     }, true);
+    BP_SOUND.bootOnLoad();   // power on now if the browser allows audio before a click
 }
 
 function init() {
