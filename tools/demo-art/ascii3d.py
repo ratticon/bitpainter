@@ -173,7 +173,7 @@ def build():
     a.text(bx0 + 28, by0 + 2, 'ok', GLINT); a.put(bx0 + 31, by0 + 2, '█', FRONT)
 
     # credits tag, set into the box's bottom border
-    a.text(bx1 - 17, by0 + 3, ' bp!ascii /1993 ', DIM)
+    a.text(bx1 - 19, by0 + 3, ' rtc!x0ptis /1993 ', DIM)
 
     detail(a, px, X0, Y0)
     return a

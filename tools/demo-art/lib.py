@@ -104,7 +104,7 @@ class Art:
                         px[x * 8 + i, y * 16 + r] = f if bits & (0x80 >> i) else b
         im.resize((im.width * scale, im.height * scale), Image.NEAREST).save(path)
 
-    def to_bitpainter(self, title, author='ratticon', group=''):
+    def to_bitpainter(self, title, author='ratticon', group='X0PTIS'):
         hexd = '0123456789abcdef'
         rows = []
         for y in range(self.h):

@@ -22,8 +22,10 @@ def build():
     for x in range(x0 - 2, x0 + w + 2):
         a.put(x, 0, '▄' if x % 2 else ' ', D)
     y += 6
-    a.ctext(y, "▀▄▀▄▀▄  p  r  e  s  e  n  t  s  ▄▀▄▀▄▀", D)
-    a.ctext(y, "p  r  e  s  e  n  t  s", W)
+    a.ctext(y, "▀▄▀▄▀▄  x 0 p t i s   p r e s e n t s  ▄▀▄▀▄▀", D)
+    pres = "x 0 p t i s   p r e s e n t s"
+    a.ctext(y, pres, W)
+    a.text((80 - len(pres)) // 2, y, "x 0 p t i s", A)
     y += 2
 
     # release info box
@@ -67,8 +69,8 @@ def build():
         "carrier lost ........... 555-0142 ....... 2400 ........ dist",
     ])
     # colour accents on the board list numbers
-    a.ctext(y, "─────────────────── nfo by rtc! · 80 columns forever ───────────────────", D)
-    a.ctext(y, "nfo by rtc! · 80 columns forever", G)
+    a.ctext(y, "──────────────── nfo by rtc!x0ptis · 80 columns forever ────────────────", D)
+    a.ctext(y, "nfo by rtc!x0ptis · 80 columns forever", G)
     a.crop(y + 2)
     return a
 

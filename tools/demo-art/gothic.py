@@ -199,7 +199,7 @@ def build():
         a.text(x, y, '/^v^\\' if (x % 2) else '^v^', f)
 
     # --- tag + footer
-    a.text(72, 29, " rtc! ", 7, 0)
+    a.text(67, 29, " rtc!x0ptis ", 7, 0)
     a.text(1, 29, " bp ", 7, 0)
     return a
 
