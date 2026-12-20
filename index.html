@@ -153,7 +153,10 @@
         <aside id="panel">
             <button type="button" id="preview-stub" hidden title="Show the 1× preview (P)"><span>1× preview</span><small>P</small></button>
             <section>
-                <h2>colors<button type="button" class="help-btn" aria-expanded="false" aria-controls="colour-help" title="click: foreground · right-click: background · shift-click: edit the color">?</button></h2>
+                <h2>font &amp; colors<button type="button" class="help-btn" aria-expanded="false" aria-controls="colour-help" title="click: foreground · right-click: background · shift-click: edit the color">?</button></h2>
+                <div class="row">
+                    <label title="The font picks the machine too: PC (CP437), Amiga (Latin-1) or C64 (PETSCII)">font <select id="font-select"></select></label>
+                </div>
                 <div class="row">
                     <label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label></div>
                 <div id="swatch-row">
@@ -182,9 +185,6 @@
                     <label>cols <input type="number" id="doc-w" min="1" max="1000" value="80"></label>
                     <label>rows <input type="number" id="doc-h" min="1" max="2000" value="30"></label>
                     <button data-action="resize">apply</button>
-                </div>
-                <div class="row">
-                    <label>font <select id="font-select"></select></label>
                 </div>
                 <div class="row">
                     <label><input type="checkbox" id="grid"> grid (G)</label>

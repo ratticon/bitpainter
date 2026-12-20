@@ -2241,7 +2241,7 @@ document.querySelectorAll('#panel h2 .help-btn').forEach(b => b.addEventListener
 
 function setupPanelSections() {
     let folded = [];
-    try { folded = JSON.parse(localStorage.getItem('bitpainter.folded') || '["info"]'); } catch (e) { /* ignore */ }
+    try { folded = JSON.parse(localStorage.getItem('bitpainter.folded2') || '["info", "canvas"]'); } catch (e) { /* ignore */ }
     document.querySelectorAll('#panel section').forEach(sec => {
         const h = sec.querySelector('h2'), name = h.firstChild.textContent.trim();
         h.title = 'click to fold / unfold';
@@ -2249,7 +2249,7 @@ function setupPanelSections() {
         h.addEventListener('click', () => {
             sec.classList.toggle('collapsed');
             const now = [...document.querySelectorAll('#panel section.collapsed h2')].map(e => e.firstChild.textContent.trim());
-            try { localStorage.setItem('bitpainter.folded', JSON.stringify(now)); } catch (e) { /* ignore */ }
+            try { localStorage.setItem('bitpainter.folded2', JSON.stringify(now)); } catch (e) { /* ignore */ }
         });
     });
 }
