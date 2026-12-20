@@ -295,3 +295,31 @@ function miniText(px, ctx, str, x, y) {
         for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (g[r * 3 + c] === '#') px(x + i * 4 + c, y + r, 1, 1);
     });
 }
+
+// Floppy disk for the save button: '#' is drawn in the button's text colour.
+const BP_FLOPPY = [
+    '#########..',
+    '#..###.#.#.',
+    '#..###.#..#',
+    '#..#####..#',
+    '#.........#',
+    '#.#######.#',
+    '#.#.....#.#',
+    '#.#######.#',
+    '#.#.....#.#',
+    '#.#######.#',
+    '###########'];
+
+/** Draws a small pixel icon on a canvas at one font pixel per art pixel (the header is zoomed by uiZoom). */
+function drawPixelIcon(canvas, rows, colour, uiZoom = 1) {
+    const d = window.devicePixelRatio || 1;
+    const s = Math.max(1, Math.round(d * uiZoom));     // the same size as one pixel of the zoomed UI font
+    const w = rows[0].length, h = rows.length;
+    canvas.width = w * s; canvas.height = h * s;
+    canvas.style.width = (w * s / d / uiZoom) + 'px';
+    canvas.style.height = (h * s / d / uiZoom) + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = colour;
+    rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') ctx.fillRect(x * s, y * s, s, s); }));
+}

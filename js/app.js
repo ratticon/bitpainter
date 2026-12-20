@@ -156,7 +156,7 @@ function watchDpr() {
     mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); applyUiZoom(); drawToolTiles(); drawLogo(); placeToolOptions(); watchDpr(); }, { once: true });
 }
 watchDpr();
-window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
+window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); snapToDevicePixels($('save-icon'), uiZoom); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
 
 function renderCell(x, y) {
     const d = state.doc, i = d.idx(x, y);
@@ -184,12 +184,14 @@ function sizePreview() {
     previewCanvas.style.width = (art.width / dpr()) + 'px';
     previewCanvas.style.height = (art.height / dpr()) + 'px';
     snapToDevicePixels(previewCanvas);
+    placePreview();
 }
 function setPreview(on) {
     $('preview-box').hidden = !on;
     $('preview-toggle').checked = on;
     try { localStorage.setItem('bitpainter.preview', on ? '1' : '0'); } catch (e) { /* ignore */ }
     schedulePreview();
+    placePreview();
 }
 previewCanvas.addEventListener('click', e => {
     // Jump the zoomed main view to the clicked spot.
@@ -203,17 +205,42 @@ previewCanvas.addEventListener('click', e => {
     });
 });
 $('preview-close').addEventListener('click', () => setPreview(false));
+// The 1x preview floats over the stage. It remembers which corner of the stage it is nearest to and
+// its distance from that corner's two edges, and is clamped inside the stage, so resizing the window
+// can never push it out of sight.
+let previewPos = { corner: 'br', dx: 16, dy: 16 };
+try { const p = JSON.parse(localStorage.getItem('bitpainter.previewPos') || 'null'); if (p && p.corner) previewPos = p; } catch (e) { /* ignore */ }
+function stageRect() { return $('stage').getBoundingClientRect(); }
+function placePreview() {
+    const box = $('preview-box');
+    if (box.hidden) return;
+    const S = stageRect(), w = box.offsetWidth, h = box.offsetHeight;
+    let x = previewPos.corner[1] === 'l' ? S.left + previewPos.dx : S.right - previewPos.dx - w;
+    let y = previewPos.corner[0] === 't' ? S.top + previewPos.dy : S.bottom - previewPos.dy - h;
+    x = Math.max(S.left, Math.min(S.right - w, x)); y = Math.max(S.top, Math.min(S.bottom - h, y));
+    x = Math.max(0, x); y = Math.max(0, y);   // a stage smaller than the box: keep the title bar reachable
+    const d = dpr();
+    box.style.left = Math.round(x * d) / d + 'px'; box.style.top = Math.round(y * d) / d + 'px';
+    box.style.right = 'auto'; box.style.bottom = 'auto';
+}
+function rememberPreviewPos() {
+    const S = stageRect(), r = $('preview-box').getBoundingClientRect();
+    const left = r.left - S.left, right = S.right - r.right, top = r.top - S.top, bottom = S.bottom - r.bottom;
+    previewPos = { corner: (top <= bottom ? 't' : 'b') + (left <= right ? 'l' : 'r'),
+        dx: Math.max(0, Math.round(left <= right ? left : right)), dy: Math.max(0, Math.round(top <= bottom ? top : bottom)) };
+    try { localStorage.setItem('bitpainter.previewPos', JSON.stringify(previewPos)); } catch (e) { /* ignore */ }
+}
 // Drag the preview window around by its title bar.
 document.querySelector('#preview-box .preview-head').addEventListener('pointerdown', e => {
     if (e.target.tagName === 'BUTTON') return;
     const box = $('preview-box'), r = box.getBoundingClientRect();
     const dx = e.clientX - r.left, dy = e.clientY - r.top;
     const move = ev => {
-        box.style.left = Math.max(0, Math.min(window.innerWidth - 60, ev.clientX - dx)) + 'px';
-        box.style.top = Math.max(0, Math.min(window.innerHeight - 30, ev.clientY - dy)) + 'px';
-        box.style.right = 'auto'; box.style.bottom = 'auto';
+        const S = stageRect();
+        box.style.left = Math.max(S.left, Math.min(S.right - box.offsetWidth, ev.clientX - dx)) + 'px';
+        box.style.top = Math.max(S.top, Math.min(S.bottom - box.offsetHeight, ev.clientY - dy)) + 'px';
     };
-    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); rememberPreviewPos(); placePreview(); };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
 });
 $('preview-toggle').addEventListener('change', e => setPreview(e.target.checked));
@@ -896,9 +923,7 @@ function snapUi() {
         const st = $('status'), bottom = st ? st.getBoundingClientRect().top : innerHeight;
         panel.style.height = Math.max(120, bottom - panel.getBoundingClientRect().top) / uiZoom + 'px';
     }
-    // keep the 1x preview clear of the (zoomed) panel unless it has been dragged somewhere
-    const pb = $('preview-box');
-    if (pb && panel && !pb.style.left) pb.style.right = (panel.getBoundingClientRect().width + 20) + 'px';
+    placePreview();
     for (const sel of ['#panel', '#status']) { const el = document.querySelector(sel); if (el) snapToDevicePixels(el, uiZoom); }
 }
 
@@ -930,7 +955,18 @@ function drawLogo(opt = LOGO) {
         ox += g.w + opt.gap;
     }
     snapToDevicePixels(c, uiZoom);   // a canvas off the screen-pixel grid would blur
+    drawSaveIcon();
 }
+
+function drawSaveIcon() {
+    const c = $('save-icon');
+    if (!c) return;
+    // black on the green bar, green when the button is hovered (it turns black)
+    drawPixelIcon(c, BP_FLOPPY, $('save-button').matches(':hover') ? getComputedStyle(document.documentElement).getPropertyValue('--green') : '#000', uiZoom);
+    snapToDevicePixels(c, uiZoom);
+}
+$('save-button').addEventListener('pointerenter', () => setTimeout(drawSaveIcon));
+$('save-button').addEventListener('pointerleave', () => setTimeout(drawSaveIcon));
 
 /** Toolbar buttons are drawn as pixel "build tiles" (see icons.js). */
 function drawToolTiles() {

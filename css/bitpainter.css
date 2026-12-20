@@ -37,6 +37,8 @@ header {
 #logo { display: inline-flex; align-items: center; }
 #logo-canvas { display: block; image-rendering: pixelated; }
 header .ver { opacity: 0.7; }
+#save-button { display: inline-flex; align-items: center; gap: 6px; }
+#save-icon { display: block; image-rendering: pixelated; }
 #file-menu { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 #file-menu .sep { opacity: 0.4; margin: 0 4px; }
 #file-menu .label { opacity: 0.7; margin-right: 2px; }
