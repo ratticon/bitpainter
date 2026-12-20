@@ -764,6 +764,7 @@ function cellFromEvent(e) {
 overlay.addEventListener('contextmenu', e => e.preventDefault());
 
 overlay.addEventListener('pointerdown', e => {
+    BP_TRANSITIONS.stop();   // drawing straight away skips the intro
     const p = cellFromEvent(e);
     if (!p.inside) return;
     overlay.setPointerCapture(e.pointerId);
@@ -1548,6 +1549,7 @@ function setZoom(z, clientX, clientY) {
     const before = wrap.getBoundingClientRect();
     const fx = (clientX - before.left) / Math.max(1, before.width);
     const fy = (clientY - before.top) / Math.max(1, before.height);
+    BP_TRANSITIONS.stop();   // a running intro is sized for the old zoom
     state.zoom = z;
     $('zoom-reset').textContent = z + '×';
     sizeCanvases();
@@ -1916,6 +1918,7 @@ function syncFormFromMeta() {
 }
 
 function openDoc(doc) {
+    const before = snapshotScreen();
     pushUndo();
     state.doc = doc;
     state.textCursor = null;
@@ -1923,6 +1926,7 @@ function openDoc(doc) {
     afterDocReplaced();
     setZoom(fitZoom());
     centerView();
+    canvasIntro(before);
 }
 
 const actions = {
@@ -2425,7 +2429,7 @@ function setupSound() {
 function setupSplash() {
     let skip = false;
     try { skip = localStorage.getItem('bitpainter.splash') === 'skip'; } catch (e) { /* ignore */ }
-    if (skip) { requestAnimationFrame(crtPowerOn); return; }
+    if (skip) { requestAnimationFrame(() => canvasIntro()); return; }
     const box = $('splash'), soundBtn = $('splash-sound'), silentBtn = $('splash-silent');
     let remembered = null;
     try { remembered = localStorage.getItem('bitpainter.sound'); } catch (e) { /* ignore */ }
@@ -2442,7 +2446,7 @@ function setupSplash() {
         if (withSound) BP_SOUND.boot();
         if (window.drawSoundIcon) drawSoundIcon();
         canvasFocus();
-        crtPowerOn();
+        canvasIntro();
     };
     soundBtn.addEventListener('click', () => close(true));
     silentBtn.addEventListener('click', () => close(false));
@@ -2481,6 +2485,29 @@ function crtPowerOn() {
     wrap.classList.add('crt-on');
     clearTimeout(crtPowerOn.timer);
     crtPowerOn.timer = setTimeout(() => { wrap.classList.remove('crt-on'); snapToDevicePixels(wrap); }, 900);
+}
+/** The art arrives with a random flourish: CRT power-on, glyph rain, pond ripples or a screen melt
+ *  (never the same one twice running). old: the picture that was there before, for the melt. */
+function canvasIntro(old) {
+    const wrap = $('canvas-wrap');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { wrap.classList.remove('crt-off'); return; }
+    const kinds = ['crt', ...BP_TRANSITIONS.kinds];
+    let last = null;
+    try { last = localStorage.getItem('bitpainter.intro'); } catch (e) { /* ignore */ }
+    const pool = kinds.filter(k => k !== last);
+    const kind = window.BP_FORCE_INTRO || pool[Math.floor(Math.random() * pool.length)];
+    try { localStorage.setItem('bitpainter.intro', kind); } catch (e) { /* ignore */ }
+    if (kind === 'crt') { BP_TRANSITIONS.stop(); return crtPowerOn(); }
+    wrap.classList.remove('crt-off', 'crt-on');
+    const z = state.zoom, d = state.doc;
+    BP_TRANSITIONS.play(kind, { screen: screenCanvas, cols: d.w, rows: d.h, cw: CW * z, ch: CH * z, old });
+}
+/** A copy of what the screen canvas shows now (the melt drips it away when a new piece opens). */
+function snapshotScreen() {
+    const c = document.createElement('canvas');
+    c.width = screenCanvas.width; c.height = screenCanvas.height;
+    c.getContext('2d').drawImage(screenCanvas, 0, 0);
+    return c;
 }
 function canvasFocus() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
 

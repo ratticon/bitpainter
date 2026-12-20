@@ -24,6 +24,7 @@ Version 1.0 is the big one. The whole studio has been rebuilt from the ground up
 - a canvas that is pixel-perfect at every zoom, at every display scaling, at every window size
 - patterned fills: stripes, checkers, dots, rings and dithered ░▒▓ shades
 - FULL STEREO-FREE SOUND: an AT power switch, fan and hard disk spin-up and a POST beep when you start, an IBM Model M clack on every key, an IntelliMouse click on every click, hard disk chatter when you save and floppy seeks when you export. After the boot the machine keeps humming quietly behind the case. Synthesized live, no samples. Sound starts off: switch it on from the speaker in the corner, and it remembers.
+- DEMOSCENE ENTRANCES: every picture you open arrives with a flourish, picked at random: a CRT powering on, glyphs raining into place, ripples on a pond or a screen melt. Reduced-motion settings skip them.
 
 ## Three computers. One program.
 
