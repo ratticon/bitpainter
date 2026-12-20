@@ -129,20 +129,6 @@ const BP_TRANSITIONS = (() => {
         };
     }
 
-    /** Palette fade: the picture comes up from black in coarse steps, like a DOS game ramping the VGA DAC. */
-    function fade(g) {
-        const { ctx, src } = g, T = 1.0, STEPS = 16;
-        return {
-            duration: T + 0.05,
-            frame(t) {
-                ctx.fillStyle = '#000'; ctx.fillRect(0, 0, g.w, g.h);
-                ctx.globalAlpha = Math.floor(clamp01(t / T) * STEPS) / STEPS;
-                ctx.drawImage(src, 0, 0);
-                ctx.globalAlpha = 1;
-            },
-        };
-    }
-
     /** Mosaic: big chunky blocks that sharpen, step by step, into the full detail. */
     function mosaic(g) {
         const { ctx, src, cw } = g, small = document.createElement('canvas'), sctx = small.getContext('2d');
@@ -182,7 +168,7 @@ const BP_TRANSITIONS = (() => {
     /** No entrance takes longer than this (Ben); longer ones are played faster. A held BIOS screen is extra. */
     const MAX = 1.0;
 
-    const KINDS = { rain, ripple, melt, baud, fizzle, fade, mosaic, blinds };
+    const KINDS = { rain, ripple, melt, baud, fizzle, mosaic, blinds };
     let running = null;
 
     /** Plays a transition over `screen` (the real screen canvas). kind: one of BP_TRANSITIONS.kinds.
@@ -190,6 +176,7 @@ const BP_TRANSITIONS = (() => {
      *  hold: seconds to show it still before it starts to go. */
     function play(kind, { screen, cols, rows, cw, ch, old, hold }) {
         stop();
+        if (!KINDS[kind]) return;
         const fx = document.createElement('canvas');
         fx.width = screen.width; fx.height = screen.height;
         fx.className = 'fx';
