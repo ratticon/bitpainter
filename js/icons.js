@@ -24,6 +24,40 @@ const BP_ICONS = {
         '...f.f.f.f.f....',
         '.f.f.f.f.f.f....',
         'ffffffffffff....'],
+    undo: [ // arched arrow back
+        '................',
+        '................',
+        '.....######.....',
+        '...##########...',
+        '..###......###..',
+        '.###........###.',
+        '.##..........##.',
+        '.##..........##.',
+        '++++++.......##.',
+        '.++++........##.',
+        '..++.........##.',
+        '.............##.',
+        '.............##.',
+        '................',
+        '................',
+        '................'],
+    redo: [ // arched arrow forward
+        '................',
+        '................',
+        '.....######.....',
+        '...##########...',
+        '..###......###..',
+        '.###........###.',
+        '.##..........##.',
+        '.##..........##.',
+        '.##.......++++++',
+        '.##........++++.',
+        '.##.........++..',
+        '.##.............',
+        '.##.............',
+        '................',
+        '................',
+        '................'],
     half: [ // a cell split exactly in half: empty top, solid bottom
         '................',
         '.##############.',
@@ -148,10 +182,12 @@ const BP_ICONS = {
 // Pictures drawn centred on the 16x16 grid on purpose (not centred by their pixels).
 const BP_ICON_FIXED = { spray: true };
 
-const BP_ICON_LABELS = { brush: 'BRUSH', half: 'HALF', text: 'TEXT', line: 'LINE', rect: 'RECT', spray: 'SPRAY', fill: 'FILL', pick: 'PICK' };
+const BP_ICON_LABELS = { undo: 'UNDO', redo: 'REDO', brush: 'BRUSH', half: 'HALF', text: 'TEXT', line: 'LINE', rect: 'RECT', spray: 'SPRAY', fill: 'FILL', pick: 'PICK' };
 
 // 3x5 pixel font for the labels: whole pixels only, so there is nothing to blur.
 const BP_MINI_FONT = {
+    D: '##.#.##.##.###.',
+    O: '.#.#.##.##.#.#.',
     A: '.#.#.#####.##.#',
     B: '##.#.###.#.###.',
     C: '.###..#..#...##',
@@ -171,7 +207,8 @@ const BP_MINI_FONT = {
     Y: '#.##.#.#..#..#.',
 };
 
-const TILE_W = 24, TILE_H = 26;
+const TILE_W = 30, TILE_H = 32;
+const SCREEN_H = 23;   // rows 1..23 hold the picture, then the label strip
 const TILE_COLOURS = {
     green: '#33ff33', dim: '#0b5a0b', amber: '#ffb000', bright: '#c8ffc8',
     screen: '#000000', screenOn: '#062906',
@@ -195,9 +232,9 @@ function drawToolTile(canvas, tool, key, active, fgColour = '#33ff33') {
         px(Math.min(x, x + dx * 2), y, 3, 1); px(x, Math.min(y, y + dy * 2), 1, 3);
     }
     // screen with faint scanlines
-    ctx.fillStyle = active ? C.screenOn : C.screen; px(1, 1, TILE_W - 2, 17);
+    ctx.fillStyle = active ? C.screenOn : C.screen; px(1, 1, TILE_W - 2, SCREEN_H);
     ctx.fillStyle = 'rgba(51, 255, 51, 0.08)';
-    for (let y = 2; y < 18; y += 2) px(1, y, TILE_W - 2, 1);
+    for (let y = 2; y <= SCREEN_H; y += 2) px(1, y, TILE_W - 2, 1);
     // picture
     const { ox, oy } = iconOffset(tool);
     (BP_ICONS[tool] || []).forEach((row, y) => [...row].forEach((c, x) => {
@@ -206,24 +243,26 @@ function drawToolTile(canvas, tool, key, active, fgColour = '#33ff33') {
         px(ox + x, oy + y, 1, 1);
     }));
     // hotkey badge, top right
-    ctx.fillStyle = active ? C.green : C.dim; px(TILE_W - 6, 1, 5, 7);
-    ctx.fillStyle = active ? '#000' : C.green; miniText(px, ctx, key, TILE_W - 5, 2);
+    if (key) {
+        ctx.fillStyle = active ? C.green : C.dim; px(TILE_W - 6, 1, 5, 7);
+        ctx.fillStyle = active ? '#000' : C.green; miniText(px, ctx, key, TILE_W - 5, 2);
+    }
     // label strip
-    ctx.fillStyle = active ? C.green : C.dim; px(1, 18, TILE_W - 2, 7);
+    ctx.fillStyle = active ? C.green : C.dim; px(1, SCREEN_H + 1, TILE_W - 2, 7);
     ctx.fillStyle = active ? '#000' : C.green;
     const label = BP_ICON_LABELS[tool] || tool.toUpperCase();
-    miniText(px, ctx, label, Math.floor((TILE_W - (label.length * 4 - 1)) / 2), 19);
+    miniText(px, ctx, label, Math.floor((TILE_W - (label.length * 4 - 1)) / 2), SCREEN_H + 2);
 }
 
 /** Centres a picture's visible pixels on the tile's screen, nudged left if it would run under the hotkey badge. */
 function iconOffset(tool) {
     const rows = BP_ICONS[tool] || [];
-    if (BP_ICON_FIXED[tool]) return { ox: (TILE_W - 16) / 2, oy: 1 };
+    if (BP_ICON_FIXED[tool]) return { ox: (TILE_W - 16) / 2, oy: 1 + Math.floor((SCREEN_H - 16) / 2) };
     let x0 = 16, x1 = -1, y0 = 16, y1 = -1;
     rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }));
     if (x1 < 0) return { ox: 2, oy: 1 };
     let ox = Math.round((TILE_W - (x1 - x0 + 1)) / 2) - x0;
-    const oy = 1 + Math.round((17 - (y1 - y0 + 1)) / 2) - y0;
+    const oy = 1 + Math.round((SCREEN_H - (y1 - y0 + 1)) / 2) - y0;
     const badgeLeft = TILE_W - 7;   // keep a 1px gap from the badge (rows 1-7)
     const hitsBadge = () => rows.some((r, y) => oy + y <= 8 && [...r].some((c, x) => c !== '.' && ox + x >= badgeLeft));
     while (ox > 1 && hitsBadge()) ox--;

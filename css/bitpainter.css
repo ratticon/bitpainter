@@ -252,7 +252,7 @@ body > footer { grid-row: 4; }
 #tool-options .seg button.on { background: var(--green); color: #000; border-color: var(--green); }
 
 /* pixel build tiles in the toolbar */
-#toolbar button.tool { width: auto; padding: 0; border: 0; background: none; display: block; align-self: center; }
+#toolbar button.tool, #toolbar button.tile-btn { width: auto; padding: 0; border: 0; background: none; display: block; align-self: center; }
 #toolbar button.tool.active { background: none; }
-#toolbar button.tool:hover canvas { filter: brightness(1.35); }
+#toolbar button.tool:hover canvas, #toolbar button.tile-btn:hover canvas { filter: brightness(1.35); }
 #toolbar canvas.tile { display: block; image-rendering: pixelated; }

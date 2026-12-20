@@ -872,14 +872,15 @@ $('rect-filled').addEventListener('change', e => e.target.blur());
 
 /** Toolbar buttons are drawn as pixel "build tiles" (see icons.js). */
 function drawToolTiles() {
-    document.querySelectorAll('.tool').forEach(b => {
+    document.querySelectorAll('.tool, .tile-btn').forEach(b => {
         let c = b.querySelector('canvas.tile');
         if (!c) {
             c = document.createElement('canvas');
             c.className = 'tile';
             b.replaceChildren(c);
         }
-        drawToolTile(c, b.dataset.tool, b.dataset.key, b.dataset.tool === state.tool, pal()[state.fg]);
+        const name = b.dataset.tool || b.dataset.icon;
+        drawToolTile(c, name, b.dataset.key, b.dataset.tool != null && b.dataset.tool === state.tool, pal()[state.fg]);
     });
 }
 
