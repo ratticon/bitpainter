@@ -1146,7 +1146,7 @@ function placeToolOptions() {
     // the flyout is zoomed, so its own px are bigger; land on whole screen pixels so its text stays sharp
     const d = dpr(), at = v => Math.round(v * d) / d / uiZoom;
     box.style.left = at(r.right + 8) + 'px';
-    box.style.top = at(r.top - 6) + 'px';
+    box.style.top = at(r.top) + 'px';   // top edges line up with the tool button
 }
 window.addEventListener('resize', placeToolOptions);
 $('rect-style').addEventListener('change', e => e.target.blur());
