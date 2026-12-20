@@ -24,37 +24,37 @@ const BP_ICONS = {
         '...f.f.f.f.f....',
         '.f.f.f.f.f.f....',
         'ffffffffffff....'],
-    undo: [ // arched arrow back
+    undo: [ // arched arrow back; the head is centred on the 2px shaft
         '................',
         '................',
-        '.....######.....',
-        '...##########...',
+        '......####......',
+        '....########....',
+        '...###....###...',
         '..###......###..',
-        '.###........###.',
-        '.##..........##.',
-        '.##..........##.',
-        '++++++.......##.',
-        '.++++........##.',
-        '..++.........##.',
-        '.............##.',
-        '.............##.',
+        '..##........##..',
+        '..##........##..',
+        '++++++......##..',
+        '.++++.......##..',
+        '..++........##..',
+        '............##..',
+        '............##..',
         '................',
         '................',
         '................'],
-    redo: [ // arched arrow forward
+    redo: [ // arched arrow forward (mirror of undo)
         '................',
         '................',
-        '.....######.....',
-        '...##########...',
+        '......####......',
+        '....########....',
+        '...###....###...',
         '..###......###..',
-        '.###........###.',
-        '.##..........##.',
-        '.##..........##.',
-        '.##.......++++++',
-        '.##........++++.',
-        '.##.........++..',
-        '.##.............',
-        '.##.............',
+        '..##........##..',
+        '..##........##..',
+        '..##......++++++',
+        '..##.......++++.',
+        '..##........++..',
+        '..##............',
+        '..##............',
         '................',
         '................',
         '................'],
@@ -211,7 +211,7 @@ const TILE_W = 30, TILE_H = 32;
 const SCREEN_H = 23;   // rows 1..23 hold the picture, then the label strip
 const TILE_COLOURS = {
     green: '#33ff33', dim: '#0b5a0b', amber: '#ffb000', bright: '#c8ffc8',
-    screen: '#000000', screenOn: '#062906',
+    screen: '#000000', screenOn: '#062906', halo: '#2a9a2a',
 };
 
 /** Draws one tool tile on a canvas: 24x26 art pixels, each a whole number of screen pixels. */
@@ -237,7 +237,18 @@ function drawToolTile(canvas, tool, key, active, fgColour = '#33ff33') {
     for (let y = 2; y <= SCREEN_H; y += 2) px(1, y, TILE_W - 2, 1);
     // picture
     const { ox, oy } = iconOffset(tool);
-    (BP_ICONS[tool] || []).forEach((row, y) => [...row].forEach((c, x) => {
+    const rows = BP_ICONS[tool] || [];
+    // a dark foreground colour would vanish on the black screen: ring its pixels with green
+    if (isDarkColour(fgColour)) {
+        ctx.fillStyle = C.halo;
+        const at = (x, y) => (rows[y] || '')[x];
+        for (let y = -1; y <= rows.length; y++) for (let x = -1; x <= 16; x++) {
+            const c = at(x, y);
+            if (c && c !== '.') continue;
+            if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => at(x + dx, y + dy) === 'f')) px(ox + x, oy + y, 1, 1);
+        }
+    }
+    rows.forEach((row, y) => [...row].forEach((c, x) => {
         if (c === '.') return;
         ctx.fillStyle = c === '+' ? C.amber : c === 'o' ? C.bright : c === 'd' ? C.dim : c === 'f' ? fgColour : (active ? '#ffffff' : C.green);
         px(ox + x, oy + y, 1, 1);
@@ -267,6 +278,14 @@ function iconOffset(tool) {
     const hitsBadge = () => rows.some((r, y) => oy + y <= 8 && [...r].some((c, x) => c !== '.' && ox + x >= badgeLeft));
     while (ox > 1 && hitsBadge()) ox--;
     return { ox, oy };
+}
+
+/** True for colours too dark to see on the tile's black screen. */
+function isDarkColour(hex) {
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+    if (!m) return false;
+    const [r, g, b] = m.slice(1).map(h => parseInt(h, 16) / 255);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.22;
 }
 
 function miniText(px, ctx, str, x, y) {

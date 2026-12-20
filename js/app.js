@@ -141,21 +141,22 @@ function sizeCanvases() {
 }
 
 /** Nudges an element by a fraction of a CSS pixel so its top-left sits exactly on a screen pixel. */
-function snapToDevicePixels(el) {
+function snapToDevicePixels(el, zoom = 1) {
+    // zoom: the CSS zoom the element's own px are scaled by (a translate inside a zoomed box is zoomed too)
     el.style.transform = '';
     const r = el.getBoundingClientRect(), d = dpr();
-    const fx = (Math.round(r.left * d) - r.left * d) / d;
-    const fy = (Math.round(r.top * d) - r.top * d) / d;
+    const fx = (Math.round(r.left * d) - r.left * d) / d / zoom;
+    const fy = (Math.round(r.top * d) - r.top * d) / d / zoom;
     if (fx || fy) el.style.transform = `translate(${fx}px, ${fy}px)`;
 }
 
 // Browser zoom (Ctrl +/-) or moving the window to another monitor changes devicePixelRatio.
 function watchDpr() {
     const mq = matchMedia(`(resolution: ${dpr()}dppx)`);
-    mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); drawToolTiles(); drawLogo(); placeToolOptions(); watchDpr(); }, { once: true });
+    mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); applyUiZoom(); drawToolTiles(); drawLogo(); placeToolOptions(); watchDpr(); }, { once: true });
 }
 watchDpr();
-window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas')); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
+window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
 
 function renderCell(x, y) {
     const d = state.doc, i = d.idx(x, y);
@@ -527,11 +528,14 @@ function readAutosave() {
     return null;
 }
 
+// What a new visitor starts with: the first stroke sets the mood, so it should pop.
+const START = { palette: 'VGA (default)', fg: 12 };
+
 function defaultDoc() {
     const demo = BP_DEMOS.find(d => d.name === 'Graffiti wall') || BP_DEMOS[0];
     const doc = docFromJSON(JSON.stringify(demo.doc));
-    doc.meta.palette = PALETTES['C64-style'].slice();
-    doc.meta.paletteName = 'C64-style';
+    doc.meta.palette = PALETTES[START.palette].slice();
+    doc.meta.paletteName = START.palette;
     doc.meta.fileName = `${demo.name} (demo)`;
     return doc;
 }
@@ -847,8 +851,10 @@ function placeToolOptions() {
     const box = $('tool-options');
     if (box.hidden) return;
     const r = document.querySelector(`.tool[data-tool="${state.tool}"]`).getBoundingClientRect();
-    box.style.left = (r.right + 8) + 'px';
-    box.style.top = (r.top - 6) + 'px';
+    // the flyout is zoomed, so its own px are bigger; land on whole screen pixels so its text stays sharp
+    const d = dpr(), at = v => Math.round(v * d) / d / uiZoom;
+    box.style.left = at(r.right + 8) + 'px';
+    box.style.top = at(r.top - 6) + 'px';
 }
 window.addEventListener('resize', placeToolOptions);
 $('rect-style').addEventListener('change', e => e.target.blur());
@@ -870,30 +876,60 @@ document.querySelectorAll('#spray-flow button').forEach(b => b.addEventListener(
 $('spray-build').addEventListener('change', e => { setSpray({ build: e.target.checked }); e.target.blur(); });
 $('rect-filled').addEventListener('change', e => e.target.blur());
 
-/** The header logo: VGA glyphs drawn pixel by pixel, bolded the DOS way (each row OR'd with itself
- *  shifted one pixel), with the empty columns trimmed so letters sit 1 pixel apart. */
-function drawLogo() {
+// The UI text uses the 8x16 VGA webfont at 16px. On a 150% display that is 1.5 screen pixels per
+// font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
+// status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
+// The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
+const UI_ZOOMED = ['header', '#restore-bar', '#panel', '#status', '#tool-options', '#toast', '#confirm'];
+let uiZoom = 1;
+function applyUiZoom() {
+    const d = dpr();
+    uiZoom = Math.max(1, Math.ceil(d - 0.001)) / d;
+    for (const sel of UI_ZOOMED) { const el = document.querySelector(sel); if (el) el.style.zoom = uiZoom === 1 ? '' : uiZoom; }
+    snapUi();
+}
+/** Puts the zoomed text areas on whole screen pixels, so their text lands on the pixel grid. */
+function snapUi() {
+    // A zoomed panel stretched by the grid would come out uiZoom times too tall: size it to its row.
+    const panel = $('panel'), main = document.querySelector('main');
+    if (panel && main) {
+        const st = $('status'), bottom = st ? st.getBoundingClientRect().top : innerHeight;
+        panel.style.height = Math.max(120, bottom - panel.getBoundingClientRect().top) / uiZoom + 'px';
+    }
+    // keep the 1x preview clear of the (zoomed) panel unless it has been dragged somewhere
+    const pb = $('preview-box');
+    if (pb && panel && !pb.style.left) pb.style.right = (panel.getBoundingClientRect().width + 20) + 'px';
+    for (const sel of ['#panel', '#status']) { const el = document.querySelector(sel); if (el) snapToDevicePixels(el, uiZoom); }
+}
+
+// Header logo: the app name in a bitmap font, glyphs trimmed and set 1px apart (no DOS cell gaps).
+const LOGO = { text: 'bitpainter', font: 'IBM VGA 8x16', bold: false, gap: 1 };
+
+function drawLogo(opt = LOGO) {
     const c = $('logo-canvas'), d = dpr(), s = Math.max(1, Math.round(d));
-    const f = BP_FONTS['IBM VGA 8x16'], bits = decodeFont(f.data);
-    const glyphs = [...'BITPAINTER'].map(ch => {
-        const code = ch.charCodeAt(0), rows = [];
-        for (let y = 0; y < 16; y++) { const r = bits[code * 16 + y]; rows.push((r | (r >> 1)) & 0xff); }
+    const f = BP_FONTS[opt.font], bits = decodeFont(f.data), fh = f.h;
+    const code = ch => { const t = charTable(opt.font); const i = t ? t.indexOf(ch) : -1; return i >= 0 ? i : ch.charCodeAt(0); };
+    let y0 = fh, y1 = -1;
+    const glyphs = [...opt.text].map(ch => {
+        const k = code(ch), rows = [];
+        for (let y = 0; y < fh; y++) { const r = bits[k * fh + y]; rows.push(opt.bold ? (r | (r >> 1)) & 0xff : r); }
         let l = 8, r = -1;
-        rows.forEach(v => { for (let x = 0; x < 8; x++) if (v & (0x80 >> x)) { l = Math.min(l, x); r = Math.max(r, x); } });
-        return { rows, l, w: r - l + 1 };
+        rows.forEach((v, y) => { for (let x = 0; x < 8; x++) if (v & (0x80 >> x)) { l = Math.min(l, x); r = Math.max(r, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } });
+        return r < 0 ? { rows, l: 0, w: 3 } : { rows, l, w: r - l + 1 };
     });
-    const top = 2, h = 11;                     // the capitals occupy rows 2-12 of the cell
-    const W = glyphs.reduce((a, g) => a + g.w + 2, -2);
+    const h = y1 - y0 + 1;
+    const W = glyphs.reduce((a, g) => a + g.w + opt.gap, -opt.gap);
     c.width = W * s; c.height = h * s;
-    c.style.width = (W * s / d) + 'px'; c.style.height = (h * s / d) + 'px';
+    // The header is zoomed by uiZoom, so divide it back out to keep whole screen pixels.
+    c.style.width = (W * s / d / uiZoom) + 'px'; c.style.height = (h * s / d / uiZoom) + 'px';
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#000';
     let ox = 0;
     for (const g of glyphs) {
-        for (let y = 0; y < h; y++) for (let x = 0; x < g.w; x++) if (g.rows[top + y] & (0x80 >> (g.l + x))) ctx.fillRect((ox + x) * s, y * s, s, s);
-        ox += g.w + 2;
+        for (let y = 0; y < h; y++) for (let x = 0; x < g.w; x++) if (g.rows[y0 + y] & (0x80 >> (g.l + x))) ctx.fillRect((ox + x) * s, y * s, s, s);
+        ox += g.w + opt.gap;
     }
-    snapToDevicePixels(c);   // a canvas off the screen-pixel grid would blur
+    snapToDevicePixels(c, uiZoom);   // a canvas off the screen-pixel grid would blur
 }
 
 /** Toolbar buttons are drawn as pixel "build tiles" (see icons.js). */
@@ -1384,9 +1420,27 @@ try {
     ff.load().then(f => document.fonts.add(f));
 } catch (e) { /* older browser: falls back to monospace */ }
 
+// Panel sections fold up when their heading is clicked; remembered between visits.
+function setupPanelSections() {
+    let folded = [];
+    try { folded = JSON.parse(localStorage.getItem('bitpainter.folded') || '["info"]'); } catch (e) { /* ignore */ }
+    document.querySelectorAll('#panel section').forEach(sec => {
+        const h = sec.querySelector('h2'), name = h.firstChild.textContent.trim();
+        h.title = 'click to fold / unfold';
+        if (folded.includes(name)) sec.classList.add('collapsed');
+        h.addEventListener('click', () => {
+            sec.classList.toggle('collapsed');
+            const now = [...document.querySelectorAll('#panel section.collapsed h2')].map(e => e.firstChild.textContent.trim());
+            try { localStorage.setItem('bitpainter.folded', JSON.stringify(now)); } catch (e) { /* ignore */ }
+        });
+    });
+}
+
 function init() {
+    setupPanelSections();
     pendingRestore = readAutosave();
     state.doc = defaultDoc();
+    state.fg = START.fg;
     $('restore-bar').hidden = !pendingRestore;
     useFont(state.doc.meta.font);
     buildPaletteSelect();
@@ -1396,6 +1450,9 @@ function init() {
     try { showPreview = localStorage.getItem('bitpainter.preview') !== '0'; } catch (e) { /* ignore */ }
     setPreview(showPreview);
     $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
+    applyUiZoom();
+    new ResizeObserver(() => snapUi()).observe(document.querySelector('main'));
+    document.fonts.ready.then(() => snapUi());
     drawLogo();
     setBrushSize(1);
     setSpray({});
@@ -1405,6 +1462,10 @@ function init() {
     requestAnimationFrame(centerView);
     $('canvas-wrap').addEventListener('wheel', onWheelZoom, { passive: false });
     $('stage').addEventListener('scroll', () => snapToDevicePixels($('canvas-wrap')));
+    $('toolbar').addEventListener('scroll', () => {
+        document.querySelectorAll('#toolbar canvas.tile').forEach(c => snapToDevicePixels(c));
+        placeToolOptions();
+    });
     renderAll();
     updateBrushUI();
 }

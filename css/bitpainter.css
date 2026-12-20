@@ -70,7 +70,12 @@ main {
     gap: 2px;
     padding: 8px 4px;
     background: #000;
+    overflow-y: auto;      /* short windows: the tiles scroll instead of being cut off */
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--green) #000;
 }
+#toolbar > * { flex: none; }
 #toolbar button {
     color: var(--text);
     width: 64px;
@@ -109,8 +114,19 @@ main {
     padding: 8px 12px;
     overflow-y: auto;
     width: 330px;
+    /* sections stack; only the glyph picker shrinks (and scrolls inside), so CANVAS and INFO
+       stay on screen in short windows */
+    display: flex;
+    flex-direction: column;
 }
-#panel section { margin-bottom: 14px; }
+#panel section { margin-bottom: 14px; flex: none; }
+#panel section#glyph-section { flex: 0 1 auto; min-height: 110px; display: flex; flex-direction: column; }
+#glyph-scroll { overflow-y: auto; min-height: 0; flex: 0 1 auto; scrollbar-width: thin; scrollbar-color: var(--green) #000; }
+#panel h2 { cursor: pointer; user-select: none; }
+#panel h2::before { content: "\25BC "; }
+#panel section.collapsed h2::before { content: "\25BA "; }
+#panel section.collapsed > :not(h2) { display: none !important; }
+#panel section.collapsed { min-height: 0 !important; }
 #panel h2 {
     font-size: 16px;
     font-weight: normal;
@@ -136,7 +152,7 @@ main {
 
 #brush-preview-row { display: flex; align-items: center; gap: 12px; }
 #brush-preview {
-    width: 32px; height: 64px;
+    width: 16px; height: 32px;
     image-rendering: pixelated;
     box-shadow: 0 0 0 1px #444;
 }

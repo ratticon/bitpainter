@@ -119,18 +119,12 @@
             </section>
 
             <section>
-                <h2>colours <small>left: fg · right: bg · X swaps</small></h2>
+                <h2>colours <small>L: fg · R: bg · X swap</small></h2>
                 <div class="row"><label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label></div>
                 <div id="palette"></div>
-                <p class="hint">shift-click a swatch to edit its colour</p>
+                <p class="hint">shift-click a swatch to edit it</p>
                 <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">
             </section>
-
-            <section>
-                <h2>glyphs <small>F1–F10 shortcuts in red</small></h2>
-                <canvas id="glyphs"></canvas>
-            </section>
-
 
             <section>
                 <h2>canvas</h2>
@@ -158,8 +152,13 @@
                 </div>
             </section>
 
+            <section id="glyph-section">
+                <h2>glyphs <small>F1–F10 in red</small></h2>
+                <div id="glyph-scroll"><canvas id="glyphs"></canvas></div>
+            </section>
+
             <section>
-                <h2>info <small>saved in .ans SAUCE + html</small></h2>
+                <h2>info <small>.ans SAUCE + html</small></h2>
                 <label>title <input type="text" id="meta-title" maxlength="35"></label>
                 <label>author <input type="text" id="meta-author" maxlength="20"></label>
                 <label>group <input type="text" id="meta-group" maxlength="20"></label>
