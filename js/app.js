@@ -784,7 +784,8 @@ function shadowColour() {
     return best;
 }
 
-/** Applies the case option to one typed character. Elite case: words start lowercase, the rest is upper, i stays small. */
+/** Applies the case option to one typed character. Elite case: words start lowercase, the rest is upper, i stays small.
+ *  1337: a e t o s i g b become 4 3 7 0 5 1 6 8, the rest lowercase. */
 function applyCase(c, wordStart) {
     switch (state.text.case) {
         case 'upper': return c.toUpperCase();
@@ -793,6 +794,10 @@ function applyCase(c, wordStart) {
             if (!/\p{L}/u.test(c)) return c;
             if (c.toLowerCase() === 'i' || wordStart) return c.toLowerCase();
             return c.toUpperCase();
+        case 'leet': {
+            const n = { a: '4', e: '3', t: '7', o: '0', s: '5', i: '1', g: '6', b: '8' }[c.toLowerCase()];
+            return n || c.toLowerCase();
+        }
         default: return c;
     }
 }

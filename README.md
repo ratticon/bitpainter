@@ -25,7 +25,7 @@ Open an old `.ans` file and Bitpainter reads its SAUCE record and switches to th
 - **Brush.** Paint any glyph in 1×1, 2×2 or 3×3. Its bristles even turn your foreground color.
 - **Spraycan.** Hold it down and watch the shading build up, ░ to ▒ to ▓ to █.
 - **Half-block.** Doubles your vertical resolution to chunky 80×60 "pixels" made from ▀▄█.
-- **Text.** Click and type. F1–F10 drop in the classic block set ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·. Flip on BIG block letters for instant headlines, force UPPER, lower or eLiTE cASE, and add a drop shadow in one click.
+- **Text.** Click and type. F1–F10 drop in the classic block set ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·. Flip on BIG block letters for instant headlines, force UPPER, lower, eLiTE cASE or full-on 1337 5p34k, and add a drop shadow in one click.
 - **Line and Rectangle.** Rectangles come with single ┌─┐ or double ╔═╗ borders, solid blocks, fills, and sparkling scene-style crop marks.
 - **Flood fill and eyedropper.** Fill an area, or pick up any glyph and color straight off the canvas.
 - **500 levels of undo.** Experiment fearlessly. Palette changes undo too.
