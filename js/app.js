@@ -684,6 +684,51 @@ overlay.addEventListener('pointerup', endDrag);
 overlay.addEventListener('pointercancel', endDrag);
 overlay.addEventListener('pointerleave', () => { state.hover = null; renderOverlay(); updateStatus(); });
 
+// ------------------------------------------------------------------ hand tool
+// Hold Space and drag (or drag with the middle mouse button) to pan, like Photoshop.
+// While the text tool has a cursor, Space types a space instead.
+let spaceHeld = false, pan = null;
+const stageEl = $('stage');
+function setSpaceHeld(on) {
+    spaceHeld = on;
+    stageEl.classList.toggle('hand', on);
+    if (!on && pan) endPan();
+}
+document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isFormField(document.activeElement) || $('confirm').open) return;
+    if (state.tool === 'text' && state.textCursor) return;
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();   // Space would click it
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) setSpaceHeld(true);
+}, true);
+document.addEventListener('keyup', e => { if (e.code === 'Space' && spaceHeld) { e.preventDefault(); setSpaceHeld(false); } }, true);
+window.addEventListener('blur', () => setSpaceHeld(false));
+function endPan() {
+    if (!pan) return;
+    try { stageEl.releasePointerCapture(pan.id); } catch (e) { /* already released */ }
+    pan = null;
+    stageEl.classList.remove('panning');
+}
+stageEl.addEventListener('pointerdown', e => {
+    if (!(spaceHeld && e.button === 0) && e.button !== 1) return;
+    if (e.target.closest('#preview-box')) return;
+    e.preventDefault(); e.stopPropagation();   // keep the tools from painting
+    pan = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: stageEl.scrollLeft, st: stageEl.scrollTop };
+    stageEl.setPointerCapture(e.pointerId);
+    stageEl.classList.add('panning');
+}, true);
+stageEl.addEventListener('pointermove', e => {
+    if (!pan || e.pointerId !== pan.id) return;
+    e.stopPropagation();
+    stageEl.scrollLeft = pan.sl - (e.clientX - pan.x);
+    stageEl.scrollTop = pan.st - (e.clientY - pan.y);
+}, true);
+stageEl.addEventListener('pointerup', e => { if (pan && e.pointerId === pan.id) { e.stopPropagation(); endPan(); } }, true);
+stageEl.addEventListener('pointercancel', endPan, true);
+stageEl.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+stageEl.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });   // no middle-click autoscroll / paste
+
 // ------------------------------------------------------------------ keyboard
 
 function typeChar(code) {

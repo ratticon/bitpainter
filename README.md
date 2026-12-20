@@ -93,6 +93,7 @@ So-called "smart phones" need not apply. Bitpainter is built for the full man-mo
 | G | toggle grid |
 | P | toggle 1× preview |
 | + / - or mouse wheel over the canvas | zoom |
+| Space + drag, or middle-drag | pan around the canvas |
 | Ctrl+Z, Ctrl+Y | undo, redo |
 | Ctrl+S | save .json |
 | Text mode | type, arrows, Enter (returns to the start column), Backspace, Esc to leave |

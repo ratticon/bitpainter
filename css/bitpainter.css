@@ -9,6 +9,9 @@
 }
 
 * { box-sizing: border-box; }
+/* phosphor-green scrollbars everywhere (canvas, panel, glyphs, preview, toolbar) */
+* { scrollbar-color: var(--green) #000; }
+#panel, #toolbar, #glyph-scroll, #preview-scroll { scrollbar-width: thin; }
 
 html, body { height: 100%; }
 
@@ -209,6 +212,8 @@ dialog button:hover { background: red; }
 #panel .hint { color: var(--dim); margin: 6px 0 0; }
 
 #stage { position: relative; }
+#stage.hand, #stage.hand #overlay { cursor: grab; }
+#stage.panning, #stage.panning #overlay { cursor: grabbing; }
 #preview-box {
     position: fixed;
     right: 350px;
