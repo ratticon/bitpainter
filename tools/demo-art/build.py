@@ -27,12 +27,12 @@ for name, title, mod in DEMOS:
     if isinstance(mod, str):   # a piece saved from Bitpainter itself
         doc = json.load(open(os.path.join(HERE, mod), encoding='utf-8'))
         doc['meta'].pop('fileName', None)
-        doc['meta']['title'] = 'bitpainter - ' + title
+        doc['meta']['title'] = name
         out.append({'name': name, 'doc': doc})
         continue
     art = mod.build()
     assert not art.uses_ice(), name + ' uses iCE colours'
-    doc = art.to_bitpainter('bitpainter - ' + title)
+    doc = art.to_bitpainter(name)   # the title matches the name in the demo menu
     if name in PALETTE_FOR:
         doc['meta']['paletteName'] = PALETTE_FOR[name]
         doc['meta']['palette'] = palette(PALETTE_FOR[name])
