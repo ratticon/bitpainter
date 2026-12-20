@@ -12,6 +12,7 @@
     <script src="js/webfont.js"></script>
     <script src="js/formats.js"></script>
     <script src="js/demos.js"></script>
+    <script src="js/icons.js"></script>
     <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -48,14 +49,14 @@
 
     <main>
         <aside id="toolbar" aria-label="Tools">
-            <button class="tool" data-tool="brush" title="Brush (B): paint the current glyph and colours. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
-            <button class="tool" data-tool="half" title="Half-block (H): paint chunky pixels at 80×60 using ▀▄█. Right-click paints the background colour."><span class="icon">▀</span><kbd>H</kbd></button>
-            <button class="tool" data-tool="text" title="Text (T): click, then type. F1–F10 insert block glyphs."><span class="icon">A</span><kbd>T</kbd></button>
-            <button class="tool" data-tool="line" title="Line (L)"><span class="icon">/</span><kbd>L</kbd></button>
-            <button class="tool" data-tool="rect" title="Rectangle (R)"><span class="icon">╔</span><kbd>R</kbd></button>
-            <button class="tool" data-tool="spray" title="Spraycan (S): hold to spray. Builds up shading ░▒▓█ in the foreground colour, or sprays the brush glyph."><span class="icon">░</span><kbd>S</kbd></button>
-            <button class="tool" data-tool="fill" title="Fill (F): flood-fill matching cells"><span class="icon">▒</span><kbd>F</kbd></button>
-            <button class="tool" data-tool="pick" title="Pick (I): copy glyph and colours from a cell. Alt+click does this with any tool."><span class="icon">◘</span><kbd>I</kbd></button>
+            <button class="tool" data-tool="brush" data-key="B" title="Brush (B): paint the current glyph and colours. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
+            <button class="tool" data-tool="half" data-key="H" title="Half-block (H): paint chunky pixels at 80×60 using ▀▄█. Right-click paints the background colour."><span class="icon">▀</span><kbd>H</kbd></button>
+            <button class="tool" data-tool="text" data-key="T" title="Text (T): click, then type. F1–F10 insert block glyphs."><span class="icon">A</span><kbd>T</kbd></button>
+            <button class="tool" data-tool="line" data-key="L" title="Line (L)"><span class="icon">/</span><kbd>L</kbd></button>
+            <button class="tool" data-tool="rect" data-key="R" title="Rectangle (R)"><span class="icon">╔</span><kbd>R</kbd></button>
+            <button class="tool" data-tool="spray" data-key="S" title="Spraycan (S): hold to spray. Builds up shading ░▒▓█ in the foreground colour, or sprays the brush glyph."><span class="icon">░</span><kbd>S</kbd></button>
+            <button class="tool" data-tool="fill" data-key="F" title="Fill (F): flood-fill matching cells"><span class="icon">▒</span><kbd>F</kbd></button>
+            <button class="tool" data-tool="pick" data-key="I" title="Pick (I): copy glyph and colours from a cell. Alt+click does this with any tool."><span class="icon">◘</span><kbd>I</kbd></button>
             <hr>
             <button data-action="undo" title="Undo (Ctrl+Z)"><span class="icon">←</span></button>
             <button data-action="redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)"><span class="icon">→</span></button>

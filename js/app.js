@@ -152,7 +152,7 @@ function snapToDevicePixels(el) {
 // Browser zoom (Ctrl +/-) or moving the window to another monitor changes devicePixelRatio.
 function watchDpr() {
     const mq = matchMedia(`(resolution: ${dpr()}dppx)`);
-    mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); watchDpr(); }, { once: true });
+    mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); drawToolTiles(); placeToolOptions(); watchDpr(); }, { once: true });
 }
 watchDpr();
 window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); });
@@ -870,6 +870,19 @@ document.querySelectorAll('#spray-flow button').forEach(b => b.addEventListener(
 $('spray-build').addEventListener('change', e => { setSpray({ build: e.target.checked }); e.target.blur(); });
 $('rect-filled').addEventListener('change', e => e.target.blur());
 
+/** Toolbar buttons are drawn as pixel "build tiles" (see icons.js). */
+function drawToolTiles() {
+    document.querySelectorAll('.tool').forEach(b => {
+        let c = b.querySelector('canvas.tile');
+        if (!c) {
+            c = document.createElement('canvas');
+            c.className = 'tile';
+            b.replaceChildren(c);
+        }
+        drawToolTile(c, b.dataset.tool, b.dataset.key, b.dataset.tool === state.tool);
+    });
+}
+
 function setTool(t) {
     if (t === 'half' && !hasHalfBlocks()) {
         toast(`${state.fontName} has no half-block characters: try the brush with F1-F10`);
@@ -878,6 +891,7 @@ function setTool(t) {
     state.tool = t;
     if (t !== 'text') state.textCursor = null;
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+    drawToolTiles();
     let any = false;
     document.querySelectorAll('#tool-options .opts').forEach(o => { o.hidden = o.dataset.for !== t; any = any || !o.hidden; });
     $('tool-options').hidden = !any;
