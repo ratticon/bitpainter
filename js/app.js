@@ -2557,7 +2557,11 @@ function init() {
     // the stage also changes size without a window resize (docked preview widening the panel, folding)
     new ResizeObserver(() => { padStage(); placeZoomBar(); snapToDevicePixels($('canvas-wrap')); }).observe($('stage'));
     // show the page once fonts and layout have settled, so nothing shifts on screen while it loads
-    document.fonts.ready.then(() => requestAnimationFrame(() => { snapUi(); centerView(); document.documentElement.classList.remove('booting'); }));
+    document.fonts.ready.then(() => requestAnimationFrame(() => {
+        snapUi(); centerView();
+        document.documentElement.classList.remove('booting');
+        const primary = document.querySelector('#splash:not([hidden]) .primary'); if (primary) primary.focus();   // it couldn't take focus while hidden
+    }));
     drawLogo();
     setBrushSize(1);
     setSpray({});
