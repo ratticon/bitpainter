@@ -153,7 +153,7 @@ function snapToDevicePixels(el, zoom = 1) {
 // Browser zoom (Ctrl +/-) or moving the window to another monitor changes devicePixelRatio.
 function watchDpr() {
     const mq = matchMedia(`(resolution: ${dpr()}dppx)`);
-    mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); applyUiZoom(); drawToolTiles(); drawLogo(); placeToolOptions(); watchDpr(); }, { once: true });
+    mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); applyUiZoom(); drawToolTiles(); drawLogo(); drawGlyphPicker(); placeToolOptions(); watchDpr(); }, { once: true });
 }
 watchDpr();
 window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); snapToDevicePixels($('save-icon'), uiZoom); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
@@ -1076,11 +1076,16 @@ function buildPalette() {
 }
 
 const glyphCanvas = $('glyphs');
-const GLYPH_SCALE = 2;
+/** Screen pixels per font pixel in the glyph picker: the same as the canvas at its default 2x zoom. */
+const pickerScale = () => Math.max(2, Math.round(dpr() >= 2 ? dpr() : 2));
+
 function drawGlyphPicker() {
-    const ctx = glyphCanvas.getContext('2d');
-    const cw = CW * GLYPH_SCALE + 2, chh = CH * GLYPH_SCALE + 2;
-    glyphCanvas.width = 16 * cw; glyphCanvas.height = 16 * chh;
+    const ctx = glyphCanvas.getContext('2d'), s = pickerScale(), d = dpr();
+    const gap = s, cw = CW * s + gap, chh = CH * s + gap;   // one font pixel of space between glyphs
+    glyphCanvas.width = 16 * cw + gap; glyphCanvas.height = 16 * chh + gap;
+    // drawn in screen pixels: the panel is zoomed, so divide that back out
+    glyphCanvas.style.width = (glyphCanvas.width / d / uiZoom) + 'px';
+    glyphCanvas.style.height = (glyphCanvas.height / d / uiZoom) + 'px';
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#111'; ctx.fillRect(0, 0, glyphCanvas.width, glyphCanvas.height);
     // If fg and bg are the same colour the glyphs would vanish: show them in the most contrasting colour.
@@ -1088,41 +1093,63 @@ function drawGlyphPicker() {
     if (pal()[pfg] === pal()[state.bg]) {
         const [r, g, b] = hexRGB(pal()[state.bg]);
         let best = -1;
-        pal().forEach((c, i) => { const [r2, g2, b2] = hexRGB(c), d = 2 * (r - r2) ** 2 + 4 * (g - g2) ** 2 + 3 * (b - b2) ** 2; if (d > best) { best = d; pfg = i; } });
+        pal().forEach((c, i) => { const [r2, g2, b2] = hexRGB(c), dd = 2 * (r - r2) ** 2 + 4 * (g - g2) ** 2 + 3 * (b - b2) ** 2; if (dd > best) { best = dd; pfg = i; } });
     }
     for (let i = 0; i < 256; i++) {
-        const x = (i % 16) * cw + 1, y = Math.floor(i / 16) * chh + 1;
-        drawGlyph(ctx, i, pfg, state.bg, x, y, GLYPH_SCALE);
+        const x = (i % 16) * cw + gap, y = Math.floor(i / 16) * chh + gap;
+        drawGlyph(ctx, i, pfg, state.bg, x, y, s);
         const fk = FKEY_GLYPHS.indexOf(i);
         if (fk >= 0) {
             ctx.fillStyle = '#ff5555';
-            ctx.fillRect(x, y + CH * GLYPH_SCALE - 2, CW * GLYPH_SCALE, 2);
+            ctx.fillRect(x, y + CH * s, CW * s, Math.max(1, gap - 1));   // red tick in the gap under F-key glyphs
         }
-        if (i === state.glyph) {
-            ctx.strokeStyle = 'rgb(4, 236, 4)'; ctx.lineWidth = 2;
-            ctx.strokeRect(x - 1, y - 1, CW * GLYPH_SCALE + 2, CH * GLYPH_SCALE + 2);
+        if (i === state.glyph || i === pickerHover) {
+            ctx.strokeStyle = i === state.glyph ? 'rgb(4, 236, 4)' : '#ffffff'; ctx.lineWidth = gap;
+            ctx.strokeRect(x - gap / 2, y - gap / 2, CW * s + gap, CH * s + gap);
         }
     }
+    snapToDevicePixels(glyphCanvas, uiZoom);
+    drawGlyphLoupe(pickerHover >= 0 ? pickerHover : state.glyph, pfg);
 }
 
 glyphCanvas.addEventListener('click', e => {
     const r = glyphCanvas.getBoundingClientRect();
-    const gx = Math.floor((e.clientX - r.left) / r.width * 16);
-    const gy = Math.floor((e.clientY - r.top) / r.height * 16);
+    const gx = Math.min(15, Math.floor((e.clientX - r.left) / r.width * 16));
+    const gy = Math.min(15, Math.floor((e.clientY - r.top) / r.height * 16));
     const code = gy * 16 + gx;
     if (code < 0 || code > 255) return;
     if (state.tool === 'text' && state.textCursor) typeChar(code);
     else state.glyph = code;
     updateBrushUI();
 });
-glyphCanvas.addEventListener('mousemove', e => {
+// Small glyphs, big targets: each glyph's hit cell includes the gaps around it, the cell under the
+// mouse gets an outline, and the loupe beside the grid shows it large with its name and code.
+let pickerHover = -1;
+function pickerCode(e) {
     const r = glyphCanvas.getBoundingClientRect();
-    const code = Math.floor((e.clientY - r.top) / r.height * 16) * 16 + Math.floor((e.clientX - r.left) / r.width * 16);
-    if (code >= 0 && code < 256) {
-        const fk = FKEY_GLYPHS.indexOf(code);
-        glyphCanvas.title = `${glyphLabel(code)}  ${hex(code)} (${code})${fk >= 0 ? '  F' + (fk + 1) : ''}`;
-    }
+    const gx = Math.min(15, Math.floor((e.clientX - r.left) / r.width * 16)), gy = Math.min(15, Math.floor((e.clientY - r.top) / r.height * 16));
+    return gx < 0 || gy < 0 ? -1 : gy * 16 + gx;
+}
+glyphCanvas.addEventListener('mousemove', e => {
+    const code = pickerCode(e);
+    if (code !== pickerHover) { pickerHover = code; drawGlyphPicker(); }
 });
+glyphCanvas.addEventListener('mouseleave', () => { pickerHover = -1; drawGlyphPicker(); });
+
+function drawGlyphLoupe(code, pfg) {
+    const c = $('glyph-big'), d = dpr(), s = pickerScale() * 3;
+    c.width = CW * s + 2 * s; c.height = CH * s + 2 * s;
+    c.style.width = (c.width / d / uiZoom) + 'px'; c.style.height = (c.height / d / uiZoom) + 'px';
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = pal()[state.bg]; ctx.fillRect(0, 0, c.width, c.height);
+    drawGlyph(ctx, code, pfg, state.bg, s, s, s);
+    snapToDevicePixels(c, uiZoom);
+    const fk = FKEY_GLYPHS.indexOf(code);
+    $('glyph-label').innerHTML = '';
+    const b = document.createElement('b'); b.textContent = glyphLabel(code);
+    $('glyph-label').append(b, document.createElement('br'), `${hex(code)} (${code})`, ...(fk >= 0 ? [document.createElement('br'), `F${fk + 1}`] : []),
+        document.createElement('br'), code === state.glyph ? 'selected' : 'click to pick');
+}
 
 /** How a code reads in the status bar: its character, or its look-alike for reverse/special glyphs. */
 function glyphLabel(code) {
@@ -1136,7 +1163,7 @@ function glyphLabel(code) {
 function hex(n) { return '0x' + n.toString(16).toUpperCase().padStart(2, '0'); }
 
 function updateBrushUI() {
-    $('glyph-info').textContent = `${hex(state.glyph)} (${state.glyph}) · F1–F10 in red`;
+    $('glyph-info').textContent = 'F1–F10 in red';
     document.querySelectorAll('.swatch').forEach((s, i) => {
         s.classList.toggle('fg', i === state.fg);
         s.classList.toggle('bg', i === state.bg);
