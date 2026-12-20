@@ -117,8 +117,14 @@ function drawGlyph(ctx, ch, fg, bg, px, py, scale = 1) {
 
 // ------------------------------------------------------------------ rendering
 
-const art = $('art'), overlay = $('overlay');
+// The document is drawn 1:1 (one art pixel per canvas pixel) on an offscreen canvas, `art`, which
+// the preview and exports copy. What you see, #art (`screenCanvas`), is drawn in real screen pixels
+// at the zoom, so the browser never has to rescale it: rescaling by a hair (a canvas 1279.99 screen
+// pixels wide) is what made dithered blocks shimmer into moire.
+const screenCanvas = $('art'), overlay = $('overlay');
+const art = document.createElement('canvas');
 const artCtx = art.getContext('2d');
+const screenCtx = screenCanvas.getContext('2d');
 const ovCtx = overlay.getContext('2d');
 
 // Zoom is counted in real screen (device) pixels per art pixel, not CSS pixels.
@@ -128,16 +134,35 @@ const ovCtx = overlay.getContext('2d');
 // snapping to the device-pixel grid keeps every art pixel a whole number of screen pixels.
 const dpr = () => window.devicePixelRatio || 1;
 
-function sizeCanvases() {
-    const { w, h } = state.doc;
-    const cssW = (w * CW * state.zoom) / dpr(), cssH = (h * CH * state.zoom) / dpr();
-    for (const c of [art, overlay]) {
-        if (c.width !== w * CW || c.height !== h * CH) { c.width = w * CW; c.height = h * CH; }
-        c.style.width = cssW + 'px';
-        c.style.height = cssH + 'px';
+/** The smallest canvas size, from n screen pixels up, whose CSS size the browser can lay out exactly
+ *  (layout works in 1/64ths of a CSS pixel), so the canvas lands on the screen 1:1. */
+function exactDevicePx(n) {
+    const d = dpr();
+    for (let m = n; m < n + 64; m++) {
+        const css = m / d * 64;
+        if (Math.abs(css - Math.round(css)) < 1e-6) return m;
     }
-    $('canvas-wrap').style.width = cssW + 'px';
-    $('canvas-wrap').style.height = cssH + 'px';
+    return n;
+}
+
+function sizeCanvases() {
+    const { w, h } = state.doc, z = state.zoom, d = dpr();
+    if (art.width !== w * CW || art.height !== h * CH) { art.width = w * CW; art.height = h * CH; }
+    if (overlay.width !== w * CW || overlay.height !== h * CH) { overlay.width = w * CW; overlay.height = h * CH; }
+    const sw = exactDevicePx(w * CW * z), sh = exactDevicePx(h * CH * z);
+    if (screenCanvas.width !== sw || screenCanvas.height !== sh) {
+        screenCanvas.width = sw; screenCanvas.height = sh;
+        screenCtx.imageSmoothingEnabled = false;
+        screenCtx.fillStyle = '#000'; screenCtx.fillRect(0, 0, sw, sh);   // the spare pixel or two at the edge
+        screenCtx.drawImage(art, 0, 0, w * CW * z, h * CH * z);
+    }
+    screenCanvas.style.width = sw / d + 'px';
+    screenCanvas.style.height = sh / d + 'px';
+    // the overlay covers just the art (the screen canvas may be a pixel or two bigger)
+    overlay.style.width = (w * CW * z) / d + 'px';
+    overlay.style.height = (h * CH * z) / d + 'px';
+    $('canvas-wrap').style.width = sw / d + 'px';
+    $('canvas-wrap').style.height = sh / d + 'px';
     snapToDevicePixels($('canvas-wrap'));
 }
 
@@ -162,6 +187,8 @@ window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); 
 function renderCell(x, y) {
     const d = state.doc, i = d.idx(x, y);
     drawGlyph(artCtx, d.ch[i], d.fg[i], d.bg[i], x * CW, y * CH);
+    const z = state.zoom;
+    drawGlyph(screenCtx, d.ch[i], d.fg[i], d.bg[i], x * CW * z, y * CH * z, z);
     schedulePreview();
 }
 
@@ -179,11 +206,13 @@ function schedulePreview() {
 }
 /** The preview shows one art pixel per screen pixel, whatever the display scaling. */
 function sizePreview() {
-    if (previewCanvas.width !== art.width || previewCanvas.height !== art.height) {
-        previewCanvas.width = art.width; previewCanvas.height = art.height;
+    const pw = exactDevicePx(art.width), ph = exactDevicePx(art.height);   // laid out exactly, so never rescaled
+    if (previewCanvas.width !== pw || previewCanvas.height !== ph) {
+        previewCanvas.width = pw; previewCanvas.height = ph;
+        schedulePreview();
     }
-    previewCanvas.style.width = (art.width / dpr()) + 'px';
-    previewCanvas.style.height = (art.height / dpr()) + 'px';
+    previewCanvas.style.width = (pw / dpr()) + 'px';
+    previewCanvas.style.height = (ph / dpr()) + 'px';
     snapToDevicePixels(previewCanvas);
     placePreview();
 }
@@ -207,8 +236,8 @@ previewCanvas.addEventListener('click', e => {
     const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
     const stage = $('stage');
     stage.scrollTo({
-        left: fx * art.clientWidth - stage.clientWidth / 2,
-        top: fy * art.clientHeight - stage.clientHeight / 2,
+        left: fx * overlay.clientWidth - stage.clientWidth / 2,
+        top: fy * overlay.clientHeight - stage.clientHeight / 2,
         behavior: 'smooth',
     });
 });
@@ -620,7 +649,7 @@ $('restore-button').addEventListener('click', () => {
 // ------------------------------------------------------------------ pointer input
 
 function cellFromEvent(e) {
-    const r = art.getBoundingClientRect();
+    const r = overlay.getBoundingClientRect();
     const fx = (e.clientX - r.left) / r.width * state.doc.w;
     const fy = (e.clientY - r.top) / r.height * state.doc.h;
     const x = Math.floor(fx), y = Math.floor(fy);
