@@ -628,7 +628,7 @@ function readAutosave() {
 }
 
 // What a new visitor starts with: the first stroke sets the mood, so it should pop.
-const START = { palette: 'VGA (default)', fg: 15 };   // white (Ben's pick)
+const START = { palette: 'VGA (default)', fg: 2 };   // green (Ben's pick)
 
 function defaultDoc() {
     const demo = BP_DEMOS.find(d => d.name === 'Graffiti wall') || BP_DEMOS[0];
