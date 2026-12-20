@@ -25,19 +25,19 @@
             <button data-action="open" title="Open .json, .ans or .txt">open</button>
             <select id="demo-select" title="Load a demo artwork (undo to go back)"><option value="">demos…</option></select>
             <button data-action="save" id="save-button" title="Save project (Ctrl+S)"><canvas id="save-icon" aria-hidden="true"></canvas>save.json</button>
-            <span class="sep">|</span>
-            <span class="label">export</span>
-            <button data-action="export-ans" title="ANSI art with SAUCE metadata (for 16colo.rs, ANSI viewers)">.ans</button>
-            <button data-action="export-txt" title="Plain UTF-8 text, no colour">.txt</button>
-            <button data-action="export-html" title="Standalone web page with the art as real text">.html</button>
-            <button data-action="copy-html" title="Copy just the &lt;pre&gt; block for pasting into a site">copy &lt;pre&gt;</button>
-            <button data-action="export-png" title="Image, scaled with crisp pixels">.png</button>
-            <select id="png-scale" title="PNG scale">
-                <option value="1">1×</option>
-                <option value="2" selected>2×</option>
-                <option value="3">3×</option>
-                <option value="4">4×</option>
-            </select>
+            <span id="export-menu">
+                <button type="button" id="export-button" aria-haspopup="menu" aria-expanded="false" title="Export your art">export ▼</button>
+                <span id="export-list" role="menu" hidden>
+                    <button role="menuitem" data-action="export-ans"><b>.ans</b><small>ANSI + SAUCE, for viewers and archives</small></button>
+                    <button role="menuitem" data-action="export-html"><b>.html</b><small>a web page with the art as real text</small></button>
+                    <button role="menuitem" data-action="copy-html"><b>copy &lt;pre&gt;</b><small>just the art, to paste into a site</small></button>
+                    <button role="menuitem" data-action="export-txt"><b>.txt</b><small>plain UTF-8 text, no colour</small></button>
+                    <span class="menu-row"><b>.png</b>
+                        <button role="menuitem" data-png="1">1×</button><button role="menuitem" data-png="2">2×</button><button role="menuitem" data-png="3">3×</button><button role="menuitem" data-png="4">4×</button>
+                    </span>
+                    <select id="png-scale" hidden><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select>
+                </span>
+            </span>
         </nav>
         <input type="file" id="file-input" accept=".json,.ans,.asc,.nfo,.diz,.txt" hidden>
     </header>

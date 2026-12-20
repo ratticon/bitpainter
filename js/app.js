@@ -1325,6 +1325,29 @@ $('grid').addEventListener('change', e => { state.grid = e.target.checked; rende
 ['meta-title', 'meta-author', 'meta-group'].forEach(id => $(id).addEventListener('input', () => { syncMetaFromForm(); markDirty(); }));
 for (const id of ['doc-w', 'doc-h']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') actions.resize(); });
 
+// Export menu: one button that drops down the formats.
+function setExportMenu(open) {
+    $('export-list').hidden = !open;
+    $('export-button').setAttribute('aria-expanded', open);
+    if (open) $('export-list').querySelector('button').focus();
+}
+$('export-button').addEventListener('click', e => { e.stopPropagation(); setExportMenu($('export-list').hidden); });
+$('export-list').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.png) { $('png-scale').value = b.dataset.png; actions['export-png'](); }
+    setExportMenu(false);
+});
+document.addEventListener('click', e => { if (!e.target.closest('#export-menu')) setExportMenu(false); });
+$('export-list').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { setExportMenu(false); $('export-button').focus(); e.stopPropagation(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const items = [...$('export-list').querySelectorAll('button')], i = items.indexOf(document.activeElement);
+        items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+        e.preventDefault(); e.stopPropagation();
+    }
+});
+
 const demoSelect = $('demo-select');
 BP_DEMOS.forEach((d, i) => demoSelect.add(new Option(d.name, i)));
 demoSelect.addEventListener('change', e => {
