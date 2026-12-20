@@ -71,11 +71,13 @@ The artists of the 80s and 90s worked inside hard limits, and that's half the ch
 
 | | |
 | --- | --- |
-| Computer | anything that runs a modern web browser |
+| Computer | a real piece of desktop heavy metal with a mouse and a keyboard |
 | Memory | a few megabytes |
 | Disk drives | none |
 | Modem | optional, only needed for the first visit |
 | Imagination | lots |
+
+So-called "smart phones" need not apply. Bitpainter is built for the full man-mouse-machine interface: two hands, 101 keys and a rodent with buttons. It will open on a pocket telephone, but painting with your thumb is like doing calligraphy with a baguette.
 
 ## Quick reference: keys
 
