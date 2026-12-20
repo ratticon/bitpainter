@@ -813,6 +813,28 @@ function shadowColour() {
     return best;
 }
 
+// 1337 5p34k, after the BBS/warez scene: letters swap for look-alike digits as you type, and when
+// a word ends it gets its scene spelling: the -> teh, hacker -> h4x0r, owned -> pwn3d, plural s -> z.
+const LEET_CHARS = { a: '4', e: '3', i: '1', o: '0', s: '5', t: '7' };
+const LEET_WORDS = {
+    the: 'teh', and: '&', you: 'j00', your: 'j00r', are: 'r', to: '2', too: '2', for: '4', four: '4',
+    elite: '31337', eleet: '31337', leet: 'l33t', hacker: 'h4x0r', hackers: 'h4x0rz', hack: 'h4x',
+    cracker: 'kr4x0r', crackers: 'kr4x0rz', cracked: 'kr4x0r3d', warez: 'w4r3z', own: 'pwn', owned: 'pwn3d',
+    owns: 'pwnz', dude: 'd00d', dudes: 'd00dz', cool: 'k3wl', newbie: 'n00b', noob: 'n00b', newbies: 'n00bz',
+    porn: 'pr0n', rocks: 'r0x0rz', rules: 'r00lz', sucks: 'sux0rz', skills: 'sk1llz', later: 'l8r',
+    great: 'gr8', mate: 'm8', what: 'wh4t', please: 'plz', thanks: 'thx', okay: 'k', ok: 'k', lamer: 'l4m3r',
+    lamers: 'l4m3rz', loser: 'l053r', fear: 'ph34r', phear: 'ph34r', greets: 'gr33tz', greetings: 'gr33tz',
+};
+function leetWord(raw) {
+    const w = raw.toLowerCase();
+    if (LEET_WORDS[w]) return LEET_WORDS[w];
+    let base = w, plural = false;
+    if (base.length > 3 && base.endsWith('s') && !base.endsWith('ss')) { base = base.slice(0, -1); plural = true; }
+    base = base.replace(/cker$/, 'x0r').replace(/cks?$/, 'x').replace(/er$/, '0r').replace(/ph/g, 'f');
+    const out = [...base].map(c => LEET_CHARS[c] || c).join('');
+    return plural ? out + 'z' : out;
+}
+
 /** Applies the case option to one typed character. Elite case: words start lowercase, the rest is upper, i stays small.
  *  1337: a e t o s i g b become 4 3 7 0 5 1 6 8, the rest lowercase. */
 function applyCase(c, wordStart) {
@@ -823,10 +845,7 @@ function applyCase(c, wordStart) {
             if (!/\p{L}/u.test(c)) return c;
             if (c.toLowerCase() === 'i' || wordStart) return c.toLowerCase();
             return c.toUpperCase();
-        case 'leet': {
-            const n = { a: '4', e: '3', t: '7', o: '0', s: '5', i: '1', g: '6', b: '8' }[c.toLowerCase()];
-            return n || c.toLowerCase();
-        }
+        case 'leet': return LEET_CHARS[c.toLowerCase()] || c.toLowerCase();
         default: return c;
     }
 }
@@ -912,9 +931,56 @@ function stampText(cells) {
 }
 
 /** Types a Unicode character at the text cursor, with the case, big-letter and shadow options. */
+/** The word being typed in 1337 mode: where it starts and what was actually typed. */
+let leetWordState = null;
+function leetCurrent() {
+    const tc = state.textCursor, lw = leetWordState;
+    if (!tc || !lw || lw.y !== tc.y || tc.x !== Math.min(state.doc.w - 1, lw.x0 + lw.raw.length * lw.step)) return null;
+    return lw;
+}
+/** At the end of a word, rewrites it in its full 1337 spelling (it may get shorter or longer). */
+function finishLeetWord() {
+    const lw = leetCurrent(), tc = state.textCursor;
+    leetWordState = null;
+    if (!lw || !lw.raw || state.text.case !== 'leet') return;
+    const typed = [...lw.raw].map(c => LEET_CHARS[c.toLowerCase()] || c.toLowerCase()).join(''), word = leetWord(lw.raw);
+    if (word === typed) return;
+    pushUndo();
+    tc.x = lw.x0;
+    for (let k = 0; k < typed.length; k++) eraseText(lw.x0 + k * lw.step, tc.y);
+    for (const ch of word) putText(ch);
+    settleUndo();
+}
+
+/** Draws one character (already cased) at the cursor and moves on, without undo bookkeeping. */
+function putText(c) {
+    const tc = state.textCursor;
+    if (bigText()) {
+        const code = uniMap('IBM CGA 8x8').get(c);
+        if (code == null) return false;
+        stampBig(code);
+        tc.x = Math.min(state.doc.w - 1, tc.x + BIG_W);
+    } else {
+        const m = uniMap(state.fontName);
+        if (!m.has(c)) return false;
+        stampText([[0, 0, m.get(c)]]);
+        if (tc.x < state.doc.w - 1) tc.x++;
+    }
+    return true;
+}
+
 function typeText(c) {
     const tc = state.textCursor;
     if (!tc) return;
+    if (state.text.case === 'leet') {
+        if (/\p{L}/u.test(c)) {
+            const lw = leetCurrent();
+            if (lw) lw.raw += c;
+            else leetWordState = { x0: tc.x, y: tc.y, raw: c, step: textStep().w };
+        } else {
+            finishLeetWord();
+        }
+    }
     c = applyCase(c, atWordStart());
     if (bigText()) {
         const code = uniMap('IBM CGA 8x8').get(c);
@@ -1013,18 +1079,21 @@ document.addEventListener('keydown', e => {
             case 'ArrowDown': e.preventDefault(); return moveTextCursor(0, 1);
             case 'Home': e.preventDefault(); tc.x = 0; return moveTextCursor(0, 0);
             case 'End': e.preventDefault(); tc.x = state.doc.w - 1; return moveTextCursor(0, 0);
-            case 'Enter': e.preventDefault(); tc.x = tc.startX; return moveTextCursor(0, textStep().h);
-            case 'Backspace':
+            case 'Enter': e.preventDefault(); finishLeetWord(); tc.x = tc.startX; return moveTextCursor(0, textStep().h);
+            case 'Backspace': {
                 e.preventDefault();
+                const lw = leetCurrent();
+                if (lw) { lw.raw = lw.raw.slice(0, -1); if (!lw.raw) leetWordState = null; }
                 if (bigText() && tc.x > tc.startX) tc.x -= (tc.x - tc.startX) % BIG_W || BIG_W;   // back to the last letter, even after the edge clipped one
                 else tc.x = Math.max(0, tc.x - textStep().w);
                 pushUndo(); eraseText(tc.x, tc.y);
                 return moveTextCursor(0, 0);
+            }
             case 'Delete':
                 e.preventDefault();
                 pushUndo(); eraseText(tc.x, tc.y);
                 return renderOverlay();
-            case 'Escape': state.textCursor = null; return renderOverlay();
+            case 'Escape': finishLeetWord(); state.textCursor = null; return renderOverlay();
         }
         if (k.length === 1 || [...k].length === 1) {
             e.preventDefault();
