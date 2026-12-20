@@ -13,7 +13,8 @@ def palette(name):
     return re.findall(r"#[0-9a-f]{6}", body)
 
 DEMOS = [
-    ('Gothic', 'welcome to the dark side', gothic),
+    # Ben switched the generated gothic.py art to the Amiga P0T-NOoDLE font in Bitpainter; his saved .json is the demo now.
+    ('Gothic', 'welcome to the dark side', 'gothic.json'),
     ('BBS login', 'amber CRT dial-up', bbs),
     ('Graffiti wall', 'graffiti on black', graffiti),
     ('Elite NFO', 'release info', nfo),
