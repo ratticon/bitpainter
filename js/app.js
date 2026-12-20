@@ -2498,6 +2498,7 @@ function init() {
     setSpray({});
     setFill({});
     setTool('brush');
+    foldToolOptions(true);   // start with the brush, its options folded to a one-line summary
     setZoom(fitZoom());   // as big as fits the stage comfortably
     centerView();
     requestAnimationFrame(centerView);
