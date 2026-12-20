@@ -813,25 +813,46 @@ function shadowColour() {
     return best;
 }
 
-// 1337 5p34k, after the BBS/warez scene: letters swap for look-alike digits as you type, and when
-// a word ends it gets its scene spelling: the -> teh, hacker -> h4x0r, owned -> pwn3d, plural s -> z.
-const LEET_CHARS = { a: '4', e: '3', i: '1', o: '0', s: '5', t: '7' };
+// 1337 5p34k, after the BBS / warez / IRC scene. Real leet was never a 1:1 cipher, so it stays
+// inconsistent on purpose: only some letters swap for digits (picked by a hash of where the word
+// sits, so a word always comes out the same), and when a word ends it gets its scene spelling:
+// the -> teh, hacker -> haxx0r, owned -> pwnt, plurals -> z, -er -> 0r, -cks -> x, and so on.
+const LEET_CHARS = { a: '4', e: '3', i: '1', o: '0', s: '5', t: '7', g: '9' };
+const LEET_DENSITY = 0.5;
 const LEET_WORDS = {
-    the: 'teh', and: '&', you: 'j00', your: 'j00r', are: 'r', to: '2', too: '2', for: '4', four: '4',
-    elite: '31337', eleet: '31337', leet: 'l33t', hacker: 'h4x0r', hackers: 'h4x0rz', hack: 'h4x',
-    cracker: 'kr4x0r', crackers: 'kr4x0rz', cracked: 'kr4x0r3d', warez: 'w4r3z', own: 'pwn', owned: 'pwn3d',
-    owns: 'pwnz', dude: 'd00d', dudes: 'd00dz', cool: 'k3wl', newbie: 'n00b', noob: 'n00b', newbies: 'n00bz',
-    porn: 'pr0n', rocks: 'r0x0rz', rules: 'r00lz', sucks: 'sux0rz', skills: 'sk1llz', later: 'l8r',
-    great: 'gr8', mate: 'm8', what: 'wh4t', please: 'plz', thanks: 'thx', okay: 'k', ok: 'k', lamer: 'l4m3r',
-    lamers: 'l4m3rz', loser: 'l053r', fear: 'ph34r', phear: 'ph34r', greets: 'gr33tz', greetings: 'gr33tz',
+    the: 'teh', and: '&', you: ['j00', 'u'], your: 'ur', are: 'r', to: '2', too: '2', for: '4', before: 'b4',
+    because: 'cuz', cause: 'cuz', please: 'plz', thanks: 'thx', okay: 'k', ok: 'k', like: 'liek', that: 'taht',
+    elite: ['1337', 'l33t', '31337'], eleet: '31337', leet: 'l33t', newbie: 'n00b', newbies: 'n00bz', noob: 'n00b',
+    woot: 'w00t', zeroday: '0day', cool: ['kewl', 'k00l'], crew: 'krew', clan: 'klan', dude: 'd00d', dudes: 'd00dz',
+    hacker: ['haxx0r', 'h4x0r'], hackers: ['haxx0rz', 'h4x0rz'], hack: 'hax', hacks: 'hax', hacked: 'hax0r3d',
+    cracker: 'kr4x0r', crackers: 'kr4x0rz', own: 'pwn', owns: 'pwnz', owned: ['pwnt', 'pwnd', 'pwn3d'], owner: 'pwn0r',
+    rock: 'r0xx0r', rocks: ['r0xx0rz', 'rox'], suck: 'suxx0r', sucks: ['suxx0rz', 'sux'], lamer: ['l4m3r', 'lam0r'],
+    lamers: ['lam0rz', 'l4m3rz'], loser: 'l0s0r', losers: 'l0s0rz', porn: 'pr0n', box: 'b0x', boxes: 'b0x3n',
+    fear: 'ph34r', fat: 'phat', freak: 'phreak', freaks: 'phreakz', file: 'phile', files: ['filez', 'philez'],
+    phone: 'f0n3', skills: 'skillz', kiddie: 'kiddie', kiddies: 'kiddiez', rules: 'rulez', banned: 'bann3d',
+    greets: 'gr33tz', greetings: 'gr33tz', later: 'l8r', great: 'gr8', warez: 'warez', omg: 'OMG', wtf: 'WTF',
 };
-function leetWord(raw) {
-    const w = raw.toLowerCase();
-    if (LEET_WORDS[w]) return LEET_WORDS[w];
+/** A stable 0..1 number for a spot in a word, so the same word in the same place always looks the same. */
+function leetRoll(x0, y, k) {
+    let h = (x0 * 73856093) ^ (y * 19349663) ^ ((k + 1) * 83492791);
+    h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function leetLetter(c, x0, y, k) {
+    const n = LEET_CHARS[c.toLowerCase()];
+    return n && leetRoll(x0, y, k) < LEET_DENSITY ? n : c.toLowerCase();
+}
+function leetWord(raw, x0 = 0, y = 0) {
+    const w = raw.toLowerCase(), pick = v => Array.isArray(v) ? v[Math.floor(leetRoll(x0, y, 99) * v.length)] : v;
+    if (LEET_WORDS[w]) return pick(LEET_WORDS[w]);
     let base = w, plural = false;
     if (base.length > 3 && base.endsWith('s') && !base.endsWith('ss')) { base = base.slice(0, -1); plural = true; }
-    base = base.replace(/cker$/, 'x0r').replace(/cks?$/, 'x').replace(/er$/, '0r').replace(/ph/g, 'f');
-    const out = [...base].map(c => LEET_CHARS[c] || c).join('');
+    const r = leetRoll(x0, y, 98);
+    base = base.replace(/cker$/, r < 0.5 ? 'xx0r' : 'x0r').replace(/(ck|k)s?$/, m => plural || m.endsWith('s') ? 'x' : m)
+        .replace(/([^aeiou])(er|or)$/, '$10r');
+    if (base.length > 4 && base.endsWith('ed')) base = base.slice(0, -2) + ['3d', 'd', 't'][Math.floor(r * 3)];
+    if (plural && base.endsWith('x')) plural = false;
+    const out = [...base].map((c, k) => /[a-z]/.test(c) ? leetLetter(c, x0, y, k) : c).join('');
     return plural ? out + 'z' : out;
 }
 
@@ -845,7 +866,7 @@ function applyCase(c, wordStart) {
             if (!/\p{L}/u.test(c)) return c;
             if (c.toLowerCase() === 'i' || wordStart) return c.toLowerCase();
             return c.toUpperCase();
-        case 'leet': return LEET_CHARS[c.toLowerCase()] || c.toLowerCase();
+        case 'leet': return c.toLowerCase();
         default: return c;
     }
 }
@@ -943,7 +964,7 @@ function finishLeetWord() {
     const lw = leetCurrent(), tc = state.textCursor;
     leetWordState = null;
     if (!lw || !lw.raw || state.text.case !== 'leet') return;
-    const typed = [...lw.raw].map(c => LEET_CHARS[c.toLowerCase()] || c.toLowerCase()).join(''), word = leetWord(lw.raw);
+    const typed = [...lw.raw].map((c, k) => leetLetter(c, lw.x0, lw.y, k)).join(''), word = leetWord(lw.raw, lw.x0, lw.y);
     if (word === typed) return;
     pushUndo();
     tc.x = lw.x0;
@@ -974,14 +995,26 @@ function typeText(c) {
     if (!tc) return;
     if (state.text.case === 'leet') {
         if (/\p{L}/u.test(c)) {
-            const lw = leetCurrent();
-            if (lw) lw.raw += c;
-            else leetWordState = { x0: tc.x, y: tc.y, raw: c, step: textStep().w };
+            let lw = leetCurrent();
+            if (!lw) lw = leetWordState = { x0: tc.x, y: tc.y, raw: '', step: textStep().w };
+            const k = lw.raw.length;
+            lw.raw += c;
+            return putTyped(leetLetter(c, lw.x0, lw.y, k));
         } else {
             finishLeetWord();
+            // the shift-key slip of an excited typist: !!!!! comes out !!1!11
+            const prev = tc.x > 0 ? curTable()[state.doc.get(tc.x - textStep().w, tc.y).ch] : '';
+            if (c === '!' && (prev === '!' || prev === '1') && leetRoll(tc.x, tc.y, 7) < 0.5) c = '1';
         }
+        return putTyped(c);
     }
     c = applyCase(c, atWordStart());
+    return putTyped(c);
+}
+
+/** Types an already-cased character with its own undo step. */
+function putTyped(c) {
+    const tc = state.textCursor;
     if (bigText()) {
         const code = uniMap('IBM CGA 8x8').get(c);
         if (code == null) return;

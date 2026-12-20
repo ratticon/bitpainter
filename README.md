@@ -38,7 +38,7 @@ Open an old `.ans` file and Bitpainter reads its SAUCE record and switches to th
 - **Brush.** Paint any glyph in 1×1, 2×2 or 3×3. Its bristles even turn your foreground color.
 - **Spraycan.** Hold it down and watch the shading build up, ░ to ▒ to ▓ to █.
 - **Half-block.** Doubles your vertical resolution to chunky 80×60 "pixels" made from ▀▄█.
-- **Text.** Click and type. F1–F10 drop in the classic block set ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·. Flip on BIG block letters for instant headlines, force UPPER, lower, eLiTE cASE or full-on 1337 5p34k (teh h4x0rz gr33tz, spelled the way the BBS kids did), and add a drop shadow in one click.
+- **Text.** Click and type. F1–F10 drop in the classic block set ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·. Flip on BIG block letters for instant headlines, force UPPER, lower, eLiTE cASE or full-on 1337 5p34k (j00 t0tally pwnt taht n00b!!1!: only some letters swap, just like real BBS kids typed it), and add a drop shadow in one click.
 - **Line and Rectangle.** Rectangles come with single ┌─┐ or double ╔═╗ borders, solid blocks, fills, and sparkling scene-style crop marks.
 - **Glyph picker.** All 256 characters on one sheet, with a magnifier that slides alongside so you can see every pixel before you pick.
 - **Flood fill and eyedropper.** Fill an area, or pick up any glyph and color straight off the canvas.
