@@ -194,7 +194,7 @@ function setPreview(on) {
     const box = $('preview-box');
     box.hidden = !on && !previewDocked;
     box.classList.toggle('collapsed', !on && previewDocked);
-    $('preview-toggle').checked = on;
+    $('preview-stub').hidden = on || previewDocked;   // a closed floating preview leaves a bar to reopen it
     if (!on && !previewDocked) $('panel').style.width = '';
     try { localStorage.setItem('bitpainter.preview', on ? '1' : '0'); } catch (e) { /* ignore */ }
     schedulePreview();
@@ -284,7 +284,7 @@ document.querySelector('#preview-box .preview-head').addEventListener('pointerdo
     const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); rememberPreviewPos(); placePreview(); };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
 });
-$('preview-toggle').addEventListener('change', e => setPreview(e.target.checked));
+$('preview-stub').addEventListener('click', () => setPreview(true));
 
 function renderAll() {
     sizeCanvases();
@@ -1144,24 +1144,23 @@ const glyphCanvas = $('glyphs');
 /** Screen pixels per font pixel in the glyph picker: the same as the canvas at its default 2x zoom. */
 const pickerScale = () => Math.max(2, Math.round(dpr() >= 2 ? dpr() : 2));
 
+/** The picker lays the 256 glyphs out 32 wide when the panel has room (8 rows, no scrolling), else 16. */
+let pickerCols = 16;
 function drawGlyphPicker() {
     const ctx = glyphCanvas.getContext('2d'), s = pickerScale(), d = dpr();
     const gap = s, cw = CW * s + gap, chh = CH * s + gap;   // one font pixel of space between glyphs
-    glyphCanvas.width = 16 * cw + gap; glyphCanvas.height = 16 * chh + gap;
+    const avail = ($('glyph-section').clientWidth || 300) * uiZoom * d;   // the section's width in screen pixels
+    pickerCols = avail >= 32 * cw + gap ? 32 : 16;
+    const rows = 256 / pickerCols;
+    glyphCanvas.width = pickerCols * cw + gap; glyphCanvas.height = rows * chh + gap;
     // drawn in screen pixels: the panel is zoomed, so divide that back out
     glyphCanvas.style.width = (glyphCanvas.width / d / uiZoom) + 'px';
     glyphCanvas.style.height = (glyphCanvas.height / d / uiZoom) + 'px';
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#111'; ctx.fillRect(0, 0, glyphCanvas.width, glyphCanvas.height);
-    // If fg and bg are the same colour the glyphs would vanish: show them in the most contrasting colour.
-    let pfg = state.fg;
-    if (pal()[pfg] === pal()[state.bg]) {
-        const [r, g, b] = hexRGB(pal()[state.bg]);
-        let best = -1;
-        pal().forEach((c, i) => { const [r2, g2, b2] = hexRGB(c), dd = 2 * (r - r2) ** 2 + 4 * (g - g2) ** 2 + 3 * (b - b2) ** 2; if (dd > best) { best = dd; pfg = i; } });
-    }
+    const pfg = pickerFg();
     for (let i = 0; i < 256; i++) {
-        const x = (i % 16) * cw + gap, y = Math.floor(i / 16) * chh + gap;
+        const x = (i % pickerCols) * cw + gap, y = Math.floor(i / pickerCols) * chh + gap;
         drawGlyph(ctx, i, pfg, state.bg, x, y, s);
         const fk = FKEY_GLYPHS.indexOf(i);
         if (fk >= 0) {
@@ -1174,46 +1173,67 @@ function drawGlyphPicker() {
         }
     }
     snapToDevicePixels(glyphCanvas, uiZoom);
-    drawGlyphLoupe(pickerHover >= 0 ? pickerHover : state.glyph, pfg);
+    showGlyphInfo(pickerHover >= 0 ? pickerHover : state.glyph);
 }
 
+/** The glyphs' colour: fg, or the most contrasting colour if fg and bg are the same (they'd vanish). */
+function pickerFg() {
+    let pfg = state.fg;
+    if (pal()[pfg] === pal()[state.bg]) {
+        const [r, g, b] = hexRGB(pal()[state.bg]);
+        let best = -1;
+        pal().forEach((c, i) => { const [r2, g2, b2] = hexRGB(c), dd = 2 * (r - r2) ** 2 + 4 * (g - g2) ** 2 + 3 * (b - b2) ** 2; if (dd > best) { best = dd; pfg = i; } });
+    }
+    return pfg;
+}
+
+// Small glyphs, big targets: each glyph's hit cell includes the gaps around it, the cell under the
+// mouse gets an outline, and a crisp magnifier follows the mouse.
+let pickerHover = -1;
+function pickerCode(e) {
+    const r = glyphCanvas.getBoundingClientRect(), rows = 256 / pickerCols;
+    const gx = Math.min(pickerCols - 1, Math.floor((e.clientX - r.left) / r.width * pickerCols));
+    const gy = Math.min(rows - 1, Math.floor((e.clientY - r.top) / r.height * rows));
+    return gx < 0 || gy < 0 ? -1 : gy * pickerCols + gx;
+}
 glyphCanvas.addEventListener('click', e => {
-    const r = glyphCanvas.getBoundingClientRect();
-    const gx = Math.min(15, Math.floor((e.clientX - r.left) / r.width * 16));
-    const gy = Math.min(15, Math.floor((e.clientY - r.top) / r.height * 16));
-    const code = gy * 16 + gx;
+    const code = pickerCode(e);
     if (code < 0 || code > 255) return;
     if (state.tool === 'text' && state.textCursor) typeChar(code);
     else state.glyph = code;
     updateBrushUI();
 });
-// Small glyphs, big targets: each glyph's hit cell includes the gaps around it, the cell under the
-// mouse gets an outline, and the loupe beside the grid shows it large with its name and code.
-let pickerHover = -1;
-function pickerCode(e) {
-    const r = glyphCanvas.getBoundingClientRect();
-    const gx = Math.min(15, Math.floor((e.clientX - r.left) / r.width * 16)), gy = Math.min(15, Math.floor((e.clientY - r.top) / r.height * 16));
-    return gx < 0 || gy < 0 ? -1 : gy * 16 + gx;
-}
 glyphCanvas.addEventListener('mousemove', e => {
     const code = pickerCode(e);
     if (code !== pickerHover) { pickerHover = code; drawGlyphPicker(); }
+    showMagnifier(code, e.clientX, e.clientY);
 });
-glyphCanvas.addEventListener('mouseleave', () => { pickerHover = -1; drawGlyphPicker(); });
+glyphCanvas.addEventListener('mouseleave', () => { pickerHover = -1; $('glyph-mag').hidden = true; drawGlyphPicker(); });
 
-function drawGlyphLoupe(code, pfg) {
-    const c = $('glyph-big'), d = dpr(), s = pickerScale() * 3;
-    c.width = CW * s + 2 * s; c.height = CH * s + 2 * s;
-    c.style.width = (c.width / d / uiZoom) + 'px'; c.style.height = (c.height / d / uiZoom) + 'px';
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = pal()[state.bg]; ctx.fillRect(0, 0, c.width, c.height);
-    drawGlyph(ctx, code, pfg, state.bg, s, s, s);
-    snapToDevicePixels(c, uiZoom);
+/** One line under the grid: the hovered (or selected) glyph's character, codes and F-key. */
+function showGlyphInfo(code) {
     const fk = FKEY_GLYPHS.indexOf(code);
-    $('glyph-label').innerHTML = '';
-    const b = document.createElement('b'); b.textContent = glyphLabel(code);
-    $('glyph-label').append(b, document.createElement('br'), `${hex(code)} (${code})`, ...(fk >= 0 ? [document.createElement('br'), `F${fk + 1}`] : []),
-        document.createElement('br'), code === state.glyph ? 'selected' : 'click to pick');
+    $('glyph-line').textContent = `${glyphLabel(code)} · ${hex(code)} (${code})${fk >= 0 ? ' · F' + (fk + 1) : ''}${code === state.glyph ? ' · selected' : ''}`;
+}
+
+/** The magnifier lives outside the zoomed panel and is drawn in whole screen pixels, so it stays sharp. */
+function showMagnifier(code, mx, my) {
+    const m = $('glyph-mag');
+    if (code < 0) { m.hidden = true; return; }
+    const d = dpr(), s = pickerScale() * 4, pad = s;
+    m.width = CW * s + 2 * pad; m.height = CH * s + 2 * pad;
+    m.style.width = (m.width / d) + 'px'; m.style.height = (m.height / d) + 'px';
+    const ctx = m.getContext('2d');
+    ctx.imageSmoothingEnabled = false;   // whole pixels, no blur
+    ctx.fillStyle = pal()[state.bg]; ctx.fillRect(0, 0, m.width, m.height);
+    drawGlyph(ctx, code, pickerFg(), state.bg, pad, pad, s);
+    m.hidden = false;
+    // beside the cursor, flipped to the left near the window edge, on whole screen pixels
+    const w = m.width / d, h = m.height / d;
+    let x = mx + 18, y = my - h / 2;
+    if (x + w > innerWidth - 4) x = mx - 18 - w;
+    y = Math.max(4, Math.min(innerHeight - h - 4, y));
+    m.style.left = Math.round(x * d) / d + 'px'; m.style.top = Math.round(y * d) / d + 'px';
 }
 
 /** How a code reads in the status bar: its character, or its look-alike for reverse/special glyphs. */

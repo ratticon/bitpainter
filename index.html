@@ -42,6 +42,8 @@
         </nav>
         <input type="file" id="file-input" accept=".json,.ans,.asc,.nfo,.diz,.txt" hidden>
     </header>
+    <canvas id="glyph-mag" hidden aria-hidden="true"></canvas>
+
     <main>
         <aside id="toolbar" aria-label="Tools">
             <button class="tool" data-tool="brush" data-key="B" title="Brush (B): paint the current glyph and colours. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
@@ -100,6 +102,7 @@
         </section>
 
         <aside id="panel">
+            <button type="button" id="preview-stub" hidden title="Show the 1× preview (P)"><span>1× preview</span><small>P</small></button>
             <section>
                 <h2>colours <small>L: fg · R: bg · X swap</small></h2>
                 <div class="row"><label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label></div>
@@ -116,7 +119,6 @@
 
             <section>
                 <h2>canvas</h2>
-                <div class="row"><label><input type="checkbox" id="preview-toggle" checked> 1× preview (P)</label></div>
                 <div class="row">
                     <label>cols <input type="number" id="doc-w" min="1" max="1000" value="80"></label>
                     <label>rows <input type="number" id="doc-h" min="1" max="2000" value="30"></label>
@@ -142,10 +144,8 @@
 
             <section id="glyph-section">
                 <h2>glyphs <small id="glyph-info"></small></h2>
-                <div id="glyph-wrap">
-                    <div id="glyph-scroll"><canvas id="glyphs"></canvas></div>
-                    <div id="glyph-loupe" aria-live="polite"><canvas id="glyph-big"></canvas><div id="glyph-label"></div></div>
-                </div>
+                <div id="glyph-scroll"><canvas id="glyphs"></canvas></div>
+                <div id="glyph-line"></div>
             </section>
 
             <section>
