@@ -1162,19 +1162,65 @@ function drawGlyphPicker() {
     for (let i = 0; i < 256; i++) {
         const x = (i % pickerCols) * cw + gap, y = Math.floor(i / pickerCols) * chh + gap;
         drawGlyph(ctx, i, pfg, state.bg, x, y, s);
-        const fk = FKEY_GLYPHS.indexOf(i);
-        if (fk >= 0) {
-            ctx.fillStyle = '#ff5555';
-            ctx.fillRect(x, y + CH * s, CW * s, Math.max(1, gap - 1));   // red tick in the gap under F-key glyphs
-        }
         if (i === state.glyph || i === pickerHover) {
             ctx.strokeStyle = i === state.glyph ? 'rgb(4, 236, 4)' : '#ffffff'; ctx.lineWidth = gap;
             ctx.strokeRect(x - gap / 2, y - gap / 2, CW * s + gap, CH * s + gap);
         }
     }
     snapToDevicePixels(glyphCanvas, uiZoom);
+    drawFkeyRow(pfg);
     showGlyphInfo(pickerHover >= 0 ? pickerHover : state.glyph);
 }
+
+// F1-F10 quick picks: a row of slots above the grid, each glyph labelled with its key.
+const fkeyCanvas = $('fkeys');
+let fkeyHover = -1;
+function fkeyGeom() {
+    const s = pickerScale(), gap = s;
+    const slotW = Math.max(CW * s, 11 * s) + 2 * gap;   // wide enough for the glyph or "F10" in the 3x5 font
+    return { s, gap, slotW, slotH: CH * s + 2 * gap + 7 * s };
+}
+function drawFkeyRow(pfg) {
+    const d = dpr(), { s, gap, slotW, slotH } = fkeyGeom(), ctx = fkeyCanvas.getContext('2d');
+    fkeyCanvas.width = 10 * slotW + gap; fkeyCanvas.height = slotH;
+    fkeyCanvas.style.width = (fkeyCanvas.width / d / uiZoom) + 'px';
+    fkeyCanvas.style.height = (fkeyCanvas.height / d / uiZoom) + 'px';
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#111'; ctx.fillRect(0, 0, fkeyCanvas.width, fkeyCanvas.height);
+    const px = (x, y, w = 1, h = 1) => ctx.fillRect(x * s, y * s, w * s, h * s);
+    FKEY_GLYPHS.forEach((code, i) => {
+        const x0 = i * slotW + gap, gx = x0 + Math.floor((slotW - gap - CW * s) / 2);
+        ctx.fillStyle = pal()[state.bg]; ctx.fillRect(x0, gap, slotW - gap, CH * s);
+        drawGlyph(ctx, code, pfg, state.bg, gx, gap, s);
+        if (code === state.glyph || i === fkeyHover) {
+            ctx.strokeStyle = code === state.glyph ? 'rgb(4, 236, 4)' : '#ffffff'; ctx.lineWidth = gap;
+            ctx.strokeRect(x0 - gap / 2, gap / 2, slotW, CH * s + gap);
+        }
+        const label = 'F' + (i + 1), lw = label.length * 4 - 1;
+        ctx.fillStyle = '#777';
+        miniText((x, y, w, h) => ctx.fillRect(x * s, y * s, (w || 1) * s, (h || 1) * s), ctx, label,
+            Math.round((x0 + (slotW - gap) / 2) / s - lw / 2), Math.round((CH * s + 2 * gap) / s) + 1);
+    });
+    snapToDevicePixels(fkeyCanvas, uiZoom);
+}
+function fkeyIndex(e) {
+    const r = fkeyCanvas.getBoundingClientRect();
+    const i = Math.floor((e.clientX - r.left) / r.width * 10);
+    return i >= 0 && i < 10 ? i : -1;
+}
+fkeyCanvas.addEventListener('click', e => {
+    const i = fkeyIndex(e);
+    if (i < 0) return;
+    if (state.tool === 'text' && state.textCursor) typeChar(FKEY_GLYPHS[i]);
+    else state.glyph = FKEY_GLYPHS[i];
+    updateBrushUI();
+});
+fkeyCanvas.addEventListener('mousemove', e => {
+    const i = fkeyIndex(e);
+    if (i !== fkeyHover) { fkeyHover = i; drawGlyphPicker(); }
+    if (i >= 0) { showMagnifier(FKEY_GLYPHS[i], e.clientX, e.clientY); showGlyphInfo(FKEY_GLYPHS[i]); }
+});
+fkeyCanvas.addEventListener('mouseleave', () => { fkeyHover = -1; $('glyph-mag').hidden = true; drawGlyphPicker(); });
 
 /** The glyphs' colour: fg, or the most contrasting colour if fg and bg are the same (they'd vanish). */
 function pickerFg() {
@@ -1253,7 +1299,6 @@ $('swap-colours').addEventListener('click', e => { swapColours(); e.currentTarge
 function updateBrushUI() {
     $('fg-chip').style.background = pal()[state.fg];
     $('bg-chip').style.background = pal()[state.bg];
-    $('glyph-info').textContent = 'F1–F10 in red';
     document.querySelectorAll('.swatch').forEach((s, i) => {
         s.classList.toggle('fg', i === state.fg);
         s.classList.toggle('bg', i === state.bg);

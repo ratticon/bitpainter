@@ -126,7 +126,8 @@ main {
 }
 #panel section { margin-bottom: 14px; flex: none; }
 #panel section#glyph-section { flex: 0 1 auto; min-height: 110px; display: flex; flex-direction: column; }
-#glyph-line { color: var(--dim); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#glyph-line { color: var(--dim); margin-top: 4px; white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; line-height: 16px; min-height: 16px; flex: none; }
+#fkeys { display: block; image-rendering: pixelated; cursor: pointer; margin-bottom: 6px; flex: none; }
 #glyph-mag { position: fixed; z-index: 50; pointer-events: none; image-rendering: pixelated; border: 1px solid var(--green); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7); }
 #glyph-mag[hidden] { display: none; }
 #glyph-scroll { overflow-y: auto; min-height: 0; flex: 0 1 auto; scrollbar-width: thin; scrollbar-color: var(--green) #000; }
