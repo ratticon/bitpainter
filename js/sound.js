@@ -478,7 +478,7 @@ const BP_SOUND = (() => {
         t = Math.max(t ?? ctx.currentTime, ctx.currentTime);
         const out = ctx.createGain();
         out.gain.setValueAtTime(0.0001, t);
-        out.gain.linearRampToValueAtTime(1, t + 1.8);
+        out.gain.linearRampToValueAtTime(1.1, t + 1.8);   // fan, spindle and seeks together (Ben: +10%)
         out.connect(master);
         const caseLP = ctx.createBiquadFilter(); caseLP.type = 'lowpass'; caseLP.frequency.value = 1100; caseLP.Q.value = 0.7;
         caseLP.connect(out);
