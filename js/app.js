@@ -1465,10 +1465,11 @@ function showMagnifier(code, mx, my) {
     ctx.fillStyle = pal()[state.bg]; ctx.fillRect(0, 0, m.width, m.height);
     drawGlyph(ctx, code, pickerFg(), state.bg, pad, pad, s);
     m.hidden = false;
-    // beside the cursor, flipped to the left near the window edge, on whole screen pixels
-    const w = m.width / d, h = m.height / d;
-    let x = mx + 18, y = my - h / 2;
-    if (x + w > innerWidth - 4) x = mx - 18 - w;
+    // just outside the glyph grid's left edge (over the canvas), level with the cursor, so it
+    // never hides the glyphs being hunted through; on whole screen pixels
+    const w = m.width / d, h = m.height / d, grid = $('glyph-scroll').getBoundingClientRect();
+    let x = grid.left - 10 - w, y = my - h / 2;
+    if (x < 4) x = mx + 18;
     y = Math.max(4, Math.min(innerHeight - h - 4, y));
     m.style.left = Math.round(x * d) / d + 'px'; m.style.top = Math.round(y * d) / d + 'px';
 }
