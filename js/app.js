@@ -2425,13 +2425,14 @@ function setupSound() {
 function setupSplash() {
     let skip = false;
     try { skip = localStorage.getItem('bitpainter.splash') === 'skip'; } catch (e) { /* ignore */ }
-    if (skip) return;
+    if (skip) { requestAnimationFrame(crtPowerOn); return; }
     const box = $('splash'), soundBtn = $('splash-sound'), silentBtn = $('splash-silent');
     let remembered = null;
     try { remembered = localStorage.getItem('bitpainter.sound'); } catch (e) { /* ignore */ }
     const primary = remembered === '0' ? silentBtn : soundBtn;       // a muted user stays muted by default
     primary.classList.add('primary');
     box.hidden = false;
+    $('canvas-wrap').classList.add('crt-off');   // the screen is dark until you power on
     primary.focus();
     const close = withSound => {
         if (box.hidden) return;
@@ -2441,6 +2442,7 @@ function setupSplash() {
         if (withSound) BP_SOUND.boot();
         if (window.drawSoundIcon) drawSoundIcon();
         canvasFocus();
+        crtPowerOn();
     };
     soundBtn.addEventListener('click', () => close(true));
     silentBtn.addEventListener('click', () => close(false));
@@ -2469,6 +2471,16 @@ function setupFavicon() {
     new Image().src = frames[1];                                // load the "off" frame up front
     let on = true;
     setInterval(() => { on = !on; link.href = frames[on ? 0 : 1]; }, 530);
+}
+/** The canvas switches on like a CRT: a dot, a bright line, the picture opening up and settling. */
+function crtPowerOn() {
+    const wrap = $('canvas-wrap');
+    wrap.classList.remove('crt-off');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    wrap.classList.remove('crt-on'); void wrap.offsetWidth;    // restart if it was already running
+    wrap.classList.add('crt-on');
+    clearTimeout(crtPowerOn.timer);
+    crtPowerOn.timer = setTimeout(() => { wrap.classList.remove('crt-on'); snapToDevicePixels(wrap); }, 900);
 }
 function canvasFocus() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
 
