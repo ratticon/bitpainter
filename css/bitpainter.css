@@ -33,7 +33,7 @@ header {
     flex-wrap: nowrap;          /* one bar: the file name gives way (ellipsis) before anything wraps */
     background: var(--green);
     color: #000;
-    padding: 8px 12px;
+    padding: 3px 12px;
 }
 #logo { display: inline-flex; align-items: center; }
 #logo-canvas { display: block; image-rendering: pixelated; }
@@ -55,7 +55,7 @@ button {
     padding: 4px 10px;
     cursor: pointer;
 }
-header button { color: #000; border-color: rgba(0, 0, 0, 0.35); }
+header button { color: #000; border-color: rgba(0, 0, 0, 0.35); padding-top: 2px; padding-bottom: 2px; }
 header button:hover { background: #000; color: var(--green); }
 header select { background: #000; color: var(--green); border: 1px solid #000; }
 
@@ -237,11 +237,11 @@ dialog button:hover { background: red; }
 #color-edit { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 header #demo-select { background: #000; color: var(--green); border: 1px solid #000; }
 
-/* "restore last session?" bar under the header */
-#restore-bar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: #000; color: var(--green); border-bottom: 1px solid var(--green); }
-#restore-bar[hidden] { display: none; }
+/* "last session" offer: a quiet button beside the file name, only there when a session is saved */
+#restore-button { flex: none; white-space: nowrap; padding: 0 8px; border: 1px dashed rgba(0, 0, 0, 0.45); opacity: 0.75; }
+#restore-button:hover { opacity: 1; }
+#restore-button[hidden] { display: none; }
 body > header { grid-row: 1; }
-#restore-bar { grid-row: 2; }
 body > main { grid-row: 3; }
 body > footer { grid-row: 4; }
 #confirm-message { white-space: pre-line; }

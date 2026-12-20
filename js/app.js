@@ -563,7 +563,7 @@ function markDirty() {
     }, 800);
 }
 
-// The last session is not loaded automatically: a bar at the top offers it.
+// The last session is not loaded automatically: a small "← last session" button in the header offers it.
 let pendingRestore = null;
 let editedThisVisit = false;
 function readAutosave() {
@@ -586,14 +586,12 @@ function defaultDoc() {
     return doc;
 }
 
-function hideRestoreBar() { $('restore-bar').hidden = true; }
-$('restore-yes').addEventListener('click', () => {
+$('restore-button').addEventListener('click', () => {
     if (pendingRestore) openDoc(docFromJSON(pendingRestore));
     pendingRestore = null;
-    hideRestoreBar();
-    toast('restored your last session');
+    $('restore-button').hidden = true;
+    toast('restored your last session (undo goes back)');
 });
-$('restore-no').addEventListener('click', () => { pendingRestore = null; hideRestoreBar(); });
 
 // ------------------------------------------------------------------ pointer input
 
@@ -926,7 +924,7 @@ $('rect-filled').addEventListener('change', e => e.target.blur());
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#restore-bar', '#panel', '#status', '#tool-options', '#toast', '#confirm'];
+const UI_ZOOMED = ['header', '#panel', '#status', '#tool-options', '#toast', '#confirm'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
@@ -1542,7 +1540,7 @@ function init() {
     pendingRestore = readAutosave();
     state.doc = defaultDoc();
     state.fg = START.fg;
-    $('restore-bar').hidden = !pendingRestore;
+    $('restore-button').hidden = !pendingRestore;
     useFont(state.doc.meta.font);
     buildPaletteSelect();
     applyPalette(false);

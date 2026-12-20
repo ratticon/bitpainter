@@ -20,6 +20,7 @@
         <span id="logo" role="img" aria-label="bitpainter"><canvas id="logo-canvas"></canvas></span>
         <span class="ver">v0.8 by ratticon</span>
         <span id="file-name" title="the file you're working on"></span>
+        <button id="restore-button" hidden title="Reopen what you were painting last time (kept in this browser). Undo goes back.">← last session</button>
         <nav id="file-menu">
             <button data-action="new" title="New canvas">new</button>
             <button data-action="open" title="Open .json, .ans or .txt">open</button>
@@ -41,12 +42,6 @@
         </nav>
         <input type="file" id="file-input" accept=".json,.ans,.asc,.nfo,.diz,.txt" hidden>
     </header>
-    <div id="restore-bar" hidden>
-        <span>You have a session from last time.</span>
-        <button id="restore-yes">restore it</button>
-        <button id="restore-no">start fresh</button>
-    </div>
-
     <main>
         <aside id="toolbar" aria-label="Tools">
             <button class="tool" data-tool="brush" data-key="B" title="Brush (B): paint the current glyph and colours. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
