@@ -5,12 +5,12 @@ from lib import Art
 L = {
 'B': ["un####u",
       " ##  ##",
-      " ##  #n",
-      " ##un#u",
+      " ##  ##",
+      " #####n",
       " ##  ##",
       " ##  ##",
       " ##  ##",
-      "u###un ",
+      "u#####n",
       "  n    "],
 'I': ["  u#u  ",
       " n###n ",
@@ -130,7 +130,7 @@ def build():
         a.put(x, 25, '┼', 7, 0); a.put(x, 26, '│', 7, 0)
 
     # --- logo
-    lx, ly = 0, 2
+    lx, ly = 0, 1
     on = {}
     x = lx
     for c in "BITPAINTER":
@@ -140,8 +140,11 @@ def build():
                     on[(x + dx, ly + dy)] = ch
         x += 8
     # shadow
+    def in_counter(x, y):   # a hole inside a letter (B's bowls, A, P...): keep it black so the shape reads
+        base = lx + (x - lx) // 8 * 8
+        return any((xx, y) in on for xx in range(x + 1, base + 7)) and any((xx, y) in on for xx in range(base, x))
     for (x, y), ch in on.items():
-        if (x + 1, y + 1) not in on and ch == '#':
+        if (x + 1, y + 1) not in on and ch == '#' and not in_counter(x + 1, y + 1):
             a.put(x + 1, y + 1, '░', 8, 0)
     for (x, y), ch in on.items():
         r = y - ly
@@ -154,27 +157,45 @@ def build():
             elif r <= 6:
                 c, f, b = ('▒', 7, 0) if edge else ('▓', 7, 0)
             else:
-                c, f, b = ('░', 7, 0) if edge else ('▒', 8, 0)
+                c, f, b = ('░', 7, 0) if edge else ('▒', 7, 0)
         else:
             c = {'u': '▄', 'n': '▀', 'r': '▐', 'l': '▌'}[ch]
             f, b = (15 if r <= 1 else 7 if r <= 6 else 8), 0
         a.put(x, y, c, f, b)
-    # drips off the bottom of some strokes
-    for x0 in [2, 10, 19, 26, 35, 44, 51, 58, 67, 75]:
-        if random.random() < 0.8:
-            n = random.randint(1, 4)
-            for k in range(n):
-                y = ly + 9 + k
-                a.put(x0, y, '█▓▒░'[min(3, k * 4 // max(1, n))] if k < n - 1 else '▀', 8, 0)
-
+    # long death-metal drips: thick at the stroke, thinning to a needle, ending in a drop.
+    # They hang from the bottom of the strokes and stop short of the tagline.
+    bottoms = sorted({x for (x, y), ch in on.items() if y == ly + 7 and ch == '#'})
+    taken = set()
+    for x0 in bottoms:
+        if x0 in taken or x0 - 1 in taken or random.random() < 0.45:
+            continue
+        taken.add(x0)
+        n = random.choice([3, 4, 5, 6, 7, 8, 9, 10])
+        y0 = ly + 8
+        for k in range(n):
+            y = y0 + k
+            if a.get(x0, y) not in (' ', '·', '∙', '.'):
+                if k == 0:
+                    continue
+                break
+            t = k / max(1, n - 1)
+            if t < 0.25:
+                c, f = '█', 7
+            elif t < 0.5:
+                c, f = ('▐' if x0 % 2 else '▌'), 7
+            elif t < 0.85:
+                c, f = '│', 8 if t > 0.6 else 7
+            else:
+                c, f = '·', 8
+            a.put(x0, y, c, f, 0)
     # --- tagline in a gothic frame
     tag = "─═≡ welcome to the dark side of 80x25 ≡═─"
-    a.ctext(14, tag, 8)
-    a.ctext(14, "welcome to the dark side of 80x25", 7)
-    a.ctext(15, "┼ bitpainter v0.8 ┼", 15)
+    a.ctext(17, tag, 8)
+    a.ctext(17, "welcome to the dark side of 80x25", 7)
+    a.ctext(18, "┼ bitpainter v0.8 ┼", 15)
 
     # --- bats
-    for (x, y, f) in [(8, 13, 8), (22, 16, 7), (64, 15, 8), (44, 18, 8), (30, 12, 8), (76, 10, 7)]:
+    for (x, y, f) in [(8, 13, 8), (22, 16, 7), (64, 15, 8), (44, 21, 8), (30, 12, 8), (76, 10, 7)]:
         a.text(x, y, '/^v^\\' if (x % 2) else '^v^', f)
 
     # --- tag + footer
