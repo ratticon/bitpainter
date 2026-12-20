@@ -6,7 +6,7 @@ One color ramp (dark cyan, cyan, white) plus gray on black, lots of empty space.
 Letters are drawn on a pixel grid. Their outline is traced on the lattice between pixels
 (marching squares): each lattice point gets the box-drawing character whose arms follow the
 edges that meet there, so corners and joins always line up."""
-import sys, os
+import sys, os, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import Art
 
@@ -110,7 +110,7 @@ def logo(a, word, x0, y0):
         a.put(x0 + i, y0 + j, ARMS[arms], FRONT)
     for s in starts:                                         # a white glint on each top-left corner
         a.put(x0 + s, y0, '┌', GLINT)
-    return w + 2
+    return px
 
 
 def wire(a, pts, col=TRACE, node_end='o'):
@@ -134,7 +134,7 @@ def wire(a, pts, col=TRACE, node_end='o'):
 def build():
     a = Art(80, 25)
     X0, Y0 = 9, 5
-    logo(a, 'RATTICON', X0, Y0)          # 60 x 8 lattice, plus the depth copy
+    px = logo(a, 'RATTICON', X0, Y0)          # 60 x 8 lattice, plus the depth copy
 
     # top rule: a dim status line
     for x in range(2, 78):
@@ -150,7 +150,7 @@ def build():
         a.put(x, y, ch, col)
     R = X0 + 60                                                # right edge of the depth copy
     pad(X0, Y0 + 3, '┤', FRONT); wire(a, [(X0 - 1, Y0 + 3), (5, Y0 + 3), (5, Y0 + 9), (2, Y0 + 9)])
-    pad(X0, Y0 + 6, '┤', FRONT); wire(a, [(X0 - 1, Y0 + 6), (7, Y0 + 6), (7, Y0 + 11), (12, Y0 + 11)], node_end='•')
+    pad(X0, Y0 + 6, '┤', FRONT); wire(a, [(X0 - 1, Y0 + 6), (7, Y0 + 6), (7, Y0 + 11)], node_end=None)          # down into the chip
     pad(R, Y0 + 2, '├', DEPTH); wire(a, [(R + 1, Y0 + 2), (73, Y0 + 2), (73, Y0 - 2), (76, Y0 - 2)])
     pad(R, Y0 + 6, '├', DEPTH); wire(a, [(R + 1, Y0 + 6), (75, Y0 + 6), (75, Y0 + 10), (77, Y0 + 10)])
     pad(X0 + 20, Y0 + 8, '┬', DEPTH); wire(a, [(X0 + 20, Y0 + 9), (X0 + 20, Y0 + 11), (X0 + 31, Y0 + 11)], node_end='•')
@@ -175,7 +175,67 @@ def build():
     # credits tag, set into the box's bottom border
     a.text(bx1 - 17, by0 + 3, ' bp!ascii /1993 ', DIM)
 
+    detail(a, px, X0, Y0)
     return a
+
+
+def detail(a, px, X0, Y0):
+    """Sparks and grit: arcs where the traces solder on, worn metal inside the strokes,
+    scanline tears beside the logo, a chip and a resistor on the traces, dust underneath."""
+    rnd = random.Random(23)
+    free = lambda x, y: a.get(x, y) == ' '
+
+    def put_free(x, y, c, f):
+        if free(x, y) and 2 <= y < Y0 + 14:                   # keep the tagline and box clean
+            a.put(x, y, c, f)
+
+    # worn metal: sparse grit inside the letter strokes (lattice points with pixels all round)
+    for j in range(1, 8):
+        for i in range(0, 61):
+            if all(q in px for q in [(i - 1, j - 1), (i, j - 1), (i - 1, j), (i, j)]) and rnd.random() < 0.33:
+                put_free(X0 + i, Y0 + j, rnd.choice('.·:.,`'), rnd.choice([DEPTH, DIM, DIM]))
+
+    # sparks: a hot white core, cyan sparks, gray embers flying off
+    def spark(x, y, size=2):
+        a.put(x, y, '*', GLINT)
+        arms = [(-1, -1, '\\'), (0, -1, '|'), (1, -1, '/'), (-1, 0, '-'), (1, 0, '-'),
+                (-1, 1, '/'), (0, 1, '|'), (1, 1, '\\')]
+        for dx, dy, c in rnd.sample(arms, 4 + size):
+            put_free(x + dx, y + dy, c, FRONT)
+        for _ in range(size * 5):                              # embers thrown out
+            ang = rnd.random() * 6.283
+            r = 1.6 + rnd.random() * (1.5 + size)
+            dx, dy = round(r * 2 * __import__('math').cos(ang)), round(r * __import__('math').sin(ang))
+            put_free(x + dx, y + dy, rnd.choice(".'`,·"), rnd.choice([GLINT, FRONT, TEXT, DIM, DIM]))
+    for x, y, n in [(X0 - 2, Y0 + 3, 2), (X0 + 62, Y0 + 6, 2), (X0 + 36, Y0 - 2, 1), (76, Y0 - 2, 1),
+                    (X0 + 31, Y0 + 11, 1), (2, Y0 + 9, 1)]:
+        spark(x, y, n)
+    # an arc jumping a broken trace: cut the O trace and bridge it with a zigzag
+    ya = Y0 + 12
+    for k, c in enumerate('/\\/'):
+        a.put(X0 + 51 + k, ya, c, GLINT if k % 2 else FRONT)
+
+    # a resistor and a chip on the traces
+    a.text(X0 + 23, Y0 + 11, '┤▐█▌├', DEPTH); a.put(X0 + 25, Y0 + 11, '█', FRONT)
+    cx, cy = 5, Y0 + 12
+    a.text(cx, cy, '┌┴┴┴┐', DIM); a.put(cx + 2, cy, '┴', TRACE)
+    a.text(cx, cy + 1, '┤', DIM); a.text(cx + 1, cy + 1, 'IC7', DEPTH); a.text(cx + 4, cy + 1, '├', DIM)
+    a.text(cx, cy + 2, '└┬┬┬┘', DIM)
+
+    # scanline tears: short dashes left and right of the logo, as if the signal slipped a line
+    for y, x0, s in [(Y0 + 1, 2, '── ─  -'), (Y0 + 4, 64, '-  ─ ──'), (Y0 + 7, 66, '─ -'), (Y0 + 5, 1, '- ─')]:
+        for k, c in enumerate(s):
+            if c != ' ':
+                put_free(x0 + k, y, c, DIM)
+
+    # dust and debris under the letters, thinning out toward the tagline
+    for _ in range(50):
+        y = Y0 + 9 + int(rnd.random() ** 1.8 * 5)
+        x = rnd.randint(X0 - 4, X0 + 64)
+        put_free(x, y, rnd.choice("..,`'·:"), rnd.choice([DIM, DIM, DIM, DEPTH, TEXT]))
+    # a few stars of static in the empty top band
+    for _ in range(14):
+        put_free(rnd.randint(3, 76), rnd.randint(2, 3), rnd.choice('.·`'), DIM)
 
 
 if __name__ == '__main__':
