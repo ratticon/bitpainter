@@ -1081,11 +1081,7 @@ function glyphLabel(code) {
 function hex(n) { return '0x' + n.toString(16).toUpperCase().padStart(2, '0'); }
 
 function updateBrushUI() {
-    const bp = $('brush-preview');
-    if (bp.width !== CW || bp.height !== CH) { bp.width = CW; bp.height = CH; bp.style.height = (CH * 4) + 'px'; }
-    const pc = bp.getContext('2d');
-    drawGlyph(pc, state.glyph, state.fg, state.bg, 0, 0);
-    $('brush-info').textContent = `${hex(state.glyph)} (${state.glyph})  fg ${state.fg}  bg ${state.bg}`;
+    $('glyph-info').textContent = `${hex(state.glyph)} (${state.glyph}) · F1–F10 in red`;
     document.querySelectorAll('.swatch').forEach((s, i) => {
         s.classList.toggle('fg', i === state.fg);
         s.classList.toggle('bg', i === state.bg);

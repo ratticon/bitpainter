@@ -106,22 +106,15 @@
 
         <aside id="panel">
             <section>
-                <h2>brush</h2>
-                <div id="brush-preview-row">
-                    <canvas id="brush-preview" width="8" height="16"></canvas>
-                    <div id="brush-info"></div>
-                </div>
-                <div class="checks" title="Which parts of a cell the brush, line, rect and fill tools change">
+                <h2>colours <small>L: fg · R: bg · X swap</small></h2>
+                <div class="row"><label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label></div>
+                <div id="palette"></div>
+                <div class="checks" title="Which parts of a cell the brush, spray, line, rect and fill tools change. Untick glyph to recolour art without changing its characters.">
+                    <span class="lbl">paints</span>
                     <label><input type="checkbox" id="affect-char" checked> glyph</label>
                     <label><input type="checkbox" id="affect-fg" checked> fg</label>
                     <label><input type="checkbox" id="affect-bg" checked> bg</label>
                 </div>
-            </section>
-
-            <section>
-                <h2>colours <small>L: fg · R: bg · X swap</small></h2>
-                <div class="row"><label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label></div>
-                <div id="palette"></div>
                 <p class="hint">shift-click a swatch to edit it</p>
                 <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">
             </section>
@@ -153,7 +146,7 @@
             </section>
 
             <section id="glyph-section">
-                <h2>glyphs <small>F1–F10 in red</small></h2>
+                <h2>glyphs <small id="glyph-info"></small></h2>
                 <div id="glyph-scroll"><canvas id="glyphs"></canvas></div>
             </section>
 

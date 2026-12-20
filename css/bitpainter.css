@@ -138,8 +138,9 @@ main {
 #panel label { display: block; margin: 4px 0; }
 #panel .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
 #panel .row label { display: inline-block; margin: 0; }
-#panel .checks { display: flex; gap: 12px; margin-top: 6px; }
+#panel .checks { display: flex; gap: 12px; margin-top: 6px; align-items: center; }
 #panel .checks label { display: inline-block; }
+#panel .checks .lbl { color: var(--dim); }
 #panel input[type=text], #panel input[type=number], #panel select {
     background: #000;
     border: 1px solid #444;
@@ -150,12 +151,6 @@ main {
 #panel button { border-color: #444; }
 #panel button:hover { border-color: var(--green); color: var(--green); }
 
-#brush-preview-row { display: flex; align-items: center; gap: 12px; }
-#brush-preview {
-    width: 16px; height: 32px;
-    image-rendering: pixelated;
-    box-shadow: 0 0 0 1px #444;
-}
 
 #palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
 .swatch {
