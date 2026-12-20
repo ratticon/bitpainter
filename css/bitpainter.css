@@ -311,3 +311,13 @@ body > footer { grid-row: 4; }
 #preview-stub[hidden] { display: none; }
 #preview-stub span::before { content: "\25BA "; }
 #preview-stub small { font-size: 16px; opacity: 0.6; }
+
+/* foreground/background chips, paint-program style: fg in front, bg behind */
+#fgbg { position: relative; display: inline-block; width: 40px; height: 32px; flex: none; }
+#fgbg span { position: absolute; width: 24px; height: 20px; border: 1px solid #888; box-shadow: 0 0 0 1px #000; }
+#fg-chip { left: 0; top: 0; z-index: 1; }
+#bg-chip { right: 0; bottom: 0; }
+#panel #swap-colours { padding: 0 4px; flex: none; line-height: 16px; border-color: #444; }
+#swatch-row { display: flex; gap: 8px; align-items: stretch; margin-top: 6px; }
+#swatch-row #palette { flex: 1; min-width: 0; }
+#fgbg-col { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; flex: none; }

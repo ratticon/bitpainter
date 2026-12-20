@@ -104,16 +104,26 @@
         <aside id="panel">
             <button type="button" id="preview-stub" hidden title="Show the 1× preview (P)"><span>1× preview</span><small>P</small></button>
             <section>
-                <h2>colours <small>L: fg · R: bg · X swap</small></h2>
-                <div class="row"><label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label></div>
-                <div id="palette"></div>
+                <h2>colours</h2>
+                <div class="row">
+                    <label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label></div>
+                <div id="swatch-row">
+                    <div id="fgbg-col">
+                        <span id="fgbg" title="Foreground (front) and background (back) colours">
+                            <span id="bg-chip" title="background: right-click a swatch"></span>
+                            <span id="fg-chip" title="foreground: left-click a swatch"></span>
+                        </span>
+                        <button type="button" id="swap-colours" title="Swap foreground and background (X)">↔X</button>
+                    </div>
+                    <div id="palette"></div>
+                </div>
                 <div class="checks" title="Which parts of a cell the brush, spray, line, rect and fill tools change. Untick glyph to recolour art without changing its characters.">
                     <span class="lbl">paints</span>
                     <label><input type="checkbox" id="affect-char" checked> glyph</label>
                     <label><input type="checkbox" id="affect-fg" checked> fg</label>
                     <label><input type="checkbox" id="affect-bg" checked> bg</label>
                 </div>
-                <p class="hint">shift-click a swatch to edit it</p>
+                <p class="hint">click: foreground · right-click: background<br>shift-click: edit the colour</p>
                 <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">
             </section>
 

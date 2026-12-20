@@ -835,7 +835,7 @@ document.addEventListener('keydown', e => {
     const lk = k.toLowerCase();
     if (toolKeys[lk]) { setTool(toolKeys[lk]); return; }
     switch (k) {
-        case 'x': case 'X': [state.fg, state.bg] = [state.bg, state.fg]; updateBrushUI(); break;
+        case 'x': case 'X': swapColours(); break;
         case 'p': case 'P': setPreview(!previewOn); break;
         case 'g': case 'G': state.grid = !state.grid; $('grid').checked = state.grid; renderOverlay(); break;
         case '[': state.fg = (state.fg + 15) % 16; updateBrushUI(); break;
@@ -1247,7 +1247,12 @@ function glyphLabel(code) {
 
 function hex(n) { return '0x' + n.toString(16).toUpperCase().padStart(2, '0'); }
 
+function swapColours() { [state.fg, state.bg] = [state.bg, state.fg]; updateBrushUI(); }
+$('swap-colours').addEventListener('click', e => { swapColours(); e.currentTarget.blur(); });
+
 function updateBrushUI() {
+    $('fg-chip').style.background = pal()[state.fg];
+    $('bg-chip').style.background = pal()[state.bg];
     $('glyph-info').textContent = 'F1–F10 in red';
     document.querySelectorAll('.swatch').forEach((s, i) => {
         s.classList.toggle('fg', i === state.fg);

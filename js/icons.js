@@ -211,7 +211,7 @@ const TILE_W = 30, TILE_H = 32;
 const SCREEN_H = 23;   // rows 1..23 hold the picture, then the label strip
 const TILE_COLOURS = {
     green: '#33ff33', dim: '#0b5a0b', amber: '#ffb000', bright: '#c8ffc8',
-    screen: '#000000', screenOn: '#062906', halo: '#2a9a2a',
+    screen: '#000000', screenOn: '#062906',
 };
 
 /** Draws one tool tile on a canvas: 24x26 art pixels, each a whole number of screen pixels. */
@@ -240,7 +240,7 @@ function drawToolTile(canvas, tool, key, active, fgColour = '#33ff33') {
     const rows = BP_ICONS[tool] || [];
     // a dark foreground colour would vanish on the black screen: ring its pixels with green
     if (isDarkColour(fgColour)) {
-        ctx.fillStyle = C.halo;
+        ctx.fillStyle = tintColour(fgColour, 0.5);   // a lighter tint of the same hue (grey for black)
         const at = (x, y) => (rows[y] || '')[x];
         for (let y = -1; y <= rows.length; y++) for (let x = -1; x <= 16; x++) {
             const c = at(x, y);
@@ -278,6 +278,13 @@ function iconOffset(tool) {
     const hitsBadge = () => rows.some((r, y) => oy + y <= 8 && [...r].some((c, x) => c !== '.' && ox + x >= badgeLeft));
     while (ox > 1 && hitsBadge()) ox--;
     return { ox, oy };
+}
+
+/** Mixes a colour toward white by t (0..1). */
+function tintColour(hex, t) {
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+    if (!m) return '#808080';
+    return '#' + m.slice(1).map(h => { const v = parseInt(h, 16); return Math.round(v + (255 - v) * t).toString(16).padStart(2, '0'); }).join('');
 }
 
 /** True for colours too dark to see on the tile's black screen. */
