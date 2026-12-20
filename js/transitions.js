@@ -39,12 +39,13 @@ const BP_TRANSITIONS = (() => {
         const { ctx, src, cols, rows, cw, ch } = g, r = rng((Math.random() * 1e6) | 0);
         const aspect = ch / cw;                                         // distances in cell-widths
         const drops = [{ x: cols * (0.35 + r() * 0.3), y: rows * (0.35 + r() * 0.3), at: 0 }];
-        for (let i = 0; i < 2; i++) drops.push({ x: r() * cols, y: r() * rows, at: 0.25 + i * 0.2 + r() * 0.1 });
-        const reach = Math.hypot(cols, rows * aspect), speed = reach / 0.9;
+        for (let i = 0; i < 2; i++) drops.push({ x: r() * cols, y: r() * rows, at: 0.12 + i * 0.12 + r() * 0.06 });
+        const reach = Math.hypot(cols, rows * aspect), speed = reach / 0.55;
         const WAVE = 7;                                                 // cell-widths from one crest to the next
         return {
-            duration: 1.9,
+            duration: 1.0,
             frame(t) {
+                t = Math.floor(t * 15) / 15;                                   // 15 frames a second
                 ctx.fillStyle = '#000'; ctx.fillRect(0, 0, g.w, g.h);
                 for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
                     let shown = false, dx = 0, dy = 0;
@@ -56,13 +57,14 @@ const BP_TRANSITIONS = (() => {
                         shown = true;
                         const behind = rad - dist;                              // how far the front has passed
                         // a train of waves behind the front, fading with age and with distance from the front
-                        const amp = Math.exp(-behind / (WAVE * 1.6)) * Math.max(0, 1 - age / 1.6);
+                        const amp = Math.exp(-behind / (WAVE * 1.6)) * Math.max(0, 1 - age / 0.95);
                         const h = Math.sin(behind / WAVE * 2 * Math.PI) * amp;
                         dx += vx / dist * h * cw * 0.45;                        // sway along the ring's radius
                         dy += vy / dist * h * ch * 0.3 - h * ch * 0.25;         // and bob up on the crest
                     }
                     if (!shown) continue;
-                    ctx.drawImage(src, x * cw, y * ch, cw, ch, Math.round(x * cw + dx), Math.round(y * ch + dy), cw, ch);
+                    const qx = cw / 4, qy = ch / 4;                                // move in coarse steps, like the old
+                    ctx.drawImage(src, x * cw, y * ch, cw, ch, x * cw + Math.round(dx / qx) * qx, y * ch + Math.round(dy / qy) * qy, cw, ch);
                 }
             },
         };
@@ -177,6 +179,9 @@ const BP_TRANSITIONS = (() => {
         };
     }
 
+    /** No entrance takes longer than this (Ben); longer ones are played faster. A held BIOS screen is extra. */
+    const MAX = 1.0;
+
     const KINDS = { rain, ripple, melt, baud, fizzle, fade, mosaic, blinds };
     let running = null;
 
@@ -193,13 +198,16 @@ const BP_TRANSITIONS = (() => {
         const ctx = fx.getContext('2d');
         ctx.imageSmoothingEnabled = false;
         const g = { ctx, src: screen, old, hold, cols, rows, cw, ch, w: fx.width, h: fx.height };
-        const anim = KINDS[kind](g);
+        const anim = KINDS[kind](g), lead = hold || 0;
+        const speed = Math.max(1, (anim.duration - lead) / MAX);
+        const total = lead + (anim.duration - lead) / speed;
+        const at = t => (t < lead ? t : lead + (t - lead) * speed);   // wall clock to the animation's clock
         const t0 = performance.now();
         running = { fx, raf: 0 };
         const tick = now => {
             const t = Math.max(0, (now - t0) / 1000);   // a frame time can be a hair before t0
-            if (t >= anim.duration) return stop();
-            anim.frame(t);
+            if (t >= total) return stop();
+            anim.frame(at(t));
             running.raf = requestAnimationFrame(tick);
         };
         anim.frame(0);
