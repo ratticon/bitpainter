@@ -1,7 +1,7 @@
 // Bitpainter sound: a 1990s desk, synthesized live with the Web Audio API (no sample files).
 // The boot sequence (AT power switch, PSU fan, HDD spin-up, POST beep, floppy check, IDE chatter),
 // the Model M key and space bar, the IntelliMouse click, the hard disk write and the info/warning/error chimes
-// were designed by ratticon with Gemini; the floppy write and disk read are built from the same parts.
+// were designed by ratticon; the floppy write and disk read are built from the same parts.
 // Browsers only allow audio after a click or key press, so nothing plays before that.
 'use strict';
 
@@ -258,7 +258,7 @@ const BP_SOUND = (() => {
     const fx = {
         boot(t) { synthBoot(ctx, bus(0.8), PARAMS_BOOT, t); },   // Ben: the boot 20% down
 
-        /** 90s IntelliMouse button: press, and the lighter release (ratticon/Gemini). */
+        /** 90s IntelliMouse button: press, and the lighter release (ratticon). */
         click(t) {
             const dest = bus(1.0), body = 0.65, pitch = 1500;
             const makeClick = (tt, ps, gs) => {
@@ -270,7 +270,7 @@ const BP_SOUND = (() => {
         },
 
         /** IBM Model M buckling spring key: snap, spring ping, stabilizer rattle, case thock,
-         *  upstroke clack (ratticon/Gemini). A little random pitch so fast typing isn't a machine gun. */
+         *  upstroke clack (ratticon). A little random pitch so fast typing isn't a machine gun. */
         key(t) {
             const dest = bus(0.75), pm = 1 + (Math.random() - 0.5) * 0.08;
             const ping = 0.35, thock = 0.75, stab = 0.40;
@@ -287,7 +287,7 @@ const BP_SOUND = (() => {
         },
 
         /** IBM Model M space bar: snap, hollow beam "thunk", desk thump, stabilizer wire rattle,
-         *  and a heavy release (ratticon/Gemini). */
+         *  and a heavy release (ratticon). */
         space(t0, pm = 1, press = 101) {
             const p = { barHollowness: 480 * pm, stabRattle: 91, bucklingSnap: 88, deskThump: 45, caseWarmth: 4300, pressDuration: press };
             const snapAmt = p.bucklingSnap / 100, stabAmt = p.stabRattle / 100, thumpAmt = p.deskThump / 100;
@@ -327,7 +327,7 @@ const BP_SOUND = (() => {
         /** Backspace: the same family of big key, pitched a little above space and Enter. */
         backspace(t0) { fx.space(t0, 1.16, 80); },
 
-        /** Hard disk write (save): block chatter over a faint platter hum (ratticon/Gemini). */
+        /** Hard disk write (save): block chatter over a faint platter hum (ratticon). */
         hddWrite(t0) {
             const p = { startPitch: 780, pitchVariation: 30, duration: 1.6, chatterDensity: 70, caseWarmth: 3400, platterHum: 5 };
             const effDur = p.duration, varAmt = p.pitchVariation / 100, dens = p.chatterDensity / 100, humAmt = p.platterHum / 100;
@@ -390,7 +390,7 @@ const BP_SOUND = (() => {
             chatter(lp, t, t + 0.45, 0.8);
         },
 
-        /** OS info chime: a soft FM major triad, rolled (ratticon/Gemini). */
+        /** OS info chime: a soft FM major triad, rolled (ratticon). */
         info(t0) {
             const p = { basePitch: 660, chordSpread: 60, decay: 0.65, warmth: 2800 };
             const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
@@ -416,7 +416,7 @@ const BP_SOUND = (() => {
             });
         },
 
-        /** OS warning alert: two rising notes, triangle with a square edge (ratticon/Gemini). */
+        /** OS warning alert: two rising notes, triangle with a square edge (ratticon). */
         warning(t0) {
             const p = { basePitch: 520, interval: 50, decay: 0.45, brightness: 3200 };
             const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
@@ -437,7 +437,7 @@ const BP_SOUND = (() => {
             });
         },
 
-        /** OS error chord: a dissonant low cluster with a punchy sub drop (ratticon/Gemini). */
+        /** OS error chord: a dissonant low cluster with a punchy sub drop (ratticon). */
         error(t0) {
             const p = { basePitch: 210, dissonance: 55, decay: 0.55, punch: 70 };
             const diss = p.dissonance / 100, punchAmt = p.punch / 100, out = bus(0.4);
