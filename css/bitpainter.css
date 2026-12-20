@@ -235,7 +235,10 @@ dialog button:hover { background: red; }
 #preview-box .head-btns { display: flex; gap: 2px; }
 /* docked: the first thing in the side panel, at true 1x (the panel's UI zoom is undone) */
 #preview-box.docked { position: static; max-width: none; box-shadow: none; margin: 0 0 14px; flex: none; }
-#preview-box.docked .preview-head { cursor: default; }
+#preview-box.docked .preview-head { cursor: pointer; }
+#preview-box.docked .preview-head > span:first-child::before { content: "\25BC "; }
+#preview-box.docked.collapsed .preview-head > span:first-child::before { content: "\25BA "; }
+#preview-box.collapsed #preview-scroll { display: none; }
 #preview-box.docked #preview-scroll { max-height: 40vh; }
 #preview-scroll { max-height: 50vh; overflow: auto; }
 #preview { display: block; cursor: pointer; image-rendering: pixelated; }

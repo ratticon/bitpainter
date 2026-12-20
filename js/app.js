@@ -168,7 +168,7 @@ function renderCell(x, y) {
 const previewCanvas = $('preview');
 let previewQueued = false;
 function schedulePreview() {
-    if (previewQueued || $('preview-box').hidden) return;
+    if (previewQueued || !previewOn) return;
     previewQueued = true;
     requestAnimationFrame(() => {
         previewQueued = false;
@@ -186,10 +186,16 @@ function sizePreview() {
     snapToDevicePixels(previewCanvas);
     placePreview();
 }
+// Floating, "off" hides the preview. Docked, it folds to its title bar instead, so the panel
+// keeps its width and nothing below it jumps sideways.
+let previewOn = true;
 function setPreview(on) {
-    $('preview-box').hidden = !on;
+    previewOn = on;
+    const box = $('preview-box');
+    box.hidden = !on && !previewDocked;
+    box.classList.toggle('collapsed', !on && previewDocked);
     $('preview-toggle').checked = on;
-    if (!on) $('panel').style.width = '';
+    if (!on && !previewDocked) $('panel').style.width = '';
     try { localStorage.setItem('bitpainter.preview', on ? '1' : '0'); } catch (e) { /* ignore */ }
     schedulePreview();
     placePreview();
@@ -217,8 +223,8 @@ try { previewDocked = localStorage.getItem('bitpainter.previewDock') === '1'; } 
 /** Docked, the side panel widens so the whole 1x preview fits (up to half the window). */
 function fitPanelToPreview() {
     const panel = $('panel');
-    if (!previewDocked || $('preview-box').hidden) { panel.style.width = ''; return; }
-    const pw = previewCanvas.getBoundingClientRect().width + 2;      // screen css px, plus the box border
+    if (!previewDocked) { panel.style.width = ''; return; }
+    const pw = art.width / dpr() + 2;                                // the 1x art in screen css px, plus the box border
     const pad = 24 + 10;                                              // panel padding + a thin scrollbar
     const want = pw / uiZoom + pad, max = innerWidth * 0.5 / uiZoom;
     panel.style.width = Math.round(Math.max(330, Math.min(max, want))) + 'px';
@@ -236,10 +242,14 @@ function setPreviewDock(on) {
     $('preview-dock').title = on ? 'Float over the canvas' : 'Dock at the top of the side panel';
     try { localStorage.setItem('bitpainter.previewDock', on ? '1' : '0'); } catch (e) { /* ignore */ }
     if (!on) $('panel').style.width = '';
+    setPreview(previewOn);
     sizePreview();
     snapUi();
 }
-$('preview-dock').addEventListener('click', () => setPreviewDock(!previewDocked));
+$('preview-dock').addEventListener('click', e => { e.stopPropagation(); setPreviewDock(!previewDocked); });
+document.querySelector('#preview-box .preview-head').addEventListener('click', e => {
+    if (previewDocked && e.target.tagName !== 'BUTTON') setPreview(!previewOn);
+});
 
 function placePreview() {
     const box = $('preview-box');
@@ -826,7 +836,7 @@ document.addEventListener('keydown', e => {
     if (toolKeys[lk]) { setTool(toolKeys[lk]); return; }
     switch (k) {
         case 'x': case 'X': [state.fg, state.bg] = [state.bg, state.fg]; updateBrushUI(); break;
-        case 'p': case 'P': setPreview($('preview-box').hidden); break;
+        case 'p': case 'P': setPreview(!previewOn); break;
         case 'g': case 'G': state.grid = !state.grid; $('grid').checked = state.grid; renderOverlay(); break;
         case '[': state.fg = (state.fg + 15) % 16; updateBrushUI(); break;
         case ']': state.fg = (state.fg + 1) % 16; updateBrushUI(); break;
