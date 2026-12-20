@@ -684,14 +684,14 @@ function settleUndo() {
 }
 
 function undo() {
-    if (!state.undo.length) return toast('nothing to undo');
+    if (!state.undo.length) return toast('nothing to undo', 'warning');
     state.redo.push(state.doc.snapshot());
     state.doc.restore(state.undo.pop());
     afterDocReplaced();
 }
 
 function redo() {
-    if (!state.redo.length) return toast('nothing to redo');
+    if (!state.redo.length) return toast('nothing to redo', 'warning');
     state.undo.push(state.doc.snapshot());
     state.doc.restore(state.redo.pop());
     afterDocReplaced();
@@ -746,7 +746,7 @@ $('restore-button').addEventListener('click', () => {
     if (pendingRestore) openDoc(docFromJSON(pendingRestore));
     pendingRestore = null;
     $('restore-button').hidden = true;
-    toast('restored your last session (undo goes back)');
+    BP_SOUND.play('disk'); toast('restored your last session (undo goes back)', null);
 });
 
 // ------------------------------------------------------------------ pointer input
@@ -1423,7 +1423,7 @@ $('fill-invert').addEventListener('change', e => { setFill({ invert: e.target.ch
 $('fill-gaps').addEventListener('change', e => { setFill({ gaps: e.target.checked }); e.target.blur(); });
 $('text-font').addEventListener('change', e => {
     if (e.target.value === 'big' && !hasHalfBlocks()) {
-        toast(`${state.fontName} has no half-block characters for big letters`);
+        toast(`${state.fontName} has no half-block characters for big letters`, 'error');
         e.target.value = 'normal';
     }
     state.text.font = e.target.value; e.target.blur(); renderOverlay();
@@ -1518,7 +1518,7 @@ function drawToolTiles() {
 
 function setTool(t) {
     if (t === 'half' && !hasHalfBlocks()) {
-        toast(`${state.fontName} has no half-block characters: try the brush with F1-F10`);
+        toast(`${state.fontName} has no half-block characters: try the brush with F1-F10`, 'error');
         t = 'brush';
     }
     if (t !== state.tool && toolOptsFolded) foldToolOptions(false);
@@ -1781,7 +1781,9 @@ function updateStatus() {
 }
 
 let toastTimer = null;
-function toast(msg) {
+/** kind: 'info' (blip), 'warning', 'error', or null for no sound (the action made its own). */
+function toast(msg, kind = 'info') {
+    if (kind) BP_SOUND.play(kind);
     const t = $('toast');
     t.textContent = msg; t.hidden = false;
     clearTimeout(toastTimer);
@@ -1796,6 +1798,7 @@ function confirmBox(message) {
         $('confirm-ok').onclick = () => done(true);
         $('confirm-cancel').onclick = () => done(false);
         dlg.oncancel = () => resolve(false);
+        BP_SOUND.play('warning');
         dlg.showModal();
     });
 }
@@ -1825,6 +1828,7 @@ function nameDialog(verb, why) {
         $('name-skip').hidden = verb === 'rename';
         $('name-why').textContent = why;
         dlg.returnValue = '';
+        BP_SOUND.play('info');
         dlg.onclose = () => {
             const v = dlg.returnValue;
             if (v === 'ok') {
@@ -1866,6 +1870,7 @@ function baseName() {
 }
 
 function download(data, filename, type) {
+    BP_SOUND.play(filename.endsWith('.json') ? 'hddWrite' : 'floppy');   // saving goes to the hard disk, exports to a floppy
     const blob = data instanceof Blob ? data : new Blob([data], { type });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -1928,10 +1933,10 @@ const actions = {
         if (!(await nameFirst('export'))) return;
         syncMetaFromForm();
         if (fontGroup(state.fontName) === 'C64') {
-            toast('.ans is a PC/Amiga format: save C64 art as .json, .png or .html');
+            toast('.ans is a PC/Amiga format: save C64 art as .json, .png or .html', 'error');
             return;
         }
-        if (pal().join() !== PALETTE.join()) toast('note: .ans stores color numbers only, so ANSI viewers show it in VGA colors');
+        if (pal().join() !== PALETTE.join()) toast('note: .ans stores color numbers only, so ANSI viewers show it in VGA colors', 'warning');
         download(docToANS(state.doc), baseName() + '.ans', 'application/octet-stream');
     },
     async 'export-txt'() {
@@ -1948,7 +1953,7 @@ const actions = {
             await navigator.clipboard.writeText(docToPre(state.doc));
             toast('copied the <pre> block. Style it with the CSS from an .html export.');
         } catch (e) {
-            toast('clipboard blocked by the browser; use the .html export instead');
+            toast('clipboard blocked by the browser; use the .html export instead', 'error');
         }
     },
     async 'export-png'() {
@@ -1985,10 +1990,11 @@ $('file-input').addEventListener('change', async e => {
         if (!doc.meta.title) doc.meta.title = file.name.replace(/\.[^.]+$/, '');
         doc.meta.fileName = file.name;
         openDoc(doc);
-        toast(`opened ${file.name} (${doc.w}×${doc.h})`);
+        BP_SOUND.play('disk');
+        toast(`opened ${file.name} (${doc.w}×${doc.h})`, null);
     } catch (err) {
         console.error(err);
-        toast(`couldn't read ${file.name}: ${err.message}`);
+        toast(`couldn't read ${file.name}: ${err.message}`, 'error');
     }
 });
 
@@ -2111,7 +2117,8 @@ demoSelect.addEventListener('change', e => {
     const doc = docFromJSON(JSON.stringify(d.doc));
     doc.meta.fileName = `${d.name} (demo)`;
     openDoc(doc);
-    toast(`loaded the ${d.name} demo (undo to go back)`);
+    BP_SOUND.play('disk');
+    toast(`loaded the ${d.name} demo (undo to go back)`, null);
 });
 
 // ------------------------------------------------------------------ fonts and modes
@@ -2254,7 +2261,27 @@ function setupPanelSections() {
     });
 }
 
+// Sound: a real mouse clicks wherever you click, a Model M clacks on every key, and the first
+// click or key press powers the machine on (browsers allow no audio before that).
+function setupSound() {
+    const btn = $('sound-button');
+    const show = () => { btn.textContent = BP_SOUND.enabled ? '♪ on' : '♪ off'; btn.classList.toggle('off', !BP_SOUND.enabled); };
+    show();
+    btn.addEventListener('click', () => { BP_SOUND.enabled = !BP_SOUND.enabled; show(); btn.blur(); if (BP_SOUND.enabled) BP_SOUND.play('info'); });
+    document.addEventListener('pointerdown', e => {
+        if (e.target === btn) return;
+        BP_SOUND.boot();
+        if (e.pointerType === 'mouse') BP_SOUND.play('click');
+    }, true);
+    document.addEventListener('keydown', e => {
+        if (e.repeat) return;
+        BP_SOUND.boot();
+        BP_SOUND.play('key');
+    }, true);
+}
+
 function init() {
+    setupSound();
     setupPanelSections();
     pendingRestore = readAutosave();
     state.doc = defaultDoc();

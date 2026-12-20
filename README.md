@@ -22,6 +22,8 @@ Version 1.0 is the big one. The whole studio has been rebuilt from the ground up
 - a 1× preview you can float or dock
 - Photoshop-style panning with the space bar
 - a canvas that is pixel-perfect at every zoom, at every display scaling, at every window size
+- patterned fills: stripes, checkers, dots, rings and dithered ░▒▓ shades
+- FULL STEREO-FREE SOUND: an AT power switch, fan and hard disk spin-up and a POST beep when you start, an IBM Model M clack on every key, an IntelliMouse click on every click, hard disk chatter when you save and floppy seeks when you export. Synthesized live, no samples. Turn it off with the ♪ button.
 
 ## Three computers. One program.
 

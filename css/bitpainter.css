@@ -349,3 +349,4 @@ body > footer { grid-row: 4; }
 #zoom-bar button { min-width: 3ch; padding: 2px 8px; margin-left: -1px; background: #000; color: var(--green); border: 1px solid #444; }
 #zoom-bar button:hover { border-color: var(--green); position: relative; }
 #zoom-reset { min-width: 5ch; }
+#sound-button.off { opacity: .55; text-decoration: line-through; }
