@@ -897,7 +897,7 @@ function paletteStrip(colours) {
 }
 function updatePaletteButton() {
     const n = state.doc.meta.paletteName;
-    $('pal-button').replaceChildren(n === CUSTOM ? 'custom' : n, paletteStrip(pal()));
+    $('pal-button').replaceChildren(n === CUSTOM ? 'custom' : n);   // the swatches below already show the colours
     document.querySelectorAll('.pal-item').forEach(i => i.classList.toggle('current', i.dataset.name === n));
 }
 function closePaletteList() { $('pal-list').hidden = true; }
