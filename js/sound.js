@@ -322,6 +322,9 @@ const BP_SOUND = (() => {
         /** Enter: the space bar's big stabilized key, a little lower and a little quicker. */
         enter(t0) { fx.space(t0, 0.84, 88); },
 
+        /** Backspace: the same family of big key, pitched a little above space and Enter. */
+        backspace(t0) { fx.space(t0, 1.16, 80); },
+
         /** Hard disk write (save): block chatter over a faint platter hum (ratticon/Gemini). */
         hddWrite(t0) {
             const p = { startPitch: 780, pitchVariation: 30, duration: 1.6, chatterDensity: 70, caseWarmth: 3400, platterHum: 5 };
@@ -468,7 +471,7 @@ const BP_SOUND = (() => {
         if (!audio()) return;
         const now = ctx.currentTime;
         // don't stack the same effect on itself (held keys, double clicks)
-        const gap = { click: 0.03, key: 0.025, space: 0.05, enter: 0.05 }[name] ?? 0.12;
+        const gap = { click: 0.03, key: 0.025, space: 0.05, enter: 0.05, backspace: 0.05 }[name] ?? 0.12;
         if (last[name] && now - last[name] < gap) return;
         last[name] = now;
         fx[name](now + 0.005);
