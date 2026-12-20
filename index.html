@@ -60,6 +60,19 @@
             <button data-action="redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)"><span class="icon">→</span></button>
         </aside>
 
+        <div id="tool-options" class="flyout" hidden aria-label="Rectangle options">
+            <h2>rectangle</h2>
+            <label>style
+                <select id="rect-style">
+                    <option value="brush">brush glyph</option>
+                    <option value="single">single line ┌─┐</option>
+                    <option value="double">double line ╔═╗</option>
+                    <option value="block">blocks ▄█▀</option>
+                    <option value="sparkle">sparkle crop marks -+-</option>
+                </select>
+            </label>
+            <label><input type="checkbox" id="rect-filled"> filled</label>
+        </div>
         <section id="stage">
             <div id="canvas-wrap">
                 <canvas id="art"></canvas>
@@ -98,19 +111,6 @@
                 <canvas id="glyphs"></canvas>
             </section>
 
-            <section id="tool-options">
-                <h2>rect</h2>
-                <label>style
-                    <select id="rect-style">
-                        <option value="brush">brush glyph</option>
-                        <option value="single">single line ┌─┐</option>
-                        <option value="double">double line ╔═╗</option>
-                        <option value="block">blocks ▄█▀</option>
-                        <option value="sparkle">sparkle crop marks -+-</option>
-                    </select>
-                </label>
-                <label><input type="checkbox" id="rect-filled"> filled</label>
-            </section>
 
             <section>
                 <h2>canvas</h2>

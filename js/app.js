@@ -750,14 +750,17 @@ $('palette-select').addEventListener('change', e => {
     const n = e.target.value;
     e.target.blur();
     if (n === CUSTOM) { toast('shift-click a swatch to change a colour'); applyPalette(false); return; }
+    pushUndo();
     state.doc.meta.palette = PALETTES[n].slice();
     state.doc.meta.paletteName = n;
     applyPalette();
 });
 
 let editingSwatch = -1;
+let swatchUndoPending = false;
 function editSwatch(i) {
     editingSwatch = i;
+    swatchUndoPending = true;   // one undo step per colour-picker session, not one per drag of the picker
     const input = $('color-edit');
     input.value = pal()[i];
     if (input.showPicker) { try { input.showPicker(); return; } catch (e) { /* fall back */ } }
@@ -765,12 +768,25 @@ function editSwatch(i) {
 }
 $('color-edit').addEventListener('input', e => {
     if (editingSwatch < 0) return;
+    if (swatchUndoPending) { pushUndo(); swatchUndoPending = false; }
     state.doc.meta.palette = pal().slice();
     state.doc.meta.palette[editingSwatch] = e.target.value;
     applyPalette();
 });
 
 // ------------------------------------------------------------------ UI: tools, palette, glyphs
+
+/** Keeps the rectangle options next to the rectangle button. */
+function placeToolOptions() {
+    const box = $('tool-options');
+    if (box.hidden) return;
+    const r = document.querySelector('.tool[data-tool="rect"]').getBoundingClientRect();
+    box.style.left = (r.right + 8) + 'px';
+    box.style.top = (r.top - 6) + 'px';
+}
+window.addEventListener('resize', placeToolOptions);
+$('rect-style').addEventListener('change', e => e.target.blur());
+$('rect-filled').addEventListener('change', e => e.target.blur());
 
 function setTool(t) {
     if (t === 'half' && !hasHalfBlocks()) {
@@ -781,6 +797,7 @@ function setTool(t) {
     if (t !== 'text') state.textCursor = null;
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
     $('tool-options').hidden = t !== 'rect';
+    placeToolOptions();
     overlay.style.cursor = t === 'text' ? 'text' : 'crosshair';
     renderOverlay();
     updateStatus();
