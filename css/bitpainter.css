@@ -410,3 +410,8 @@ body > footer { grid-row: 4; }
 
 /* the screen stays dark while the welcome screen is up */
 #canvas-wrap.crt-off { clip-path: inset(50% 50% 50% 50%); }
+
+/* Nothing shows until the layout has settled (UI zoom, fonts, canvas size), so the page doesn't jump
+   on load. If the script never runs, the page appears anyway after 3 s. */
+html.booting body { visibility: hidden; animation: bp-show 0s linear 3s forwards; }
+@keyframes bp-show { to { visibility: visible; } }
