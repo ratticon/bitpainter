@@ -19,7 +19,7 @@ DEMOS = [
     ('Graffiti wall', 'graffiti on black', graffiti),
     ('Elite NFO', 'release info', nfo),
     # Ben reworked the generated ascii3d.py art by hand in Bitpainter (and picked the Blood palette); his saved .json is the demo now.
-    ('3D ASCII logo', 'circuit ascii', 'circuit.json'),
+    ('CRiMZ0N HEYZ', 'circuit ascii', 'circuit.json'),   # Ben's name for it; also the startup art
 ]
 
 out = []

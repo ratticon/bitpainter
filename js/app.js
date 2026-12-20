@@ -730,14 +730,13 @@ function readAutosave() {
     return null;
 }
 
-// What a new visitor starts with: the first stroke sets the mood, so it should pop.
-const START = { palette: 'VGA (default)', fg: 2 };   // green (Ben's pick)
+// What a new visitor starts with: Ben's red circuit logo in its own Blood palette (VGA green was
+// too much green on startup), and a bright red brush so the first stroke pops.
+const START = { demo: 'CRiMZ0N HEYZ', fg: 13 };   // 13 = #ff1a1a in Blood
 
 function defaultDoc() {
-    const demo = BP_DEMOS.find(d => d.name === 'Graffiti wall') || BP_DEMOS[0];
+    const demo = BP_DEMOS.find(d => d.name === START.demo) || BP_DEMOS[0];
     const doc = docFromJSON(JSON.stringify(demo.doc));
-    doc.meta.palette = PALETTES[START.palette].slice();
-    doc.meta.paletteName = START.palette;
     doc.meta.fileName = `${demo.name} (demo)`;
     return doc;
 }
