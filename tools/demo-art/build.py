@@ -2,7 +2,15 @@
 import sys, os, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import re
 import gothic, bbs, graffiti, nfo, ascii3d
+
+# Palette each demo opens in, by name from js/palettes.js (Ben's pick for Gothic: Neon night).
+PALETTE_FOR = {'Gothic': 'Neon night'}
+_PAL_JS = open(os.path.join(HERE, '..', '..', 'js', 'palettes.js'), encoding='utf-8').read()
+def palette(name):
+    body = re.search(r"'" + re.escape(name) + r"': \[([^\]]+)\]", _PAL_JS).group(1)
+    return re.findall(r"#[0-9a-f]{6}", body)
 
 DEMOS = [
     ('Gothic', 'welcome to the dark side', gothic),
@@ -16,7 +24,12 @@ out = []
 for name, title, mod in DEMOS:
     art = mod.build()
     assert not art.uses_ice(), name + ' uses iCE colours'
-    out.append({'name': name, 'doc': art.to_bitpainter('bitpainter - ' + title)})
+    doc = art.to_bitpainter('bitpainter - ' + title)
+    if name in PALETTE_FOR:
+        doc['meta']['paletteName'] = PALETTE_FOR[name]
+        doc['meta']['palette'] = palette(PALETTE_FOR[name])
+        assert len(doc['meta']['palette']) == 16
+    out.append({'name': name, 'doc': doc})
     if '--png' in sys.argv:
         art.render(os.path.join(HERE, mod.__name__ + '.png'))
 

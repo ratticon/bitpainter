@@ -10,7 +10,7 @@ VGA = [(0,0,0),(0,0,170),(0,170,0),(0,170,170),(170,0,0),(170,0,170),(170,85,0),
 import base64, os, re
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _FONTS_JS = open(os.path.join(_HERE, '..', '..', 'js', 'fonts.js'), encoding='utf-8').read()
-FONT = base64.b64decode(re.search(r'"IBM VGA 8x16": "([^"]+)"', _FONTS_JS).group(1))
+FONT = base64.b64decode(re.search(r'"IBM VGA 8x16": \{[^}]*?data: "([^"]+)"', _FONTS_JS).group(1))
 
 # Shorthand cell codes for hand-drawn big letters.
 CODES = {'#': '█', 'u': '▄', 'n': '▀', 'l': '▌', 'r': '▐', ':': '░', '%': '▒', '$': '▓', '.': ' ', ' ': ' '}
