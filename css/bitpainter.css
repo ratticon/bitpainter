@@ -283,6 +283,8 @@ body > footer { grid-row: 4; }
 #tool-options .seg { display: flex; align-items: center; gap: 0; }
 #tool-options .seg button { margin-left: -1px; padding: 2px 8px; background: #000; color: #ccc; border: 1px solid #444; }
 #tool-options .seg button:first-of-type { margin-left: 8px; }
+#tool-options .seg.off { opacity: .4; }
+#fill-preview { display: block; border: 1px solid #444; image-rendering: pixelated; }
 #tool-options .seg button.on { background: var(--green); color: #000; border-color: var(--green); }
 
 /* pixel build tiles in the toolbar */

@@ -41,7 +41,7 @@ Open an old `.ans` file and Bitpainter reads its SAUCE record and switches to th
 - **Text.** Click and type. F1–F10 drop in the classic block set ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·. Flip on BIG block letters for instant headlines, force UPPER, lower or eLiTE cASE, flip the 1337 5p34k switch to type like a real BBS kid (j00 t0tally pwnt taht n00b!!1!), and add a drop shadow in one click.
 - **Line and Rectangle.** Rectangles come with single ┌─┐ or double ╔═╗ borders, solid blocks, fills, and sparkling scene-style crop marks.
 - **Glyph picker.** All 256 characters on one sheet, with a magnifier that slides alongside so you can see every pixel before you pick.
-- **Flood fill and eyedropper.** Fill an area, or pick up any glyph and color straight off the canvas.
+- **Flood fill and eyedropper.** Fill an area solid or with a pattern: stripes ═ ║ ╱ ╲, checker, dots, grid, crosshatch, rings, scatter, or a dithered ░▒▓ shade that fades out from where you click. A live preview shows it in your colors. Or pick up any glyph and color straight off the canvas.
 - **500 levels of undo.** Experiment fearlessly. Palette changes undo too.
 
 ## Color that pops

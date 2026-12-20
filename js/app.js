@@ -46,6 +46,7 @@ const state = {
     brushSize: 1,        // the brush paints an n×n block of cells
     spray: { size: 4, flow: 3, build: true },
     text: { font: 'normal', case: 'typed', shadow: false, leet: false },
+    fill: { pattern: 'solid', spacing: 3, invert: false, gaps: true },
     undo: [],
     redo: [],
 };
@@ -539,25 +540,110 @@ function boxGlyph(style, x, y, l, r, t, b) {
     return x === l ? bx.l : bx.r;
 }
 
-function floodFill(sx, sy, cell) {
-    const d = state.doc;
-    const target = d.get(sx, sy);
-    const match = (x, y) => {
-        const i = d.idx(x, y);
-        return d.ch[i] === target.ch && d.fg[i] === target.fg && d.bg[i] === target.bg;
-    };
-    // Filling with the exact same cell would loop forever.
-    const res = { ch: cell.ch ?? target.ch, fg: cell.fg ?? target.fg, bg: cell.bg ?? target.bg };
-    if (res.ch === target.ch && res.fg === target.fg && res.bg === target.bg) return;
+/** The cells a flood fill from sx, sy reaches: every connected cell that looks like the clicked one. */
+function floodRegion(sx, sy) {
+    const d = state.doc, target = d.get(sx, sy), seen = new Set(), out = [];
     const stack = [[sx, sy]];
     while (stack.length) {
         const [x, y] = stack.pop();
-        if (!d.inBounds(x, y) || !match(x, y)) continue;
-        d.set(x, y, cell.ch, cell.fg, cell.bg);
+        if (!d.inBounds(x, y)) continue;
+        const i = d.idx(x, y);
+        if (seen.has(i) || d.ch[i] !== target.ch || d.fg[i] !== target.fg || d.bg[i] !== target.bg) continue;
+        seen.add(i);
+        out.push([x, y]);
         stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
     }
+    return out;
+}
+
+// Fill patterns. Cells are tall (8×16), so `a` (2 there, 1 for 8×8 fonts) stretches columns to keep
+// stripes at 45° and dots and rings round on screen. Pattern cells get the brush, gaps get the
+// background color (or are left alone with "fill gaps" off); shades dither ░▒▓█ with a 4×4 Bayer matrix.
+const FILL_SHADES = ['radial', 'vshade', 'hshade'];
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const mod = (n, m) => ((n % m) + m) % m;
+
+/** For each cell of the region, true (pattern), false (gap) or a shade level 0..1. */
+function fillPattern(kind, cells, sx, sy, s) {
+    const a = Math.max(1, Math.round(CH / CW)), dist = (x, y) => Math.hypot(x - sx, (y - sy) * a);
+    let far = 1;
+    if (FILL_SHADES.includes(kind)) for (const [x, y] of cells) {
+        far = Math.max(far, kind === 'radial' ? dist(x, y) : kind === 'vshade' ? Math.abs(y - sy) : Math.abs(x - sx));
+    }
+    const k = s - 1;   // checker block size
+    return cells.map(([x, y]) => {
+        switch (kind) {
+            case 'hstripes': return mod(y, s) === 0;
+            case 'vstripes': return mod(x, s * a) < 1;
+            case 'diag1':    return mod(x + y * a, s * a) < a;
+            case 'diag2':    return mod(x - y * a, s * a) < a;
+            case 'cross':    return mod(x + y * a, s * a * 2) < a || mod(x - y * a, s * a * 2) < a;
+            case 'grid':     return mod(y, s) === 0 || mod(x, s * a) < 1;
+            case 'checker':  return (Math.floor(x / (k * a)) + Math.floor(y / k)) % 2 === 0;
+            case 'dots': {
+                const row = Math.floor(y / s);
+                return mod(y, s) === 0 && mod(x + (row % 2) * Math.floor(s * a / 2), s * a) === 0;
+            }
+            case 'rings':    return mod(Math.round(dist(x, y)), s * a) < Math.max(1, a - 0.5);
+            case 'scatter':  return leetRoll(x, y, 7) < 1 / (s + 1);
+            case 'radial':   return 1 - dist(x, y) / far;
+            case 'vshade':   return 1 - Math.abs(y - sy) / far;
+            case 'hshade':   return 1 - Math.abs(x - sx) / far;
+            default:         return true;
+        }
+    });
+}
+
+/** What to write in each region cell: [x, y, cell] (a null cell leaves that one alone). */
+function fillPlan(cells, sx, sy, brush) {
+    const f = state.fill;
+    if (f.pattern === 'solid') return cells.map(([x, y]) => [x, y, brush]);
+    const blankBrush = brush.ch == null || G.blank.has(brush.ch);
+    const on = { ...brush, ch: brush.ch == null ? null : blankBrush && G.full != null ? G.full : brush.ch };
+    const gap = f.gaps ? { ch: brush.ch == null ? null : 32, fg: null, bg: state.bg } : null;
+    const marks = fillPattern(f.pattern, cells, sx, sy, f.spacing);
+    const ramp = G.shades.length ? G.shades : [G.full ?? state.glyph];
+    return cells.map(([x, y], i) => {
+        let m = marks[i];
+        if (typeof m === 'number') {
+            if (f.invert) m = 1 - m;
+            const v = Math.max(0, Math.min(1, m)) * ramp.length, base = Math.floor(v);
+            const level = Math.min(ramp.length, base + ((v - base) * 16 > BAYER4[mod(y, 4) * 4 + mod(x, 4)] + 0.5 ? 1 : 0));
+            return [x, y, level === 0 ? gap : { ch: ramp[level - 1], fg: state.fg, bg: state.bg }];
+        }
+        if (f.invert) m = !m;
+        return [x, y, m ? on : gap];
+    });
+}
+
+function floodFill(sx, sy, cell, secondary) {
+    const d = state.doc, cells = floodRegion(sx, sy);
+    const plan = secondary ? cells.map(([x, y]) => [x, y, cell]) : fillPlan(cells, sx, sy, cell);
+    let changed = false;
+    for (const [x, y, c] of plan) if (c && d.set(x, y, c.ch, c.fg, c.bg)) changed = true;
+    if (!changed) return;
     renderAll();
     markDirty();
+}
+
+/** A small sample of the fill pattern in the current colors, in the tool options. */
+function drawFillPreview() {
+    const c = $('fill-preview');
+    if (!c || $('tool-options').hidden || state.tool !== 'fill') return;
+    const cols = Math.round(128 / CW), rows = Math.round(80 / CH), k = Math.ceil(dpr());
+    c.width = cols * CW * k; c.height = rows * CH * k;
+    c.style.width = cols * CW + 'px'; c.style.height = rows * CH + 'px';
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const cells = [];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) cells.push([x, y]);
+    const brush = { ch: state.glyph, fg: state.fg, bg: state.bg };
+    const sx = Math.floor(cols / 2), sy = Math.floor(rows / 2);
+    const base = { ch: 32, fg: state.fg, bg: docDefaults(state.doc.meta.font).bg };
+    for (const [x, y, cell] of fillPlan(cells, sx, sy, brush)) {
+        const v = cell || base;
+        drawGlyph(ctx, v.ch ?? base.ch, v.fg ?? base.fg, v.bg ?? base.bg, x * CW * k, y * CH * k, k);
+    }
 }
 
 function pickFrom(x, y) {
@@ -683,7 +769,7 @@ overlay.addEventListener('pointerdown', e => {
             sprayTimer = setInterval(() => { const d = state.drag; if (d) sprayPuff(d.last.x, d.last.y, d.secondary); }, 40);
             break;
         case 'half': paintHalf(p.x, p.y, p.half, secondary ? state.bg : state.fg); break;
-        case 'fill': floodFill(p.x, p.y, cell); state.drag = null; settleUndo(); break;
+        case 'fill': floodFill(p.x, p.y, cell, secondary); state.drag = null; settleUndo(); break;
         case 'line': case 'rect': updateShapePreview(p); break;
     }
     renderOverlay();
@@ -1140,9 +1226,10 @@ document.addEventListener('keydown', e => {
     if (ctrl || e.altKey) return;
 
     const toolKeys = { b: 'brush', h: 'half', t: 'text', l: 'line', r: 'rect', s: 'spray', f: 'fill', i: 'pick' };
-    if (['1', '2', '3'].includes(k) && (state.tool === 'brush' || state.tool === 'spray')) {
+    if (['1', '2', '3'].includes(k) && ['brush', 'spray', 'fill'].includes(state.tool)) {
         const i = +k - 1;
         if (state.tool === 'brush') setBrushSize(i + 1);
+        else if (state.tool === 'fill') setFill({ spacing: i + 2 });
         else setSpray({ size: [2, 4, 7][i] });
         return;
     }
@@ -1299,6 +1386,21 @@ document.querySelectorAll('#brush-size button').forEach(b => b.addEventListener(
 document.querySelectorAll('#spray-size button').forEach(b => b.addEventListener('click', () => { setSpray({ size: +b.dataset.size }); b.blur(); }));
 document.querySelectorAll('#spray-flow button').forEach(b => b.addEventListener('click', () => { setSpray({ flow: +b.dataset.flow }); b.blur(); }));
 $('spray-build').addEventListener('change', e => { setSpray({ build: e.target.checked }); e.target.blur(); });
+function setFill(opts) {
+    Object.assign(state.fill, opts);
+    const f = state.fill;
+    $('fill-pattern').value = f.pattern;
+    document.querySelectorAll('#fill-spacing button').forEach(b => b.classList.toggle('on', +b.dataset.spacing === f.spacing));
+    $('fill-spacing').classList.toggle('off', f.pattern === 'solid' || FILL_SHADES.includes(f.pattern));
+    $('fill-invert').checked = f.invert;
+    $('fill-gaps').checked = f.gaps;
+    drawFillPreview();
+    drawToolTiles();
+}
+$('fill-pattern').addEventListener('change', e => { setFill({ pattern: e.target.value }); e.target.blur(); });
+document.querySelectorAll('#fill-spacing button').forEach(b => b.addEventListener('click', () => { setFill({ spacing: +b.dataset.spacing }); b.blur(); }));
+$('fill-invert').addEventListener('change', e => { setFill({ invert: e.target.checked }); e.target.blur(); });
+$('fill-gaps').addEventListener('change', e => { setFill({ gaps: e.target.checked }); e.target.blur(); });
 $('text-font').addEventListener('change', e => {
     if (e.target.value === 'big' && !hasHalfBlocks()) {
         toast(`${state.fontName} has no half-block characters for big letters`);
@@ -1406,6 +1508,7 @@ function setTool(t) {
     document.querySelectorAll('#tool-options .opts').forEach(o => { o.hidden = o.dataset.for !== t; any = any || !o.hidden; });
     $('tool-options').hidden = !any;
     placeToolOptions();
+    drawFillPreview();
     overlay.style.cursor = t === 'text' ? 'text' : 'crosshair';
     renderOverlay();
     updateStatus();
@@ -1634,6 +1737,7 @@ function updateBrushUI() {
     });
     drawGlyphPicker();
     drawToolTiles();   // the brush tile's bristles show the foreground colour
+    drawFillPreview();
     renderOverlay();
     updateStatus();
 }
@@ -2032,6 +2136,7 @@ function init() {
     drawLogo();
     setBrushSize(1);
     setSpray({});
+    setFill({});
     setTool('brush');
     setZoom(2);
     centerView();
