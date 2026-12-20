@@ -8,7 +8,20 @@ Load it up, grab the brush, and paint, one glorious character cell at a time.
 
 **[▶ Launch bitpainter now](https://ratticon.github.io/bitpainter/)**: no install, no disks, no waiting. It even keeps working offline.
 
-![Bitpainter v0.8 with the graffiti demo](docs/screenshot.png)
+![Bitpainter v1.0 with the graffiti demo](docs/screenshot.png)
+
+## New in version 1.0
+
+Version 1.0 is the big one. The whole studio has been rebuilt from the ground up:
+
+- three machines in one: PC, Amiga and Commodore 64 fonts and character sets
+- a brand new toolbar of pixel-art tool tiles that wear your paint color
+- spraycan, brush sizes, and pop-out options for every tool
+- BIG block letters, eLiTE cASE, 1337 5p34k and drop shadows for the text tool
+- a glyph picker with a magnifier that glides alongside as you hunt
+- a 1× preview you can float or dock
+- Photoshop-style panning with the space bar
+- a canvas that is pixel-perfect at every zoom, at every display scaling, at every window size
 
 ## Three computers. One program.
 
@@ -27,6 +40,7 @@ Open an old `.ans` file and Bitpainter reads its SAUCE record and switches to th
 - **Half-block.** Doubles your vertical resolution to chunky 80×60 "pixels" made from ▀▄█.
 - **Text.** Click and type. F1–F10 drop in the classic block set ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·. Flip on BIG block letters for instant headlines, force UPPER, lower, eLiTE cASE or full-on 1337 5p34k, and add a drop shadow in one click.
 - **Line and Rectangle.** Rectangles come with single ┌─┐ or double ╔═╗ borders, solid blocks, fills, and sparkling scene-style crop marks.
+- **Glyph picker.** All 256 characters on one sheet, with a magnifier that slides alongside so you can see every pixel before you pick.
 - **Flood fill and eyedropper.** Fill an area, or pick up any glyph and color straight off the canvas.
 - **500 levels of undo.** Experiment fearlessly. Palette changes undo too.
 
@@ -45,8 +59,8 @@ Shift-click any swatch to mix your own color. Bright backgrounds use iCE color, 
 ## See the big picture
 
 - **Pixel-perfect at any zoom.** Zoom from 1× to 8× and every font pixel lands on a whole screen pixel, even on scaled laptop displays. No blur, no fuzz, no moiré.
-- **1× preview window.** See your piece at actual size while you work up close. Drag it anywhere, and click it to jump there.
-- **Five demo artworks.** A gothic title, a BBS login screen, a graffiti wall, an elite NFO and a 3D ascii logo show off what the studio can do.
+- **1× preview window.** See your piece at actual size while you work up close. Float it anywhere or dock it at the top of the side panel, and click it to jump there.
+- **Five demo artworks.** A drippy death-metal gothic title, a BBS login screen, a graffiti wall, an elite NFO and a sparking circuit-board 3D logo show off what the studio can do.
 
 ## Take your art anywhere
 
@@ -56,7 +70,7 @@ Shift-click any swatch to mix your own color. Bright backgrounds use iCE color, 
 - **`.png`** at 1–4× with razor-sharp pixels.
 - **`.txt`** in plain UTF-8, and **`.json`** to save your work in progress.
 
-Your work is autosaved as you paint. Close the tab, come back tomorrow, and Bitpainter offers to pick up where you left off.
+Your work is autosaved as you paint. Close the tab, come back tomorrow, and one click on "← last session" picks up where you left off.
 
 ## Old soul, new engine
 
@@ -136,7 +150,7 @@ Bitpainter stands on other people's work. Thank you to:
 - **dMG of [Trueschool](https://www.trueschool.se)** for the Amiga bitmap fonts (Topaz, MicroKnight, P0T-NOoDLE, mOsOul), taken from the [libansilove](https://github.com/ansilove/libansilove) font headers (© Stefan Vogt, Brian Cassidy and Frederic Cambus, BSD 2-clause; license text in `fonts/NOTICE.md`). Topaz itself is the Amiga system font from Commodore.
 - **Commodore** for the C64 character ROM, taken from [Petmate](https://github.com/nurpax/petmate) by Janne Hellsten (MIT; license text in `fonts/NOTICE.md`). The "C64 (Pepto)" colors are Philip "Pepto" Timmermann's measurements of a real C64.
 - **John Zaitseff** for the [ZAP Linux console fonts](https://zap.org.au/projects/console-fonts-zap) (© John Zaitseff, GNU GPL v3 or later). The glyph bitmaps in `legacy/bitsets/zap-vga16` and `legacy/bitsets/zap-ext-vga16` were traced from those fonts for bitpainter v0.7, so they stay under the GPL; see `legacy/bitsets/NOTICE.md`. The current editor doesn't use them.
-- The CP437 artists, ANSI and ASCII groups, and BBS scene whose work inspired this. The demo pieces in the demos menu are original, made by the scripts in `tools/demo-art`; the crew, board and handle names in them are invented, apart from ratticon's own.
+- The CP437 artists, ANSI and ASCII groups, and BBS scene whose work inspired this. The demo pieces in the demos menu are original, made by the scripts in `tools/demo-art`; the crew, board and handle names in them are invented, apart from ratticon's own handle and group, X0PTIS.
 
 ## License
 

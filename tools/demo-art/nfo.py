@@ -31,7 +31,7 @@ def build():
     # release info box
     a.box(9, y, 70, y + 8, 'double', D)
     a.text(12, y, "[ release info ]", W)
-    info = [("title", "bitpainter v0.8"), ("type", "ansi/ascii paint program"), ("date", "12/1993"),
+    info = [("title", "bitpainter v1.0"), ("type", "ansi/ascii paint program"), ("date", "12/1993"),
             ("size", "1 disk  (it's a web page)"), ("protection", "none. art wants to be free."),
             ("requires", "any browser with a pulse"), ("cracked by", "nobody, it was never locked")]
     for i, (k, v) in enumerate(info):

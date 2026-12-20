@@ -192,7 +192,7 @@ def build():
     tag = "─═≡ welcome to the dark side of 80x25 ≡═─"
     a.ctext(17, tag, 8)
     a.ctext(17, "welcome to the dark side of 80x25", 7)
-    a.ctext(18, "┼ bitpainter v0.8 ┼", 15)
+    a.ctext(18, "┼ bitpainter v1.0 ┼", 15)
 
     # --- bats
     for (x, y, f) in [(8, 13, 8), (22, 16, 7), (64, 15, 8), (44, 21, 8), (30, 12, 8), (76, 10, 7)]:
