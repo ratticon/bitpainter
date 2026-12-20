@@ -2035,10 +2035,13 @@ function optsSummary(t) {
 }
 function updateOptsSummary() {
     document.querySelectorAll('#tool-options .opts').forEach(o => {
+        // The tool tile already says which tool this is, so the title just says "options";
+        // folded, it shows the settings instead.
         const h = o.querySelector('h2');
-        let sum = h.querySelector('.sum');
-        if (!sum) { sum = document.createElement('span'); sum.className = 'sum'; h.appendChild(sum); }
-        sum.textContent = optsSummary(o.dataset.for).filter(Boolean).map(x => ' · ' + x).join('');
+        if (!h.querySelector('.sum')) h.innerHTML = '<span class="lbl">options</span><span class="sum"></span>';
+        const sum = optsSummary(o.dataset.for).filter(Boolean).join(' · ');
+        h.querySelector('.sum').textContent = sum;
+        h.classList.toggle('nosum', !sum);
     });
 }
 $('tool-options').addEventListener('change', () => updateOptsSummary());

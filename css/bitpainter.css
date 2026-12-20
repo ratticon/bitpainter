@@ -294,6 +294,7 @@ body > footer { grid-row: 4; }
 #tool-options.folded .opts > :not(h2) { display: none; }
 #tool-options h2 .sum { display: none; color: #ccc; text-transform: none; }
 #tool-options.folded h2 .sum { display: inline; }
+#tool-options.folded h2:not(.nosum) .lbl { display: none; }
 #tool-options.folded h2:hover { text-decoration: underline; }
 #tool-options .seg { display: flex; align-items: center; gap: 0; }
 #tool-options .seg button { margin-left: -1px; padding: 2px 8px; background: #000; color: #ccc; border: 1px solid #444; }
