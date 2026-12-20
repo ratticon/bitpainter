@@ -141,6 +141,9 @@
                 <canvas id="art"></canvas>
                 <canvas id="overlay"></canvas>
             </div>
+            <div id="zoom-bar" role="group" aria-label="zoom">
+                <button type="button" id="zoom-out" title="Zoom out (-)">-</button><button type="button" id="zoom-reset" title="Back to actual size (1×)">2×</button><button type="button" id="zoom-in" title="Zoom in (+)">+</button>
+            </div>
             <div id="preview-box" title="Actual size. Click to jump the main view there.">
                 <div class="preview-head"><span>1× preview</span><span class="head-btns"><button id="preview-dock" title="Dock at the top of the side panel">dock</button><button id="preview-close" title="Hide (P)">x</button></span></div>
                 <div id="preview-scroll"><canvas id="preview"></canvas></div>
@@ -184,16 +187,6 @@
                     <label>font <select id="font-select"></select></label>
                 </div>
                 <div class="row">
-                    <label>zoom <select id="zoom">
-                        <option value="1">1×</option>
-                        <option value="2" selected>2×</option>
-                        <option value="3">3×</option>
-                        <option value="4">4×</option>
-                        <option value="5">5×</option>
-                        <option value="6">6×</option>
-                        <option value="7">7×</option>
-                        <option value="8">8×</option>
-                    </select></label>
                     <label><input type="checkbox" id="grid"> grid (G)</label>
                 </div>
             </section>

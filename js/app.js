@@ -261,7 +261,11 @@ $('preview-close').addEventListener('click', () => setPreview(false));
 // can never push it out of sight.
 let previewPos = { corner: 'br', dx: 16, dy: 16 };
 try { const p = JSON.parse(localStorage.getItem('bitpainter.previewPos') || 'null'); if (p && p.corner) previewPos = p; } catch (e) { /* ignore */ }
-function stageRect() { return $('stage').getBoundingClientRect(); }
+/** The canvas area a floating preview may use: the stage, less the zoom buttons' strip at the bottom. */
+function stageRect() {
+    const r = $('stage').getBoundingClientRect(), barH = $('zoom-bar').offsetHeight * uiZoom + 12;
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom - barH, width: r.width, height: r.height - barH };
+}
 let previewDocked = false;
 try { previewDocked = localStorage.getItem('bitpainter.previewDock') === '1'; } catch (e) { /* ignore */ }
 /** Docked, the side panel widens so the whole 1x preview fits (up to half the window). */
@@ -1433,13 +1437,14 @@ $('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTile
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg'];
+const UI_ZOOMED = ['header', '#panel', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#zoom-bar'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
     uiZoom = Math.max(1, Math.ceil(d - 0.001)) / d;
     for (const sel of UI_ZOOMED) { const el = document.querySelector(sel); if (el) el.style.zoom = uiZoom === 1 ? '' : uiZoom; }
     snapUi();
+    placeZoomBar();
 }
 /** Puts the zoomed text areas on whole screen pixels, so their text lands on the pixel grid. */
 function snapUi() {
@@ -1540,7 +1545,7 @@ function setZoom(z, clientX, clientY) {
     const fx = (clientX - before.left) / Math.max(1, before.width);
     const fy = (clientY - before.top) / Math.max(1, before.height);
     state.zoom = z;
-    $('zoom').value = z;
+    $('zoom-reset').textContent = z + '×';
     sizeCanvases();
     const after = wrap.getBoundingClientRect();
     stage.scrollLeft += after.left + fx * after.width - clientX;
@@ -2057,7 +2062,18 @@ document.querySelectorAll('button').forEach(b => b.addEventListener('mouseup', (
 $('affect-char').addEventListener('change', e => { state.affect.ch = e.target.checked; renderOverlay(); });
 $('affect-fg').addEventListener('change', e => { state.affect.fg = e.target.checked; renderOverlay(); });
 $('affect-bg').addEventListener('change', e => { state.affect.bg = e.target.checked; renderOverlay(); });
-$('zoom').addEventListener('change', e => { setZoom(+e.target.value); e.target.blur(); });
+$('zoom-out').addEventListener('click', e => { setZoom(Math.max(1, state.zoom - 1)); e.currentTarget.blur(); });
+$('zoom-in').addEventListener('click', e => { setZoom(Math.min(8, state.zoom + 1)); e.currentTarget.blur(); });
+$('zoom-reset').addEventListener('click', e => { setZoom(1); e.currentTarget.blur(); });
+/** Keeps the zoom buttons in the bottom-right corner of the canvas area, clear of the scrollbars. */
+function placeZoomBar() {
+    const bar = $('zoom-bar'), st = $('stage'), r = st.getBoundingClientRect();
+    const d = dpr(), at = v => Math.round(v * d) / d / uiZoom;
+    const w = bar.offsetWidth * uiZoom, h = bar.offsetHeight * uiZoom;
+    bar.style.left = at(r.left + st.clientLeft + st.clientWidth - w - 10) + 'px';
+    bar.style.top = at(r.top + st.clientTop + st.clientHeight - h - 10) + 'px';
+}
+window.addEventListener('resize', placeZoomBar);
 $('grid').addEventListener('change', e => { state.grid = e.target.checked; renderOverlay(); });
 ['meta-title', 'meta-author', 'meta-group'].forEach(id => $(id).addEventListener('input', () => { syncMetaFromForm(); markDirty(); }));
 for (const id of ['doc-w', 'doc-h']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') actions.resize(); });
@@ -2256,7 +2272,7 @@ function init() {
     applyUiZoom();
     new ResizeObserver(() => snapUi()).observe(document.querySelector('main'));
     // the stage also changes size without a window resize (docked preview widening the panel, folding)
-    new ResizeObserver(() => { padStage(); snapToDevicePixels($('canvas-wrap')); }).observe($('stage'));
+    new ResizeObserver(() => { padStage(); placeZoomBar(); snapToDevicePixels($('canvas-wrap')); }).observe($('stage'));
     document.fonts.ready.then(() => snapUi());
     drawLogo();
     setBrushSize(1);
