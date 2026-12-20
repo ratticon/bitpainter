@@ -45,7 +45,7 @@ const state = {
     textCursor: null,    // {x, y, startX}
     brushSize: 1,        // the brush paints an n×n block of cells
     spray: { size: 4, flow: 3, build: true },
-    text: { font: 'normal', case: 'typed', shadow: false },
+    text: { font: 'normal', case: 'typed', shadow: false, leet: false },
     undo: [],
     redo: [],
 };
@@ -866,7 +866,6 @@ function applyCase(c, wordStart) {
             if (!/\p{L}/u.test(c)) return c;
             if (c.toLowerCase() === 'i' || wordStart) return c.toLowerCase();
             return c.toUpperCase();
-        case 'leet': return c.toLowerCase();
         default: return c;
     }
 }
@@ -952,6 +951,9 @@ function stampText(cells) {
 }
 
 /** Types a Unicode character at the text cursor, with the case, big-letter and shadow options. */
+/** The case option on top of a 1337 word (UPPER makes TEH H4X0R, eLiTE makes tEH H4X0R). */
+const leetCased = w => [...w].map((c, k) => applyCase(c, k === 0)).join('');
+
 /** The word being typed in 1337 mode: where it starts and what was actually typed. */
 let leetWordState = null;
 function leetCurrent() {
@@ -963,8 +965,8 @@ function leetCurrent() {
 function finishLeetWord() {
     const lw = leetCurrent(), tc = state.textCursor;
     leetWordState = null;
-    if (!lw || !lw.raw || state.text.case !== 'leet') return;
-    const typed = [...lw.raw].map((c, k) => leetLetter(c, lw.x0, lw.y, k)).join(''), word = leetWord(lw.raw, lw.x0, lw.y);
+    if (!lw || !lw.raw || !state.text.leet) return;
+    const typed = leetCased([...lw.raw].map((c, k) => leetLetter(c, lw.x0, lw.y, k)).join('')), word = leetCased(leetWord(lw.raw, lw.x0, lw.y));
     if (word === typed) return;
     pushUndo();
     tc.x = lw.x0;
@@ -993,13 +995,13 @@ function putText(c) {
 function typeText(c) {
     const tc = state.textCursor;
     if (!tc) return;
-    if (state.text.case === 'leet') {
+    if (state.text.leet) {
         if (/\p{L}/u.test(c)) {
             let lw = leetCurrent();
             if (!lw) lw = leetWordState = { x0: tc.x, y: tc.y, raw: '', step: textStep().w };
             const k = lw.raw.length;
             lw.raw += c;
-            return putTyped(leetLetter(c, lw.x0, lw.y, k));
+            return putTyped(applyCase(leetLetter(c, lw.x0, lw.y, k), k === 0));
         } else {
             finishLeetWord();
             // the shift-key slip of an excited typist: !!!!! comes out !!1!11
@@ -1305,6 +1307,7 @@ $('text-font').addEventListener('change', e => {
     state.text.font = e.target.value; e.target.blur(); renderOverlay();
 });
 $('text-case').addEventListener('change', e => { state.text.case = e.target.value; e.target.blur(); });
+$('text-leet').addEventListener('change', e => { finishLeetWord(); state.text.leet = e.target.checked; e.target.blur(); });
 $('text-shadow').addEventListener('change', e => { state.text.shadow = e.target.checked; e.target.blur(); });
 $('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTiles(); });
 
