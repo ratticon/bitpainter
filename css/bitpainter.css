@@ -34,7 +34,8 @@ header {
     color: #000;
     padding: 8px 12px;
 }
-#logo { font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+#logo { display: inline-flex; align-items: center; }
+#logo-canvas { display: block; image-rendering: pixelated; }
 header .ver { opacity: 0.7; }
 #file-menu { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 #file-menu .sep { opacity: 0.4; margin: 0 4px; }

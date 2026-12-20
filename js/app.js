@@ -152,10 +152,10 @@ function snapToDevicePixels(el) {
 // Browser zoom (Ctrl +/-) or moving the window to another monitor changes devicePixelRatio.
 function watchDpr() {
     const mq = matchMedia(`(resolution: ${dpr()}dppx)`);
-    mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); drawToolTiles(); placeToolOptions(); watchDpr(); }, { once: true });
+    mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); drawToolTiles(); drawLogo(); placeToolOptions(); watchDpr(); }, { once: true });
 }
 watchDpr();
-window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); });
+window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas')); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
 
 function renderCell(x, y) {
     const d = state.doc, i = d.idx(x, y);
@@ -870,6 +870,32 @@ document.querySelectorAll('#spray-flow button').forEach(b => b.addEventListener(
 $('spray-build').addEventListener('change', e => { setSpray({ build: e.target.checked }); e.target.blur(); });
 $('rect-filled').addEventListener('change', e => e.target.blur());
 
+/** The header logo: VGA glyphs drawn pixel by pixel, bolded the DOS way (each row OR'd with itself
+ *  shifted one pixel), with the empty columns trimmed so letters sit 1 pixel apart. */
+function drawLogo() {
+    const c = $('logo-canvas'), d = dpr(), s = Math.max(1, Math.round(d));
+    const f = BP_FONTS['IBM VGA 8x16'], bits = decodeFont(f.data);
+    const glyphs = [...'BITPAINTER'].map(ch => {
+        const code = ch.charCodeAt(0), rows = [];
+        for (let y = 0; y < 16; y++) { const r = bits[code * 16 + y]; rows.push((r | (r >> 1)) & 0xff); }
+        let l = 8, r = -1;
+        rows.forEach(v => { for (let x = 0; x < 8; x++) if (v & (0x80 >> x)) { l = Math.min(l, x); r = Math.max(r, x); } });
+        return { rows, l, w: r - l + 1 };
+    });
+    const top = 2, h = 11;                     // the capitals occupy rows 2-12 of the cell
+    const W = glyphs.reduce((a, g) => a + g.w + 2, -2);
+    c.width = W * s; c.height = h * s;
+    c.style.width = (W * s / d) + 'px'; c.style.height = (h * s / d) + 'px';
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    let ox = 0;
+    for (const g of glyphs) {
+        for (let y = 0; y < h; y++) for (let x = 0; x < g.w; x++) if (g.rows[top + y] & (0x80 >> (g.l + x))) ctx.fillRect((ox + x) * s, y * s, s, s);
+        ox += g.w + 2;
+    }
+    snapToDevicePixels(c);   // a canvas off the screen-pixel grid would blur
+}
+
 /** Toolbar buttons are drawn as pixel "build tiles" (see icons.js). */
 function drawToolTiles() {
     document.querySelectorAll('.tool, .tile-btn').forEach(b => {
@@ -881,6 +907,7 @@ function drawToolTiles() {
         }
         const name = b.dataset.tool || b.dataset.icon;
         drawToolTile(c, name, b.dataset.key, b.dataset.tool != null && b.dataset.tool === state.tool, pal()[state.fg]);
+        snapToDevicePixels(c);
     });
 }
 
@@ -1369,6 +1396,7 @@ function init() {
     try { showPreview = localStorage.getItem('bitpainter.preview') !== '0'; } catch (e) { /* ignore */ }
     setPreview(showPreview);
     $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
+    drawLogo();
     setBrushSize(1);
     setSpray({});
     setTool('brush');
