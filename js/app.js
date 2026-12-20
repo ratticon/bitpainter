@@ -2313,7 +2313,7 @@ function fanBlurFrame(angle) {
 }
 
 function setupFanIcon() {
-    const c = $('fan-icon'), FULL = 7.5;                                // rad/s at full speed
+    const c = $('fan-icon'), FULL = 24;                                 // rad/s at full speed (about 4 turns a second)
     let angle = 0, speed = 0, target = 0, lastT = 0, raf = 0, lastKey = '', strobe = 0;
     const draw = () => {
         if (speed > FULL * 0.9) {                                       // third stage: the strobing bowtie
