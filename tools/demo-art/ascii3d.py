@@ -1,134 +1,180 @@
-"""3D ASCII logo demo, in the oldschool "ascii group" style: hollow letters outlined with
-plain _ / \\ | characters, shaded sides in blue, inside a striped grey frame with dirt and
-a credits bar. Letters are drawn on a block grid, then slanted: vertical edges become '/',
-horizontal edges '_', and a blue hatched copy pushed down the slant gives the 3D sides."""
-import sys, os, random
+"""3D ASCII logo demo, redone crisp and cyberpunk: "RATTICON" as hollow tube letters traced
+in single box-drawing lines (bright cyan), with a dark cyan copy one cell down and right for
+depth. Circuit traces run off the letters to the edges, and a terminal box sits underneath.
+One color ramp (dark cyan, cyan, white) plus gray on black, lots of empty space.
+
+Letters are drawn on a pixel grid. Their outline is traced on the lattice between pixels
+(marching squares): each lattice point gets the box-drawing character whose arms follow the
+edges that meet there, so corners and joins always line up."""
+import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import Art
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# chunky lowercase letters on the unslanted grid: 9 rows (2 for ascenders), strokes 3 wide
+
 LETTERS = {
-    'r': ["", "", "######", "######", "###.##", "###", "###", "###", "###"],
-    'a': ["", "", "########", ".....###", "########", "###..###", "###..###", "###..###", "########"],
-    't': ["###", "###", "######", "###", "###", "###", "###", "###", "######"],
-    'i': ["###", "", "###", "###", "###", "###", "###", "###", "###"],
-    'c': ["", "", "#######", "###", "###", "###", "###", "###", "#######"],
-    'o': ["", "", "########", "###..###", "###..###", "###..###", "###..###", "###..###", "########"],
-    'n': ["", "", "########", "###..###", "###..###", "###..###", "###..###", "###..###", "###..###"],
+    'R': ["######",
+          "##..##",
+          "##..##",
+          "######",
+          "#####.",
+          "##.###",
+          "##..##"],
+    'A': ["######",
+          "##..##",
+          "##..##",
+          "######",
+          "##..##",
+          "##..##",
+          "##..##"],
+    'T': ["######",
+          "..##..",
+          "..##..",
+          "..##..",
+          "..##..",
+          "..##..",
+          "..##.."],
+    'I': ["##"] * 7,
+    'C': ["######",
+          "##....",
+          "##....",
+          "##....",
+          "##....",
+          "##....",
+          "######"],
+    'O': ["######",
+          "##..##",
+          "##..##",
+          "##..##",
+          "##..##",
+          "##..##",
+          "######"],
+    'N': ["##...##",
+          "###..##",
+          "####.##",
+          "##.####",
+          "##..###",
+          "##...##",
+          "##...##"],
 }
 
+ARMS = {  # (up, down, left, right) -> single-line box character
+    (0, 0, 1, 1): '─', (1, 1, 0, 0): '│', (0, 1, 0, 1): '┌', (0, 1, 1, 0): '┐',
+    (1, 0, 0, 1): '└', (1, 0, 1, 0): '┘', (1, 1, 0, 1): '├', (1, 1, 1, 0): '┤',
+    (0, 1, 1, 1): '┬', (1, 0, 1, 1): '┴', (1, 1, 1, 1): '┼',
+    (0, 0, 0, 1): '─', (0, 0, 1, 0): '─', (1, 0, 0, 0): '│', (0, 1, 0, 0): '│',
+}
 
-def word_cells(word, gap=1):
-    filled, x = set(), 0
+FRONT, DEPTH, GLINT, TRACE, DIM, TEXT = 11, 3, 15, 3, 8, 7
+
+
+def word_pixels(word, gap=2):
+    px, x, starts = set(), 0, []
     for ch in word:
         rows = LETTERS[ch]
+        starts.append(x)
         for y, row in enumerate(rows):
             for dx, c in enumerate(row):
                 if c == '#':
-                    filled.add((x + dx, y))
+                    px.add((x + dx, y))
         x += max(len(r) for r in rows) + gap
-    return filled, x - gap
+    return px, x - gap, starts
 
 
-def outline(filled, rows):
-    """Slanted outline: vertical edges become '/', horizontal edges '_'. Row y is shifted
-    right by (rows - 1 - y) columns so the letters lean like italics."""
-    out = {}
-    s = lambda y: rows - 1 - y
-    for (x, y) in filled:
-        X = x + s(y)
-        out.setdefault((X, y), ' ')
-        if (x - 1, y) not in filled:
-            out[(X, y)] = '/'
-        if (x + 1, y) not in filled:
-            out[(X + 1, y)] = '/'
-        if (x, y + 1) not in filled and out.get((X, y)) == ' ':
-            out[(X, y)] = '_'
-    for (x, y) in filled:
-        if (x, y - 1) not in filled:
-            p = (x + s(y) + 1, y - 1)
-            if out.get(p, ' ') == ' ' and (x, y - 1) not in filled:
-                out[p] = '_'
-    return out
+def trace(px):
+    """Lattice point (i, j) is the top-left corner of pixel (i, j). Returns point -> arms."""
+    pts = {}
+    xs = [p[0] for p in px]; ys = [p[1] for p in px]
+    for j in range(min(ys), max(ys) + 2):
+        for i in range(min(xs), max(xs) + 2):
+            tl, tr = (i - 1, j - 1) in px, (i, j - 1) in px
+            bl, br = (i - 1, j) in px, (i, j) in px
+            arms = (int(tl != tr), int(bl != br), int(tl != bl), int(tr != br))
+            if any(arms):
+                pts[(i, j)] = arms
+    return pts
 
 
-def logo(a, word, x0, y0, rows=9, depth=1, dx=-1, face=None, hatch='\\', hcol=1):
-    filled, w = word_cells(word)
-    sh = lambda x, y: x + rows - 1 - y
-    front = outline(filled, rows)
-    covered = set(front) | {(sh(x, y), y) for (x, y) in filled}
-    # 3D side: the shape pushed down the slant, shown only where the front doesn't cover it,
-    # hatched with blue '\\' and closed off with a blue outline
-    for k in range(depth, 0, -1):
-        moved = {(x + dx * k, y + k) for (x, y) in filled}
-        back = outline(moved, rows)
-        inside = {(sh(x, y), y) for (x, y) in moved}
-        for p in inside | set(back):
-            if p in covered:
-                continue
-            ch = back.get(p, ' ')
-            if ch == ' ':
-                a.put(x0 + p[0], y0 + p[1], hatch, hcol)
-            else:
-                a.put(x0 + p[0], y0 + p[1], ch, 9)
-    if face:
-        for (x, y) in filled:
-            a.put(x0 + sh(x, y), y0 + y, face[0], face[1], 0)
-    for (X, y), ch in front.items():
-        if ch != ' ':
-            a.put(x0 + X, y0 + y, ch, 15, 0)
-    return front
+def touches(px, i, j):
+    return any(q in px for q in [(i - 1, j - 1), (i, j - 1), (i - 1, j), (i, j)])
 
 
-def frame(a):
-    G, D = 7, 8
-    w, h = a.w, a.h
-    for x in range(w):
-        a.put(x, 0, '▄', D); a.put(x, 1, '▀', G)
-        a.put(x, h - 2, '▄', G); a.put(x, h - 1, '▀', D)
-    for y in range(2, h - 2):
-        for x, c in [(0, '▐'), (1, '█'), (w - 2, '█'), (w - 1, '▌')]:
-            a.put(x, y, c, G if y % 2 else D)
-        a.put(2, y, '▌', D); a.put(w - 3, y, '▐', D)
-    for x in range(6, w - 6):
-        a.put(x, 2, '▀', D)
-    for (x, y) in [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)]:
-        a.put(x, y, '█', D)
+def logo(a, word, x0, y0):
+    px, w, starts = word_pixels(word)
+    front = trace(px)
+    back = trace({(x + 1, y + 1) for (x, y) in px})
+    for (i, j), arms in back.items():
+        if (i, j) not in front and not touches(px, i, j):   # hidden behind the front letters
+            a.put(x0 + i, y0 + j, ARMS[arms], DEPTH)
+    for (i, j), arms in front.items():
+        a.put(x0 + i, y0 + j, ARMS[arms], FRONT)
+    for s in starts:                                         # a white glint on each top-left corner
+        a.put(x0 + s, y0, '┌', GLINT)
+    return w + 2
+
+
+def wire(a, pts, col=TRACE, node_end='o'):
+    """Orthogonal circuit trace through the given points, with a node at the far end."""
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        if ya == yb:
+            for x in range(min(xa, xb), max(xa, xb) + 1):
+                a.put(x, ya, '─', col)
+        else:
+            for y in range(min(ya, yb), max(ya, yb) + 1):
+                a.put(xa, y, '│', col)
+    for k in range(1, len(pts) - 1):                         # bends
+        (xp, yp), (x, y), (xn, yn) = pts[k - 1], pts[k], pts[k + 1]
+        up = yp < y or yn < y; down = yp > y or yn > y
+        left = xp < x or xn < x; right = xp > x or xn > x
+        a.put(x, y, ARMS[(int(up), int(down), int(left), int(right))], col)
+    if node_end:
+        a.put(*pts[-1], node_end, col)
 
 
 def build():
     a = Art(80, 25)
-    frame(a)
-    rnd = random.Random(1940)
-    logo(a, 'ratticon', 7, 4, face=('░', 7))
+    X0, Y0 = 9, 5
+    logo(a, 'RATTICON', X0, Y0)          # 60 x 8 lattice, plus the depth copy
 
-    # dirt: $ . : ' ° around the logo, drippy $$$, under the baseline
-    def free(x, y):
-        return a.get(x, y) == ' '
-    for _ in range(46):
-        x, y = rnd.randrange(4, 76), rnd.choice([3, 3, 4, 4, 14, 15, 16])
-        if free(x, y):
-            a.put(x, y, rnd.choice(list("$$.:'°,`")), rnd.choice([7, 8, 8, 15]))
-    for x0 in (8, 27, 41, 61):
-        for i, s in enumerate(['$$$,', ' $$.', "  $'", '   .']):
-            for j, c in enumerate(s):
-                if c != ' ' and free(x0 + j, 14 + i):
-                    a.put(x0 + j, 14 + i, c, 7 if i == 0 else 8)
+    # top rule: a dim status line
+    for x in range(2, 78):
+        a.put(x, 1, '─', DIM)
+    a.put(1, 1, '┌', DIM); a.put(78, 1, '┐', DIM)
+    for x, s, c in [(4, '[ node 23 ]', TEXT), (55, '[ sector 0x7F ]', TEXT)]:
+        a.text(x, 1, s, c)
+    a.text(6, 1, 'node', DIM); a.text(57, 1, 'sector', DIM)
+    a.put(1, 2, '│', DIM); a.put(78, 2, '│', DIM)
 
-    # credits bar
-    y = 18
-    for x in range(5, 75):
-        a.put(x, y, '▄', 8); a.put(x, y + 1, '▀', 7)
-        a.put(x, y + 2, '▄', 1); a.put(x, y + 3, '─' if x % 4 else '═', 8)
-    for x in range(8, 72, 7):
-        a.put(x, y + 2, '▄', 9)
-    a.put(5, y, '▐', 7); a.put(74, y, '▌', 7)
-    for x, s in [(6, '/RATTiCON'), (31, 'BiTPAiNTER!ASCii'), (68, '/1993')]:
-        a.put(x - 1, y + 3, ' ', 0)
-        a.text(x, y + 3, s, 15, 0)
-        a.put(x + len(s), y + 3, ' ', 0)
-    a.text(70, 3, '°9', 7); a.text(5, 4, '!', 15)
+    # circuit traces off the letters: each starts at a tee soldered onto an outline
+    def pad(x, y, ch, col):
+        a.put(x, y, ch, col)
+    R = X0 + 60                                                # right edge of the depth copy
+    pad(X0, Y0 + 3, '┤', FRONT); wire(a, [(X0 - 1, Y0 + 3), (5, Y0 + 3), (5, Y0 + 9), (2, Y0 + 9)])
+    pad(X0, Y0 + 6, '┤', FRONT); wire(a, [(X0 - 1, Y0 + 6), (7, Y0 + 6), (7, Y0 + 11), (12, Y0 + 11)], node_end='•')
+    pad(R, Y0 + 2, '├', DEPTH); wire(a, [(R + 1, Y0 + 2), (73, Y0 + 2), (73, Y0 - 2), (76, Y0 - 2)])
+    pad(R, Y0 + 6, '├', DEPTH); wire(a, [(R + 1, Y0 + 6), (75, Y0 + 6), (75, Y0 + 10), (77, Y0 + 10)])
+    pad(X0 + 20, Y0 + 8, '┬', DEPTH); wire(a, [(X0 + 20, Y0 + 9), (X0 + 20, Y0 + 11), (X0 + 31, Y0 + 11)], node_end='•')
+    pad(X0 + 48, Y0 + 8, '┬', DEPTH); wire(a, [(X0 + 48, Y0 + 9), (X0 + 48, Y0 + 12), (X0 + 58, Y0 + 12)])
+    pad(X0 + 27, Y0, '┴', FRONT); wire(a, [(X0 + 27, Y0 - 1), (X0 + 27, Y0 - 2), (X0 + 36, Y0 - 2)], node_end='•')
+
+    # tagline, letter-spaced
+    tag = 'b i t p a i n t e r   //   a s c i i   e n g i n e'
+    a.ctext(Y0 + 14, tag, TEXT)
+    x = (80 - len(tag)) // 2
+    a.text(x + tag.index('//'), Y0 + 14, '//', FRONT)
+
+    # terminal box
+    bx0, bx1, by0 = 14, 65, 21
+    a.box(bx0, by0, bx1, by0 + 3, 'single', DIM)
+    a.text(bx0 + 2, by0, '[ ', DIM); a.text(bx0 + 4, by0, 'RATTiCON', FRONT); a.text(bx0 + 12, by0, ' ]', DIM)
+    a.text(bx1 - 12, by0, '[ 14400 ]', DIM); a.text(bx1 - 10, by0, '14400', TEXT)
+    a.text(bx0 + 2, by0 + 1, '>', FRONT); a.text(bx0 + 4, by0 + 1, 'carrier detect ........ link established', TEXT)
+    a.text(bx0 + 2, by0 + 2, '>', FRONT); a.text(bx0 + 4, by0 + 2, 'decrypting payload .... ', TEXT)
+    a.text(bx0 + 28, by0 + 2, 'ok', GLINT); a.put(bx0 + 31, by0 + 2, '█', FRONT)
+
+    # credits tag, set into the box's bottom border
+    a.text(bx1 - 17, by0 + 3, ' bp!ascii /1993 ', DIM)
+
     return a
 
 

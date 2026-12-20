@@ -17,7 +17,7 @@ DEMOS = [
     ('BBS login', 'amber CRT dial-up', bbs),
     ('Graffiti wall', 'graffiti on black', graffiti),
     ('Elite NFO', 'release info', nfo),
-    ('3D ASCII logo', 'oldschool ascii', ascii3d),
+    ('3D ASCII logo', 'circuit ascii', ascii3d),
 ]
 
 out = []
