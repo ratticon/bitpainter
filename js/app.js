@@ -985,7 +985,7 @@ document.querySelectorAll('#brush-size button').forEach(b => b.addEventListener(
 document.querySelectorAll('#spray-size button').forEach(b => b.addEventListener('click', () => { setSpray({ size: +b.dataset.size }); b.blur(); }));
 document.querySelectorAll('#spray-flow button').forEach(b => b.addEventListener('click', () => { setSpray({ flow: +b.dataset.flow }); b.blur(); }));
 $('spray-build').addEventListener('change', e => { setSpray({ build: e.target.checked }); e.target.blur(); });
-$('rect-filled').addEventListener('change', e => e.target.blur());
+$('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTiles(); });
 
 // The UI text uses the 8x16 VGA webfont at 16px. On a 150% display that is 1.5 screen pixels per
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
@@ -1061,7 +1061,8 @@ function drawToolTiles() {
             c.className = 'tile';
             b.replaceChildren(c);
         }
-        const name = b.dataset.tool || b.dataset.icon;
+        let name = b.dataset.tool || b.dataset.icon;
+        if (name === 'rect' && $('rect-filled').checked) name = 'rectFilled';
         drawToolTile(c, name, b.dataset.key, b.dataset.tool != null && b.dataset.tool === state.tool, pal()[state.fg]);
         snapToDevicePixels(c);
     });
@@ -1657,6 +1658,16 @@ try {
 } catch (e) { /* older browser: falls back to monospace */ }
 
 // Panel sections fold up when their heading is clicked; remembered between visits.
+/** "?" buttons in section headings show or hide that section's hint (hidden by default, to save room). */
+document.querySelectorAll('#panel h2 .help-btn').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();   // don't fold the section
+    const hint = $(b.getAttribute('aria-controls')), sec = b.closest('section');
+    if (sec.classList.contains('collapsed')) { sec.classList.remove('collapsed'); hint.hidden = false; }
+    else hint.hidden = !hint.hidden;
+    b.setAttribute('aria-expanded', String(!hint.hidden));
+    b.blur();
+}));
+
 function setupPanelSections() {
     let folded = [];
     try { folded = JSON.parse(localStorage.getItem('bitpainter.folded') || '["info"]'); } catch (e) { /* ignore */ }

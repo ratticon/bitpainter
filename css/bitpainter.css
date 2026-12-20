@@ -143,6 +143,9 @@ main {
     margin: 0 0 6px;
     text-transform: uppercase;
 }
+#panel h2 .help-btn { float: right; padding: 0 5px; line-height: 14px; font-size: 14px; border-color: #444; color: var(--dim); text-transform: none; }
+#panel h2 .help-btn:hover, #panel h2 .help-btn[aria-expanded="true"] { color: var(--green); border-color: var(--green); }
+#panel .hint[hidden] { display: none; }
 #panel h2 small { color: var(--dim); text-transform: none; font-size: 16px; margin-left: 6px; }
 #panel label { display: block; margin: 4px 0; }
 #panel .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
