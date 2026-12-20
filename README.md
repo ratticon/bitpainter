@@ -98,7 +98,8 @@ So-called "smart phones" need not apply. Bitpainter is built for the full man-mo
 | key | action |
 | --- | --- |
 | B H T L R S F I | brush, half-block, text, line, rect, spray, fill, pick |
-| 1 2 3 | brush (or spray) size |
+| 1 2 3 | brush or spray size, fill pattern spacing |
+| click the current tool again | fold its options out of the way |
 | Alt+click | pick glyph and colors from a cell (any tool) |
 | right-click | erase (brush/line/rect/fill), or paint the bg color (half-block) |
 | F1–F10 | select a block glyph, or type it in text mode |
@@ -107,7 +108,7 @@ So-called "smart phones" need not apply. Bitpainter is built for the full man-mo
 | G | toggle grid |
 | P | toggle 1× preview |
 | + / - or mouse wheel over the canvas | zoom |
-| Space + drag, or middle-drag | pan around the canvas |
+| Space + drag, or middle-drag | pan around the canvas (there's room to slide it out from under the tool options at any zoom) |
 | Ctrl+Z, Ctrl+Y | undo, redo |
 | Ctrl+S | save .json |
 | Text mode | type, arrows, Enter (returns to the start column), Backspace, Esc to leave |

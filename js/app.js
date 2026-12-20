@@ -164,7 +164,20 @@ function sizeCanvases() {
     overlay.style.height = (h * CH * z) / d + 'px';
     $('canvas-wrap').style.width = sw / d + 'px';
     $('canvas-wrap').style.height = sh / d + 'px';
+    padStage();
     snapToDevicePixels($('canvas-wrap'));
+}
+
+/** Room around the canvas, like a pasteboard, so it can always be panned out from under the
+ *  tool options or the preview, even when it fits on screen. Keeps the view where it was. */
+function padStage() {
+    const stage = $('stage'), wrap = $('canvas-wrap');
+    const px = Math.round(stage.clientWidth * 0.6), py = Math.round(stage.clientHeight * 0.6);
+    const ox = parseFloat(wrap.style.marginLeft) || 0, oy = parseFloat(wrap.style.marginTop) || 0;
+    if (px === ox && py === oy) return;
+    wrap.style.margin = `${py}px ${px}px`;
+    stage.scrollLeft += px - ox;
+    stage.scrollTop += py - oy;
 }
 
 /** Nudges an element by a fraction of a CSS pixel so its top-left sits exactly on a screen pixel. */
@@ -1925,7 +1938,25 @@ document.addEventListener('drop', e => {
 // ------------------------------------------------------------------ wiring
 
 document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => actions[b.dataset.action]()));
-document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
+    // clicking the tool you already have folds its options away (and back)
+    if (b.dataset.tool === state.tool) foldToolOptions(!toolOptsFolded);
+    else setTool(b.dataset.tool);
+}));
+// The options flyout folds to just its title, so it stops hiding the art behind it.
+let toolOptsFolded = false;
+try { toolOptsFolded = localStorage.getItem('bitpainter.optsFolded') === '1'; } catch (e) { /* ignore */ }
+function foldToolOptions(on) {
+    toolOptsFolded = on;
+    $('tool-options').classList.toggle('folded', on);
+    try { localStorage.setItem('bitpainter.optsFolded', on ? '1' : '0'); } catch (e) { /* ignore */ }
+    if (!on) drawFillPreview();
+}
+foldToolOptions(toolOptsFolded);
+document.querySelectorAll('#tool-options h2').forEach(h => {
+    h.title = 'Fold or unfold the options (or click the tool again)';
+    h.addEventListener('click', () => foldToolOptions(!toolOptsFolded));
+});
 // Keep keyboard shortcuts working after clicking a button.
 document.querySelectorAll('button').forEach(b => b.addEventListener('mouseup', () => b.blur()));
 
@@ -2131,7 +2162,7 @@ function init() {
     applyUiZoom();
     new ResizeObserver(() => snapUi()).observe(document.querySelector('main'));
     // the stage also changes size without a window resize (docked preview widening the panel, folding)
-    new ResizeObserver(() => snapToDevicePixels($('canvas-wrap'))).observe($('stage'));
+    new ResizeObserver(() => { padStage(); snapToDevicePixels($('canvas-wrap')); }).observe($('stage'));
     document.fonts.ready.then(() => snapUi());
     drawLogo();
     setBrushSize(1);
