@@ -196,7 +196,7 @@ function watchDpr() {
     mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); applyUiZoom(); drawToolTiles(); drawLogo(); drawGlyphPicker(); placeToolOptions(); watchDpr(); }, { once: true });
 }
 watchDpr();
-window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); snapToDevicePixels($('save-icon'), uiZoom); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
+window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); snapToDevicePixels($('save-icon'), uiZoom); if (window.drawSoundIcon) drawSoundIcon(); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
 
 function renderCell(x, y) {
     const d = state.doc, i = d.idx(x, y);
@@ -1445,6 +1445,7 @@ function applyUiZoom() {
     for (const sel of UI_ZOOMED) { const el = document.querySelector(sel); if (el) el.style.zoom = uiZoom === 1 ? '' : uiZoom; }
     snapUi();
     placeZoomBar();
+    if (window.drawSoundIcon) drawSoundIcon();
 }
 /** Puts the zoomed text areas on whole screen pixels, so their text lands on the pixel grid. */
 function snapUi() {
@@ -2264,12 +2265,33 @@ function setupPanelSections() {
 // Sound: a real mouse clicks wherever you click, a Model M clacks on every key, and the first
 // click or key press powers the machine on (browsers allow no audio before that).
 function setupSound() {
-    const btn = $('sound-button');
-    const show = () => { btn.textContent = BP_SOUND.enabled ? '♪ on' : '♪ off'; btn.classList.toggle('off', !BP_SOUND.enabled); };
+    const btn = $('sound-button'), pop = $('sound-pop'), vol = $('sound-vol'), mute = $('sound-mute');
+    const show = () => {
+        const on = BP_SOUND.enabled && BP_SOUND.volume > 0;
+        drawPixelIcon($('sound-icon'), on ? BP_SPEAKER : BP_SPEAKER_MUTED, btn.matches(':hover') || !pop.hidden ? getComputedStyle(document.documentElement).getPropertyValue('--green') : '#000', uiZoom);
+        snapToDevicePixels($('sound-icon'), uiZoom);
+        vol.value = Math.round(BP_SOUND.volume * 100);
+        $('sound-vol-val').textContent = vol.value + '%';
+        mute.checked = !BP_SOUND.enabled;
+        btn.title = on ? 'Sound: volume and mute' : 'Sound is off: click for volume and mute';
+    };
+    window.drawSoundIcon = show;
+    const setOpen = open => { pop.hidden = !open; btn.setAttribute('aria-expanded', open); show(); };
+    btn.addEventListener('click', e => { e.stopPropagation(); setOpen(pop.hidden); btn.blur(); });
+    btn.addEventListener('pointerenter', () => setTimeout(show));
+    btn.addEventListener('pointerleave', () => setTimeout(show));
+    document.addEventListener('click', e => { if (!e.target.closest('#sound-menu')) setOpen(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) setOpen(false); });
+    vol.addEventListener('input', () => {
+        BP_SOUND.volume = vol.value / 100;
+        if (vol.value > 0 && !BP_SOUND.enabled) BP_SOUND.enabled = true;   // turning it up unmutes
+        show();
+    });
+    vol.addEventListener('change', () => { BP_SOUND.play('info'); vol.blur(); });   // hear the new level
+    mute.addEventListener('change', () => { BP_SOUND.enabled = !mute.checked; show(); mute.blur(); if (BP_SOUND.enabled) BP_SOUND.play('info'); });
     show();
-    btn.addEventListener('click', () => { BP_SOUND.enabled = !BP_SOUND.enabled; show(); btn.blur(); if (BP_SOUND.enabled) BP_SOUND.play('info'); });
     document.addEventListener('pointerdown', e => {
-        if (e.target === btn) return;
+        if (e.target.closest('#sound-menu')) return;   // don't boot while you're reaching for the volume
         BP_SOUND.boot();
         if (e.pointerType === 'mouse') BP_SOUND.play('click');
     }, true);

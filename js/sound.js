@@ -7,8 +7,14 @@
 
 const BP_SOUND = (() => {
     let ctx = null, master = null;
-    let enabled = true;
-    try { enabled = localStorage.getItem('bitpainter.sound') !== '0'; } catch (e) { /* ignore */ }
+    // Volume 0..1 scales the mix; 1 is the original level, and Ben's pick (0.8) is the default.
+    const FULL = 0.6;
+    let enabled = true, volume = 0.8;
+    try {
+        enabled = localStorage.getItem('bitpainter.sound') !== '0';
+        const v = parseFloat(localStorage.getItem('bitpainter.volume'));
+        if (v >= 0 && v <= 1) volume = v;
+    } catch (e) { /* ignore */ }
     let clickBuf = null, keyBuf = null, mouseBuf = null;
 
     function audio() {
@@ -17,7 +23,7 @@ const BP_SOUND = (() => {
             if (!AC) return null;
             ctx = new AC();
             master = ctx.createGain();
-            master.gain.value = 0.6;
+            master.gain.value = FULL * volume;
             master.connect(ctx.destination);
             clickBuf = createNoiseBuffer(ctx, 0.015, 'white');
             keyBuf = createNoiseBuffer(ctx, 0.04, 'white');
@@ -433,6 +439,12 @@ const BP_SOUND = (() => {
         play,
         /** The power-on sequence, once per page load, at the first click or key press. */
         boot() { if (booted || !enabled) return; booted = true; play('boot'); },
+        get volume() { return volume; },
+        set volume(v) {
+            volume = Math.max(0, Math.min(1, v));
+            try { localStorage.setItem('bitpainter.volume', String(volume)); } catch (e) { /* ignore */ }
+            if (master) master.gain.setTargetAtTime(FULL * volume, ctx.currentTime, 0.02);
+        },
         get enabled() { return enabled; },
         set enabled(on) {
             enabled = on;

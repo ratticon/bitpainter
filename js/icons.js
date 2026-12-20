@@ -357,3 +357,29 @@ function drawPixelIcon(canvas, rows, colour, uiZoom = 1) {
     ctx.fillStyle = colour;
     rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') ctx.fillRect(x * s, y * s, s, s); }));
 }
+
+/** Header sound button: a speaker with sound waves, or crossed out when muted. */
+const BP_SPEAKER = [
+    '....#.......',
+    '...##....#..',
+    '..#.#..#..#.',
+    '###.#...#.#.',
+    '#...#.#.#..#',
+    '#...#.#.#..#',
+    '#...#.#.#..#',
+    '###.#...#.#.',
+    '..#.#..#..#.',
+    '...##....#..',
+    '....#.......'];
+const BP_SPEAKER_MUTED = [
+    '....#.......',
+    '...##.......',
+    '..#.#.......',
+    '###.#.#...#.',
+    '#...#..#.#..',
+    '#...#...#...',
+    '#...#..#.#..',
+    '###.#.#...#.',
+    '..#.#.......',
+    '...##.......',
+    '....#.......'];

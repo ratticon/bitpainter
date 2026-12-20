@@ -40,7 +40,15 @@
                     <select id="png-scale" hidden><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select>
                 </span>
             </span>
-            <button type="button" id="sound-button" title="Sound on/off: the clicks, clacks and drives of a 90s desk">♪ on</button>
+            <span id="sound-menu">
+                <button type="button" id="sound-button" aria-haspopup="true" aria-expanded="false" title="Sound: volume and mute"><canvas id="sound-icon" aria-hidden="true"></canvas></button>
+                <span id="sound-pop" hidden title="The clicks, clacks and drives of a 90s desk">
+                    <span class="pop-head">Volume:</span>
+                    <span class="vol-track"><input type="range" id="sound-vol" min="0" max="100" step="5" aria-label="volume"></span>
+                    <span id="sound-vol-val"></span>
+                    <label><input type="checkbox" id="sound-mute"> mute</label>
+                </span>
+            </span>
         </nav>
         <input type="file" id="file-input" accept=".json,.ans,.asc,.nfo,.diz,.txt" hidden>
     </header>
