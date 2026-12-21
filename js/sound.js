@@ -256,19 +256,21 @@ const BP_SOUND = (() => {
 
     // ---------------------------------------------------------------- the effects
 
+    /** One half of a mouse click: a bright tick over a duller body. ps = pitch scale, gs = gain scale. */
+    function mouseClick(t, ps, gs) {
+        const dest = bus(1.0), body = 0.65, pitch = 1500;
+        burst(dest, pitch * ps, 3.0, 0.85 * gs, 0.0008, 0.0077, t, mouseBuf);
+        burst(dest, 480 * ps, 3.5, 0.58 * body * gs, 0.0012, 0.0128, t, mouseBuf);
+    }
+
     const fx = {
         boot(t) { synthBoot(ctx, bus(0.8), PARAMS_BOOT, t); },   // Ben: the boot 20% down
 
-        /** 90s IntelliMouse button: press, and the lighter release (ratticon). */
-        click(t) {
-            const dest = bus(1.0), body = 0.65, pitch = 1500;
-            const makeClick = (tt, ps, gs) => {
-                burst(dest, pitch * ps, 3.0, 0.85 * gs, 0.0008, 0.0077, tt, mouseBuf);
-                burst(dest, 480 * ps, 3.5, 0.58 * body * gs, 0.0012, 0.0128, tt, mouseBuf);
-            };
-            makeClick(t, 1.0, 1.0);
-            makeClick(t + 0.055, 1.18, 0.65);
-        },
+        /** 90s IntelliMouse button (ratticon): the press, and the lighter, higher release. The editor plays
+         *  them on the real mouse down and mouse up, so a held button stays held. */
+        clickDown(t) { mouseClick(t, 1.0, 1.0); },
+        clickUp(t) { mouseClick(t, 1.18, 0.65); },
+        click(t) { mouseClick(t, 1.0, 1.0); mouseClick(t + 0.055, 1.18, 0.65); },   // both at once
 
         /** IBM Model M buckling spring key: snap, spring ping, stabilizer rattle, case thock,
          *  upstroke clack (ratticon). A little random pitch so fast typing isn't a machine gun. */
@@ -544,7 +546,7 @@ const BP_SOUND = (() => {
         if (!audio()) return;
         const now = ctx.currentTime;
         // don't stack the same effect on itself (held keys, double clicks)
-        const gap = { click: 0.03, key: 0.025, space: 0.05, enter: 0.05, backspace: 0.05 }[name] ?? 0.12;
+        const gap = { click: 0.03, clickDown: 0.03, clickUp: 0.03, key: 0.025, space: 0.05, enter: 0.05, backspace: 0.05 }[name] ?? 0.12;
         if (last[name] && now - last[name] < gap) return;
         last[name] = now;
         fx[name](now + 0.005);

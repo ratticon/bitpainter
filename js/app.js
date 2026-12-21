@@ -2411,11 +2411,20 @@ function setupSound() {
         if (BP_SOUND.enabled && wasBooted) BP_SOUND.play('info');
     });
     show();
+    // the mouse button clicks down when you press it and up when you let go, like the real thing
+    let mouseHeld = false;
     document.addEventListener('pointerdown', e => {
         if (e.target.closest('#sound-menu, #splash')) return;   // don't boot while you're reaching for the volume (or choosing on the welcome screen)
         BP_SOUND.boot();
-        if (e.pointerType === 'mouse') BP_SOUND.play('click');
+        if (e.pointerType === 'mouse') { BP_SOUND.play('clickDown'); mouseHeld = true; }
     }, true);
+    const release = e => {
+        if (!mouseHeld || e.pointerType !== 'mouse') return;
+        mouseHeld = e.buttons !== 0;              // with two buttons down, the click up waits for the last one
+        if (!mouseHeld) BP_SOUND.play('clickUp');
+    };
+    document.addEventListener('pointerup', release, true);
+    document.addEventListener('pointercancel', release, true);
     document.addEventListener('keydown', e => {
         if (e.repeat) return;
         BP_SOUND.boot();
