@@ -1587,7 +1587,10 @@ function centerView() {
     padStage();   // the pasteboard margins must be there, or the scroll gets clamped
     stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
     stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
-    snapToDevicePixels($('canvas-wrap'));
+    // a piece taller than the view starts at its top, the way you'd read it, not halfway down
+    const wrap = $('canvas-wrap'), wr = wrap.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    if (wr.height > sr.height - 2 * 24) stage.scrollTop += wr.top - sr.top - 24;
+    snapToDevicePixels(wrap);
 }
 
 function buildPalette() {
