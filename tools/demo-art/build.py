@@ -4,6 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import re
 import gothic, bbs, graffiti, nfo, ascii3d
+import ball, cracktro, bombs, mountain, dungeon, loader
 
 # Palette each demo opens in, by name from js/palettes.js (Ben's pick for Gothic: Neon night).
 PALETTE_FOR = {'Gothic': 'Neon night'}
@@ -20,6 +21,14 @@ DEMOS = [
     ('Elite NFO', 'release info', nfo),
     # Ben reworked the generated ascii3d.py art by hand in Bitpainter (and picked the Blood palette); his saved .json is the demo now.
     ('CRiMZ0N HEYZ', 'circuit ascii', 'circuit.json'),   # Ben's name for it; also the startup art
+    # One for each of the other machines: nods to their famous pictures, all drawn from scratch.
+    # No real logos or brand names in the art itself (Ben's rule); the names here are just for the menu.
+    ('Amiga bounce', 'red and white ball', ball),
+    ('C64 cracktro', 'logo, greetz and a scroller', cracktro),
+    ('ST bombs', 'crash bombs, tagged', bombs),
+    ('Atari mountain', 'color bands', mountain),
+    ('Apple II dungeon', 'green wireframe', dungeon),
+    ('Spectrum tape', 'loading screen', loader),
 ]
 
 out = []
