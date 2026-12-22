@@ -288,8 +288,8 @@ body > footer { grid-row: 4; }
 .form-dlg h2 { margin: 0; font-size: 16px; font-weight: normal; color: var(--green); text-transform: uppercase; }
 .form-dlg p { margin: 0; color: #aaa; max-width: 40ch; }
 .form-dlg label { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
-.form-dlg input { flex: 1; max-width: 26ch; background: #000; color: var(--green); border: 1px solid #444; font: inherit; padding: 2px 6px; }
-.form-dlg input:focus { border-color: var(--green); outline: none; }
+.form-dlg input, .form-dlg select { flex: 1; max-width: 30ch; background: #000; color: var(--green); border: 1px solid #444; font: inherit; padding: 2px 6px; }
+.form-dlg input:focus, .form-dlg select:focus { border-color: var(--green); outline: none; }
 .form-dlg .row { margin-top: 4px; }
 
 /* palette picker with a colour strip per palette */

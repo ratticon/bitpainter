@@ -2012,6 +2012,36 @@ function resizeCanvas(cols, rows) {
     afterDocReplaced();
 }
 
+// The sizes offered in canvas setup: what scene art usually comes in, then the text screens of the old
+// machines, as [columns, rows, name]. The group for the current font's machine is preferred when several fit.
+const CANVAS_SIZES = {
+    'scene art': [[80, 25, 'one screen'], [80, 50, 'two screens'], [80, 100, 'tall scroller'], [160, 50, 'wide'], [45, 10, 'FILE_ID.DIZ']],
+    'DOS': [[80, 25, 'DOS screen'], [40, 25, 'DOS 40 columns'], [80, 43, 'EGA'], [80, 50, 'VGA'], [132, 43, 'SVGA']],
+    'Amiga': [[80, 25, 'Amiga NTSC'], [80, 32, 'Amiga PAL'], [80, 64, 'Amiga PAL laced']],
+    'Commodore': [[40, 25, 'C64'], [80, 25, 'C128'], [22, 23, 'VIC-20']],
+    'Atari': [[40, 24, 'Atari 800, XL, XE'], [40, 25, 'Atari ST low'], [80, 25, 'Atari ST med/high']],
+    'others': [[40, 24, 'Apple II'], [32, 24, 'ZX Spectrum']],
+};
+{
+    const sel = $('doc-size');
+    sel.add(new Option('custom', ''));
+    for (const [group, sizes] of Object.entries(CANVAS_SIZES)) {
+        const og = document.createElement('optgroup');
+        og.label = group;
+        for (const [w, h, name] of sizes) og.append(new Option(`${w}×${h}`.padEnd(8, '\u00a0') + name, `${w}x${h}`));
+        sel.append(og);
+    }
+    sel.addEventListener('change', () => { if (sel.value) [$('doc-w').value, $('doc-h').value] = sel.value.split('x'); });
+    for (const id of ['doc-w', 'doc-h']) $(id).addEventListener('input', matchCanvasSize);
+}
+/** Points the size list at the entry for the columns and rows typed in, or at "custom". */
+function matchCanvasSize() {
+    const sel = $('doc-size'), size = `${$('doc-w').value}x${$('doc-h').value}`;
+    const machine = { PC: 'DOS', Amiga: 'Amiga', C64: 'Commodore' }[fontGroup(state.fontName)];
+    const fits = [...sel.options].filter(o => o.value === size);
+    (fits.find(o => o.parentElement.label === machine) || fits[0] || sel.options[0]).selected = true;
+}
+
 const actions = {
     async new() {
         if (!(await confirmBox('Clear the canvas? (You can still undo.)'))) return;
@@ -2072,6 +2102,7 @@ const actions = {
         const dlg = $('canvas-dlg');
         $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
         dlg.returnValue = '';
+        matchCanvasSize();
         dlg.onclose = () => { if (dlg.returnValue === 'ok') resizeCanvas(+$('doc-w').value, +$('doc-h').value); };
         dlg.showModal();
         $('doc-w').focus(); $('doc-w').select();
