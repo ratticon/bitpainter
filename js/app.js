@@ -1571,7 +1571,6 @@ function setPanelOpen(on) {
     panelOpen = on;
     document.querySelector('main').classList.toggle('panel-closed', !on);
     const tab = $('panel-tab');
-    tab.firstChild.textContent = on ? '►' : '◄';
     tab.title = on ? 'Fold the side panel away' : 'Open the side panel';
     tab.setAttribute('aria-expanded', String(on));
     snapUi();

@@ -133,15 +133,18 @@ main {
 }
 #overlay { cursor: crosshair; touch-action: none; }
 
-/* the long, thin tab on the panel's edge folds the panel away */
+/* the long, thin tab on the panel's edge folds the panel away: three chevrons in the panel's own gray,
+   so it doesn't read as another scrollbar */
 #panel-tab {
     display: flex; align-items: center; justify-content: center;
     width: 14px; min-width: 0; padding: 0; border: solid #333; border-width: 0 1px; overflow: hidden;
-    background: #000; color: var(--green);
+    background: var(--panel); color: var(--green);
     touch-action: manipulation;
 }
 #panel-tab:hover, #panel-tab:focus-visible { background: var(--green); color: #000; outline: none; }
 @media (pointer: coarse) { #panel-tab { width: 28px; } }   /* room for a finger */
+#panel-tab svg { display: block; fill: currentColor; }
+main.panel-closed #panel-tab svg { transform: scaleX(-1); }   /* point the way the panel will go */
 main.panel-closed #panel { display: none; }
 
 #panel {
