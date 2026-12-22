@@ -93,6 +93,22 @@ const BP_TRANSITIONS = (() => {
         };
     }
 
+    /** Power-on: a machine's startup screen (old, see bootscreens.js) draws in from the top over what was
+     *  there before (under), stays for the rest of the hold, then melts away. */
+    function boot(g) {
+        const { ctx, old, under, hold } = g, away = melt(g), DRAW = 0.25, STEPS = 25;
+        return {
+            duration: away.duration,
+            frame(t) {
+                if (t >= hold) return away.frame(t);
+                const h = Math.round(g.h * Math.min(STEPS, Math.floor(t / DRAW * STEPS)) / STEPS);
+                if (under) ctx.drawImage(under, 0, 0);
+                else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, g.w, g.h); }
+                if (h > 0) ctx.drawImage(old, 0, 0, g.w, h, 0, 0, g.w, h);
+            },
+        };
+    }
+
     /** Baud-rate draw: the art streams in cell by cell, left to right and top to bottom, like an ANSI
      *  coming down a modem, with the cursor riding along at the end. */
     function baud(g) {
@@ -165,16 +181,17 @@ const BP_TRANSITIONS = (() => {
         };
     }
 
-    /** No entrance takes longer than this (Ben); longer ones are played faster. A held BIOS screen is extra. */
+    /** No entrance takes longer than this (Ben); longer ones are played faster. A held startup screen is extra. */
     const MAX = 1.0;
 
-    const KINDS = { rain, ripple, melt, baud, fizzle, mosaic, blinds };
+    const KINDS = { rain, ripple, melt, boot, baud, fizzle, mosaic, blinds };
     let running = null;
 
     /** Plays a transition over `screen` (the real screen canvas). kind: one of BP_TRANSITIONS.kinds.
-     *  old: an optional canvas with the picture that was there before (the melt drips it away);
-     *  hold: seconds to show it still before it starts to go. */
-    function play(kind, { screen, cols, rows, cw, ch, old, hold }) {
+     *  old: an optional canvas with the picture that was there before (the melt drips it away),
+     *  or the startup screen for boot; under: what the startup screen draws in over;
+     *  hold: seconds to show it before it starts to go. */
+    function play(kind, { screen, cols, rows, cw, ch, old, under, hold }) {
         stop();
         if (!KINDS[kind]) return;
         const fx = document.createElement('canvas');
@@ -184,7 +201,7 @@ const BP_TRANSITIONS = (() => {
         screen.after(fx);
         const ctx = fx.getContext('2d');
         ctx.imageSmoothingEnabled = false;
-        const g = { ctx, src: screen, old, hold, cols, rows, cw, ch, w: fx.width, h: fx.height };
+        const g = { ctx, src: screen, old, under, hold, cols, rows, cw, ch, w: fx.width, h: fx.height };
         const anim = KINDS[kind](g), lead = hold || 0;
         const speed = Math.max(1, (anim.duration - lead) / MAX);
         const total = lead + (anim.duration - lead) / speed;

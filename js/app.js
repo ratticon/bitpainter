@@ -2725,51 +2725,33 @@ function setupFavicon() {
     let on = true;
     setInterval(() => { on = !on; link.href = FAVICON_FRAMES[on ? 0 : 1]; }, 530);
 }
-/** The art arrives with a random flourish: glyph rain, characters rippling on a pond, or a screen
- *  melt (never the same one twice running; no flashes). old: the picture that was there before, for the
- *  melt; at startup there is none, so it melts away a BIOS power-on screen instead. */
+/** The art arrives with a random flourish (never the same one twice running; no flashes). old: the
+ *  picture that was there before, for the melt. The boot shows a machine's startup screen first: the
+ *  machine the opened art is from, or at startup, where there is no old picture to melt, any of them. */
 function canvasIntro(old) {
     const wrap = $('canvas-wrap');
     wrap.classList.remove('crt-off');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let last = null;
-    try { last = localStorage.getItem('bitpainter.intro'); } catch (e) { /* ignore */ }
-    const pool = BP_TRANSITIONS.kinds.filter(k => k !== last);
-    const kind = window.BP_FORCE_INTRO || pool[Math.floor(Math.random() * pool.length)];
-    BP_LOG('intro', kind, old ? 'over the previous picture' : '');
-    try { localStorage.setItem('bitpainter.intro', kind); } catch (e) { /* ignore */ }
-    const z = state.zoom, boot = kind === 'melt' && !old;
+    const stored = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+    const store = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* ignore */ } };
+    const pickNot = (list, last) => { const l = list.filter(k => k !== last); return l[Math.floor(Math.random() * l.length)]; };
+    const last = stored('bitpainter.intro');
+    // with nothing to melt, the melt's turn goes to the boot
+    const kinds = old || last !== 'boot' ? BP_TRANSITIONS.kinds : BP_TRANSITIONS.kinds.filter(k => k !== 'melt');
+    let kind = window.BP_FORCE_INTRO || pickNot(kinds, last);
+    if (kind === 'melt' && !old) kind = 'boot';
+    store('bitpainter.intro', kind);
+    const z = state.zoom, opts = { old };
     placeScreen();
-    BP_TRANSITIONS.play(kind, { screen: screenCanvas, cols: screenWin.cols, rows: screenWin.rows, cw: CW * z, ch: CH * z,
-        old: boot ? postScreen() : old, hold: boot ? 0.6 : 0 });
-}
-/** A BIOS power-on screen in the current font and palette, for the melt to drip away at startup. */
-function postScreen() {
-    const c = document.createElement('canvas');
-    c.width = screenCanvas.width; c.height = screenCanvas.height;
-    const ctx = c.getContext('2d'), z = state.zoom, map = uniMap(state.fontName), d = state.doc;
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = pal()[0]; ctx.fillRect(0, 0, c.width, c.height);
-    const lines = [
-        [15, 'bitpainter BIOS v1.1.0'],
-        [7, '(C) 1993 X0PTIS Systems'],
-        [7, ''],
-        [7, 'Main Processor : 80486DX2-66'],
-        [7, 'Memory Test    : 640K OK'],
-        [7, `Display        : ${state.fontName}, 16 colors`],
-        [7, `Canvas         : ${d.w} x ${d.h} cells`],
-        [7, 'Charsets       : 7 machines ... OK'],
-        [7, ''],
-        [15, 'Starting bitpainter...'],
-    ];
-    lines.forEach(([fg, text], y) => {
-        if (y + 1 >= screenWin.rows) return;
-        [...text].forEach((ch, x) => {
-            const code = map.get(ch) ?? map.get(ch.toUpperCase());
-            if (code != null && x + 1 < screenWin.cols) drawGlyph(ctx, code, fg, null, (x + 1) * CW * z, (y + 1) * CH * z, z);
-        });
-    });
-    return c;
+    if (kind === 'boot') {
+        const machine = window.BP_FORCE_MACHINE || (old ? fontGroup(state.fontName) : pickNot(BP_BOOT.machines, stored('bitpainter.boot')));
+        store('bitpainter.boot', machine);
+        opts.old = BP_BOOT.screen(machine, screenCanvas.width, screenCanvas.height, { font: state.fontName, w: state.doc.w, h: state.doc.h });
+        opts.under = old;
+        opts.hold = 0.6;
+        BP_LOG('intro', kind, machine);
+    } else BP_LOG('intro', kind, old ? 'over the previous picture' : '');
+    BP_TRANSITIONS.play(kind, { screen: screenCanvas, cols: screenWin.cols, rows: screenWin.rows, cw: CW * z, ch: CH * z, ...opts });
 }
 /** A copy of what the screen canvas shows now (the melt drips it away when a new piece opens). */
 function snapshotScreen() {
