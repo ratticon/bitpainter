@@ -1,7 +1,7 @@
 # Bundled fonts
 
 The bitmap fonts in `js/fonts.js` (and the webfonts generated from them in `js/webfont.js`)
-come from three places. `tools/fonts/build_fonts.py` rebuilds those files from the originals.
+come from four places. `tools/fonts/build_fonts.py` rebuilds those files from the originals.
 
 ## PC: IBM VGA, PS/2, EGA, CGA
 
@@ -40,6 +40,15 @@ Topaz is the Amiga system font from Commodore. libansilove's licence:
     CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
     ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
     POSSIBILITY OF SUCH DAMAGE.
+
+## Atari ST, Atari 8-bit, Apple II, ZX Spectrum
+
+The system fonts of the Atari ST (8x16 and 8x8), the 8-bit Ataris, the Apple II, the Apple IIe
+(enhanced, with MouseText) and the ZX Spectrum, as transcribed in Rob Hagemans's hoard of bitfonts
+(https://github.com/robhagemans/hoard-of-bitfonts, folders atari, apple/ii and sinclair). He waives
+his rights to that transcription (CC0). The ROM fonts themselves are Atari's, Apple's and Sinclair
+Research's designs. Bitpainter adds the reverse-video halves by inverting the bits, and arranges the
+Apple and Spectrum sets so that plain text sits at codes 32-127.
 
 ## Commodore 64: PETSCII
 

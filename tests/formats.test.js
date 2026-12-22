@@ -70,6 +70,21 @@ console.log('formats OK; ans bytes', ans.length, 'legacy', L.w + 'x' + L.h);
   assert.equal(F.fontFromSauce('Amiga P0T-NOoDLE'), 'Amiga P0T-NOoDLE');
   assert.equal(F.fontFromSauce('IBM VGA 437'), 'IBM VGA 8x16');
   assert.equal(F.fontFromSauce('IBM EGA'), 'IBM EGA 8x14');
+  // Atari ST and 8-bit, Apple II, Spectrum: every code survives .json, a blank canvas is the machine's own
+  for (const [font, space, fg, bg] of [['Atari ST 8x16', ' ', 15, 0], ['Atari ST 8x8', ' ', 15, 0], ['Atari ATASCII', ' ', 9, 1],
+    ['Apple II', ' ', 15, 0], ['Apple IIe', ' ', 15, 0], ['ZX Spectrum', ' ', 0, 7]]) {
+    const m = new F.Doc(32, 8); m.meta.font = font; m.clear();
+    assert.equal(m.fg[0], fg, font); assert.equal(m.bg[0], bg, font); assert.equal(F.charTable(font)[32], space);
+    for (let i = 0; i < 256; i++) m.set(i % 32, i >> 5, i || 32, i % 16, bg);   // 0 is a blank on the ST, saved as a space
+    assert(F.docFromJSON(F.docToJSON(m)).sameAs(m.snapshot()), font + ' json roundtrip');
+    assert(!/[\ue000-\uf8ff]/.test(F.docToTXT(m)), font + ' txt has no private characters');
+    assert.equal(F.fontFromSauce(font), font);
+    assert.equal(F.fontInfo(font).data.length, Math.ceil(256 * F.fontInfo(font).h / 3) * 4);
+    m.clear(); m.meta.palette[0] = '#000000'; assert(!m.usesIceColors(), font);
+  }
+  assert.equal(F.uniMap('Apple II').get('a'), 65); assert.equal(F.uniMap('Apple IIe').get('a'), 97);
+  assert.equal(F.uniMap('Atari ATASCII').get('█'), 160); assert.equal(F.uniMap('ZX Spectrum').get('▀'), 131);
+  assert.equal(F.plainChar('ZX Spectrum', 225), 'a'); assert.equal(F.plainChar('Apple II', 193), 'A');
   const ch = F.docToHTML(c, 'x.woff2'); assert(ch.includes('font-size: 16px'), 'c64 html doubled');
   console.log('retro modes OK');
 }

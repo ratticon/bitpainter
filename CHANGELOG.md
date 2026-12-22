@@ -2,6 +2,12 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **New:** four more machines in the font list. The Atari ST with its 8×16 and 8×8 system fonts, the 8-bit Ataris with ATASCII, the Apple II and IIe with 7 pixel wide letters and MouseText, and the ZX Spectrum with its block graphics. Each brings its own character set, F-key row and 16 color palette, and converts to and from the others like the C64 does. The 8-bit machines have reverse video too.
+- **New:** the Atari, Apple II and ZX Spectrum sizes in canvas setup now bring their fonts along.
+- **Changed:** converting between two machines that both have reverse video keeps reversed letters reversed.
+
 ## 1.1.0 (2026-12-22)
 
 - **Changed:** the title bar now has menus, like the paint programs of old: file, edit, view and help on the left, the file name in the middle, sound on the right. New, open, the demos, save, export and your last session all live under file. Esc opens the menus from the keyboard.

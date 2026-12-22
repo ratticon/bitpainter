@@ -17,14 +17,25 @@ const DEFAULT_BG = 0;
 
 // ---------------------------------------------------------------- fonts and character sets
 // A document's font decides its character set (see charsets.js): CP437 for PC fonts,
-// ISO-8859-1 for Amiga fonts, C64 screen codes for PETSCII. Cells store the raw byte.
+// ISO-8859-1 for Amiga fonts, C64 screen codes for PETSCII, and one each for the Atari ST,
+// the 8-bit Ataris (ATASCII), the ZX Spectrum and the Apple II. Cells store the raw byte.
 const DEFAULT_FONT = 'IBM VGA 8x16';
 const fontInfo = name => (typeof BP_FONTS !== 'undefined' && BP_FONTS[name]) || null;
 const charsetName = font => (fontInfo(font) || { charset: 'cp437' }).charset;
 const charTable = font => (typeof CHARSETS !== 'undefined' ? CHARSETS[charsetName(font)] : null) || CP437;
 const fontGroup = font => (fontInfo(font) || { group: 'PC' }).group;
-/** Default text colours: light grey on black, or the C64's light blue on blue. */
-const docDefaults = font => (fontGroup(font) === 'C64' ? { fg: 14, bg: 6 } : { fg: DEFAULT_FG, bg: DEFAULT_BG });
+// Machines with their own colours: the palette (see palettes.js), and the screen they power on with.
+// PC and Amiga fonts aren't here: they share the VGA palette, and .ans files.
+const MACHINE_COLORS = {
+    'C64': { palette: 'C64 (Pepto)', fg: 14, bg: 6 },            // light blue on blue
+    'Atari ST': { palette: 'Atari ST', fg: 15, bg: 0 },          // black on white
+    'Atari 8-bit': { palette: 'Atari 8-bit', fg: 9, bg: 1 },     // light blue on blue
+    'Apple II': { palette: 'Apple II', fg: 15, bg: 0 },          // white on black
+    'ZX Spectrum': { palette: 'ZX Spectrum', fg: 0, bg: 7 },     // black on light gray
+};
+const machineColors = font => MACHINE_COLORS[fontGroup(font)] || null;
+/** Default text colours: light grey on black, or the machine's own. */
+const docDefaults = font => { const { fg, bg } = machineColors(font) || { fg: DEFAULT_FG, bg: DEFAULT_BG }; return { fg, bg }; };
 
 // Unicode -> byte, per character set, with a few aliases so typed and pasted text maps sensibly.
 const CHARSET_ALIASES = {
@@ -33,6 +44,12 @@ const CHARSET_ALIASES = {
     'petscii-upper': [['\t', 32], ['|', 66], ['_', 100], ['\\', 77], ['^', 30], ['`', 39], ['┃', 93]]
         .concat([...'abcdefghijklmnopqrstuvwxyz'].map((c, i) => [c, i + 1])),
     'petscii-lower': [['\t', 32], ['|', 93], ['│', 93], ['_', 100], ['^', 30], ['`', 39]],
+    'atari-st': [['\t', 32], ['\u00a0', 32], ['Δ', 127], ['ε', 0xee], ['φ', 0xed], ['─', 45], ['│', 124]],
+    atascii: [['\t', 32], ['\u00a0', 32], ['│', 124], ['`', 39], ['{', 91], ['}', 93], ['~', 45]],
+    spectrum: [['\t', 32], ['^', 94], ['`', 39], ['─', 45], ['│', 124]],
+    apple2: [['\t', 32], ['\u00a0', 32], ['`', 39], ['─', 45], ['|', 33], ['│', 33], ['{', 91], ['}', 93], ['~', 45]]
+        .concat([...'abcdefghijklmnopqrstuvwxyz'].map((c, i) => [c, i + 65])),
+    apple2e: [['\t', 32], ['\u00a0', 32], ['│', 124]],
 };
 const uniMaps = {};
 function uniMap(font) {
@@ -123,7 +140,7 @@ class Doc {
         }
     }
     usesIceColors() {
-        if (fontGroup(this.meta.font) === 'C64') return false;   // the C64 has no blink/iCE question
+        if (machineColors(this.meta.font)) return false;   // only PC and Amiga art has a blink/iCE question
         return this.bg.some(b => b > 7);
     }
 }
@@ -509,5 +526,5 @@ bpSnap(); addEventListener('resize', bpSnap); document.fonts && document.fonts.r
 }
 
 if (typeof module !== 'undefined') {
-    module.exports = { Doc, PALETTE, fontInfo, charTable, uniMap, plainChar, fontFromSauce, docDefaults, fontGroup, docToJSON, docFromJSON, docToANS, docFromANS, readSauce, docToTXT, docFromTXT, docFromTextBytes, docToPre, docToHTML, htmlStyles };
+    module.exports = { Doc, PALETTE, fontInfo, charTable, uniMap, plainChar, fontFromSauce, docDefaults, machineColors, fontGroup, docToJSON, docFromJSON, docToANS, docFromANS, readSauce, docToTXT, docFromTXT, docFromTextBytes, docToPre, docToHTML, htmlStyles };
 }

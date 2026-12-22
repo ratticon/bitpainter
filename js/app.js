@@ -1,11 +1,12 @@
 // bitpainter - app.js
 // A browser-based ANSI/ASCII art painter inspired by the DOS demoscene.
-// - PC (VGA/EGA/CGA, CP437), Amiga (Topaz & co, ISO-8859-1) and C64 (PETSCII) text modes
+// - PC (VGA/EGA/CGA, CP437), Amiga (Topaz & co, ISO-8859-1), C64 (PETSCII), Atari ST, Atari 8-bit
+//   (ATASCII), Apple II and ZX Spectrum text modes
 // - 16 colours, iCE colours (bright backgrounds)
 // - Designed around 80 columns; any size works
 'use strict';
 
-let CW = 8, CH = 16;            // cell size in pixels: set by the font (8x16, 8x14 or 8x8)
+let CW = 8, CH = 16;            // cell size in pixels: set by the font (8x16, 8x14, 8x8 or the Apple II's 7x8)
 const UNDO_LIMIT = 500;
 const AUTOSAVE_KEY = 'bitpainter.autosave.v2';
 
@@ -16,6 +17,11 @@ const FKEY_SETS = {
     cp437: ['░', '▒', '▓', '█', '▀', '▄', '▌', '▐', '■', '·'],
     latin1: ['_', '¯', '/', '\\', '|', '-', '.', ':', '·', "'"],
     petscii: ['█', '▒', '▀', '▄', '▌', '▐', '▖', '▗', '▘', '▝'],
+    'atari-st': ['_', '¯', '/', '\\', '|', '-', '.', ':', '·', "'"],
+    atascii: ['█', '▀', '▄', '▌', '▐', '▖', '▗', '▘', '▝', '•'],
+    spectrum: ['█', '▀', '▄', '▌', '▐', '▖', '▗', '▘', '▝', '▚'],
+    apple2: ['█', '_', '-', '/', '\\', '!', '.', ':', '*', '+'],
+    apple2e: ['█', '▒', '▔', '_', '▏', '▕', '─', '/', '\\', '◆'],
 };
 const BOX_ROLES = {
     single: { tl: ['┌', '+'], tr: ['┐', '+'], bl: ['└', '+'], br: ['┘', '+'], t: ['─', '-'], b: ['─', '-'], l: ['│', '┃', '|'], r: ['│', '┃', '|'] },
@@ -583,12 +589,15 @@ function lineCells(x0, y0, x1, y1) {
     return pts;
 }
 
+/** Whether colours 8-15 are brighter versions of 0-7. The C64, Atari ST and Apple II mix them freely. */
+const brightsPaired = font => !['C64', 'Atari ST', 'Apple II'].includes(fontGroup(font));
+
 /** "Sparkle" crop marks, after jp!'s SCINET piece: a + at each corner with dashed arms that
  *  thin out away from it (--------- -- -), dots above and below, and the arms nearest each +
  *  in the bright colour. Uses plain ascii, so it works in every font. */
 function sparkleCells(l, r, t, b, fg) {
     const m = uniMap(state.fontName), code = c => (m.has(c) ? m.get(c) : 32);
-    const hi = fg, lo = (fontGroup(state.fontName) !== 'C64' && fg > 7) ? fg - 8 : fg;
+    const hi = fg, lo = (brightsPaired(state.fontName) && fg > 7) ? fg - 8 : fg;
     const out = [], put = (x, y, ch, f) => { if (ch !== ' ') out.push([x, y, { ch: code(ch), fg: f, bg: null }]); };
     const outer = '--------- -- -', inner = '--- -- -';
     const halfW = Math.floor((r - l) / 2), halfH = Math.floor((b - t) / 2);
@@ -1667,7 +1676,7 @@ function buildPalette() {
         const s = document.createElement('button');
         s.className = 'swatch';
         s.style.background = c;
-        const ice = i > 7 && fontGroup(state.fontName) !== 'C64';
+        const ice = i > 7 && !machineColors(state.fontName);
         s.title = `${i}: ${c}${ice ? ' (bright: as background this needs iCE colors)' : ''}  ·  shift-click to edit`;
         s.addEventListener('click', e => {
             if (e.shiftKey) return editSwatch(i);
@@ -1830,16 +1839,17 @@ function showMagnifier(code, mx, my) {
 const glyphKinds = {};
 function glyphKind(font, code) {
     if (fontGroup(font) === 'C64') return code > 127 ? 'inverted' : 'special';
+    if (/[\ue000-\uf8ff]/.test(charTable(font)[code]) && BP_GLYPH_NAMES[charTable(font)[code]]) return 'special';   // a logo
     const kinds = glyphKinds[font] || (glyphKinds[font] = {});
     if (kinds[code]) return kinds[code];
     const f = BP_FONTS[font], bits = decodeFont(f.data), twin = uniMap(font).get(plainChar(font, code));
     let ink = 0, off = 0;   // pixels set, and pixels that differ from the plain letter turned inside out
     for (let y = 0; y < f.h; y++) {
         const row = bits[code * f.h + y], flipped = bits[twin * f.h + y] ^ 0xFF;
-        for (let x = 0; x < 8; x++) { ink += row >> x & 1; off += (row ^ flipped) >> x & 1; }
+        for (let x = 8 - f.w; x < 8; x++) { ink += row >> x & 1; off += (row ^ flipped) >> x & 1; }
     }
     // hand-drawn twins can sit a pixel off the plain letter, so allow a loose match
-    return kinds[code] = !ink ? 'blank' : off < f.h * 8 * 0.45 ? 'inverted' : 'special';
+    return kinds[code] = !ink ? 'blank' : off < f.h * f.w * 0.45 ? 'inverted' : 'special';
 }
 
 /**
@@ -1868,7 +1878,8 @@ function updateBrushUI() {
         s.classList.toggle('fg', i === state.fg);
         s.classList.toggle('bg', i === state.bg);
         s.textContent = i === state.fg && i === state.bg ? 'FB' : i === state.fg ? 'F' : i === state.bg ? 'B' : '';
-        s.style.color = i > 8 || i === 7 ? '#000' : '#fff';
+        const [r, g, b] = hexRGB(pal()[i]);
+        s.style.color = r * 0.3 + g * 0.59 + b * 0.11 > 110 ? '#000' : '#fff';
     });
     drawGlyphPicker();
     drawToolTiles();   // the brush tile's bristles show the foreground colour
@@ -2051,8 +2062,9 @@ const CANVAS_SIZES = {
         [80, 43, 'EGA', 'IBM CGA 8x8'], [80, 50, 'VGA', 'IBM CGA 8x8'], [132, 43, 'SVGA', 'IBM CGA 8x8']],
     'Amiga': [[80, 25, 'Amiga NTSC', 'Amiga Topaz 2+'], [80, 32, 'Amiga PAL', 'Amiga Topaz 2+'], [80, 64, 'Amiga PAL laced', 'Amiga Topaz 2+']],
     'Commodore': [[40, 25, 'C64', 'C64 PETSCII unshifted'], [80, 25, 'C128', 'C64 PETSCII unshifted'], [22, 23, 'VIC-20', 'C64 PETSCII unshifted']],
-    'Atari': [[40, 24, 'Atari 800, XL, XE'], [40, 25, 'Atari ST low'], [80, 25, 'Atari ST med/high']],
-    'others': [[40, 24, 'Apple II'], [32, 24, 'ZX Spectrum']],
+    'Atari': [[40, 24, 'Atari 800, XL, XE', 'Atari ATASCII'], [40, 25, 'Atari ST low', 'Atari ST 8x8'],
+        [80, 25, 'Atari ST medium', 'Atari ST 8x8'], [80, 25, 'Atari ST high', 'Atari ST 8x16']],
+    'others': [[40, 24, 'Apple II', 'Apple II'], [80, 24, 'Apple II 80 columns', 'Apple IIe'], [32, 24, 'ZX Spectrum', 'ZX Spectrum']],
 };
 {
     const sel = $('doc-size');
@@ -2081,14 +2093,14 @@ const CANVAS_SIZES = {
 function showCanvasConvert() {
     const to = fontGroup($('doc-font').value), from = fontGroup(state.fontName);
     $('canvas-convert').hidden = to === from;
-    $('canvas-convert').textContent = `Your art will be redrawn with look-alike ${to} characters${to === 'C64' || from === 'C64' ? ' and colors' : ''}. You can undo it.`;
+    $('canvas-convert').textContent = `Your art will be redrawn with look-alike ${to} characters${changesColors(state.fontName, $('doc-font').value) ? ' and colors' : ''}. You can undo it.`;
 }
 /** Points the size list at the entry for the columns and rows typed in, or at "custom". */
 function matchCanvasSize() {
     const sel = $('doc-size'), size = `${$('doc-w').value}x${$('doc-h').value}`;
-    const machine = { PC: 'DOS', Amiga: 'Amiga', C64: 'Commodore' }[fontGroup($('doc-font').value)];
+    const machine = { PC: 'DOS', Amiga: 'Amiga', C64: 'Commodore', 'Atari ST': 'Atari', 'Atari 8-bit': 'Atari' }[fontGroup($('doc-font').value)] || 'others';
     const fits = [...sel.options].filter(o => o.value === size);
-    (fits.find(o => o.parentElement.label === machine) || fits[0] || sel.options[0]).selected = true;
+    (fits.find(o => o.dataset.font === $('doc-font').value) || fits.find(o => o.parentElement.label === machine) || fits[0] || sel.options[0]).selected = true;
 }
 
 const actions = {
@@ -2114,8 +2126,8 @@ const actions = {
     async 'export-ans'() {
         if (!(await nameFirst('export'))) return;
         syncMetaFromForm();
-        if (fontGroup(state.fontName) === 'C64') {
-            toast('.ans is a PC/Amiga format: save C64 art as .json, .png or .html', 'error');
+        if (machineColors(state.fontName)) {
+            toast(`.ans is a PC/Amiga format: save ${fontGroup(state.fontName)} art as .json, .png or .html`, 'error');
             return;
         }
         if (pal().join() !== PALETTE.join()) toast('note: .ans stores color numbers only, so ANSI viewers show it in VGA colors', 'warning');
@@ -2277,9 +2289,9 @@ function loadDemo(d) {
 }
 
 // ------------------------------------------------------------------ fonts and modes
-// The font picks the machine: PC (CP437), Amiga (ISO-8859-1) or C64 (PETSCII screen codes).
+// The font picks the machine, and with it the character set and maybe the colours (MACHINE_COLORS in formats.js).
 const fontSelect = $('font-select');
-const GROUP_LABELS = { PC: 'PC (DOS)', Amiga: 'Amiga', C64: 'Commodore 64' };
+const GROUP_LABELS = { PC: 'PC (DOS)', Amiga: 'Amiga', C64: 'Commodore 64', 'Atari ST': 'Atari ST', 'Atari 8-bit': 'Atari 8-bit', 'Apple II': 'Apple II', 'ZX Spectrum': 'ZX Spectrum' };
 for (const list of [fontSelect, $('doc-font')]) {   // the side panel's list, and the one in canvas setup
     for (const g of Object.keys(GROUP_LABELS)) {
         const og = document.createElement('optgroup');
@@ -2308,7 +2320,7 @@ function glyphShapes(name) {
         const g = new Float32Array(64);
         for (let y = 0; y < f.h; y++) {
             const row = bits[c * f.h + y], gy = Math.min(7, Math.floor(y * 8 / f.h));
-            for (let x = 0; x < 8; x++) if (row & (0x80 >> x)) g[gy * 8 + x] += 8 / f.h;
+            for (let x = 0; x < 8; x++) if (row & (0x80 >> Math.floor(x * f.w / 8))) g[gy * 8 + x] += 8 / f.h;
         }
         out.push(g);
     }
@@ -2319,15 +2331,22 @@ function glyphShapes(name) {
 function charMapping(from, to) {
     const tm = uniMap(to), ft = charTable(from), tt = charTable(to);
     const fs = glyphShapes(from), ts = glyphShapes(to);
-    const map = new Uint8Array(256);
+    const map = new Uint8Array(256), reversed = new Map();
+    for (let t = 0; t < 256; t++) {
+        const p = plainChar(to, t);
+        if (p !== tt[t] && !reversed.has(p) && glyphKind(to, t) === 'inverted') reversed.set(p, t);
+    }
     for (let c = 0; c < 256; c++) {
         const u = ft[c], p = plainChar(from, c);
         if (tm.has(u)) { map[c] = tm.get(u); continue; }   // same character (or a typing alias, e.g. a -> A)
         if (u !== p && fontGroup(from) !== 'C64') {
             const kind = glyphKind(from, c);
             if (kind === 'blank') { map[c] = 32; continue; }
-            if (kind === 'inverted' && tm.has(p)) { map[c] = tm.get(p); continue; }
+            if (kind === 'inverted' && p !== ' ' && tm.has(p) && !reversed.has(p)) { map[c] = tm.get(p); continue; }
         }
+        // a reversed character: the same one reversed, if the other machine has it
+        const twin = u !== p && glyphKind(from, c) === 'inverted' ? reversed.get(p) : null;
+        if (twin != null) { map[c] = twin; continue; }
         let best = 32, bestD = Infinity;
         for (let t = 0; t < 256; t++) {
             let d = 0;
@@ -2350,14 +2369,17 @@ function nearestColour(hex, palette) {
     return best;
 }
 
+/** The palette a font's machine starts with, and whether moving between two fonts means moving to other colours. */
+const homePalette = font => (machineColors(font) || { palette: 'VGA (default)' }).palette;
+const changesColors = (from, to) => homePalette(from) !== homePalette(to);
+
 /** Moves the art to another machine's font, keeping its look: characters by look-alike, colours by nearest. */
 function convertDoc(to) {
     const d = state.doc, from = state.fontName;
     const map = charMapping(from, to);
     for (let i = 0; i < d.ch.length; i++) d.ch[i] = map[d.ch[i]];
-    const toC64 = fontGroup(to) === 'C64', fromC64 = fontGroup(from) === 'C64';
-    if (toC64 !== fromC64) {
-        const name = toC64 ? 'C64 (Pepto)' : 'VGA (default)';
+    if (changesColors(from, to)) {
+        const name = homePalette(to);
         const old = pal(), next = PALETTES[name], cmap = old.map(h => nearestColour(h, next));
         for (let i = 0; i < d.fg.length; i++) { d.fg[i] = cmap[d.fg[i]]; d.bg[i] = cmap[d.bg[i]]; }
         // The brush starts fresh in the new machine's default colours: mapping it colour by colour
@@ -2375,7 +2397,7 @@ fontSelect.addEventListener('change', async e => {
     if (fontGroup(to) !== fontGroup(from)) {
         const convert = await confirmBox(
             `Switch to ${GROUP_LABELS[fontGroup(to)]}: convert the art to look-alike ${fontGroup(to)} characters` +
-            `${fontGroup(to) === 'C64' || fontGroup(from) === 'C64' ? ' and colors' : ''}?\n\n` +
+            `${changesColors(from, to) ? ' and colors' : ''}?\n\n` +
             'OK converts it. Cancel keeps the character codes as they are, which is right when a file ' +
             'opened with the wrong font. (Either way you can undo.)');
         if (convert) convertDoc(to);
@@ -2679,7 +2701,7 @@ function postScreen() {
         [7, 'Memory Test    : 640K OK'],
         [7, `Display        : ${state.fontName}, 16 colors`],
         [7, `Canvas         : ${d.w} x ${d.h} cells`],
-        [7, 'Charsets       : PC, Amiga, C64 ... OK'],
+        [7, 'Charsets       : 7 machines ... OK'],
         [7, ''],
         [15, 'Starting bitpainter...'],
     ];

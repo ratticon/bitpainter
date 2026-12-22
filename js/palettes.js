@@ -70,4 +70,21 @@ const PALETTES = {
     'Amiga Workbench 2.0': [
         '#aaaaaa', '#334466', '#446644', '#557799', '#884444', '#665588', '#886644', '#000000',
         '#777777', '#6688bb', '#66aa66', '#88aacc', '#cc6666', '#aa88cc', '#ccaa66', '#ffffff'],
+    // The Atari ST's power-on colors in hardware order (3 bits per channel): 0 is the white screen, 15 the black text.
+    'Atari ST': [
+        '#ffffff', '#ff0000', '#00ff00', '#ffff00', '#0000ff', '#ff00ff', '#00ffff', '#b6b6b6',
+        '#6d6d6d', '#ff6d6d', '#6dff6d', '#ffff6d', '#6d6dff', '#ff6dff', '#6dffff', '#000000'],
+    // 16 picks from the 8-bit Atari's 256 colors (computed, as an NTSC set shows them), in VGA order.
+    // 1 and 9 are the blue screen and its text.
+    'Atari 8-bit': [
+        '#000000', '#224598', '#106815', '#327795', '#733807', '#7b2264', '#564e00', '#aaaaaa',
+        '#666666', '#88abfe', '#76ce7b', '#98ddfb', '#d99e6d', '#e188ca', '#cce064', '#ffffff'],
+    // The Apple II's lo-res colors, in its own order. 5 and 10 are the same gray, as on the machine.
+    'Apple II': [
+        '#000000', '#e31e60', '#604ebd', '#ff44fd', '#00a360', '#9c9c9c', '#14cffd', '#d0c3ff',
+        '#607203', '#ff6a3c', '#9c9c9c', '#ffa0d0', '#14f53c', '#d0dd8d', '#72ffd0', '#ffffff'],
+    // The ZX Spectrum's 8 colors in its own order, then the same 8 with BRIGHT on (black stays black).
+    'ZX Spectrum': [
+        '#000000', '#0000d7', '#d70000', '#d700d7', '#00d700', '#00d7d7', '#d7d700', '#d7d7d7',
+        '#000000', '#0000ff', '#ff0000', '#ff00ff', '#00ff00', '#00ffff', '#ffff00', '#ffffff'],
 };
