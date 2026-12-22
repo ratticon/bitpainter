@@ -393,6 +393,22 @@ body > footer { grid-row: 4; }
     background: rgba(0, 0, 0, 0.9); color: var(--green); font-family: var(--ui-font);
 }
 #splash[hidden] { display: none; }
+/* phones, tablets without a mouse, and windows too small for the editor get a polite note first */
+#small-screen { display: none; }
+@media (max-width: 900px), (max-height: 500px), (pointer: coarse) and (not (any-pointer: fine)) {
+    /* the editor stays out of the way, or a phone zooms the page out to fit it all */
+    html:not(.small-ok) body > :not(#small-screen) { display: none !important; }
+    html:not(.small-ok) #small-screen {
+        position: fixed; inset: 0; z-index: 200; padding: 16px; overflow: auto;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(0, 0, 0, 0.94); color: var(--green); font-family: var(--ui-font);
+    }
+}
+#small-screen .splash-box { background: #000; border: 4px double var(--green); padding: 18px 24px; max-width: 46ch; box-sizing: border-box; }
+#small-screen .splash-box p { margin: 0 0 12px; line-height: 1.4; }
+#small-screen .splash-box hr { border: 0; border-top: 1px solid var(--green); margin: 0 0 14px; }
+#small-screen .splash-buttons { display: flex; margin: 0; }
+#small-screen button { flex: 1; font: inherit; font-size: 16px; padding: 6px 14px; background: var(--green); color: #000; border: 1px solid var(--green); cursor: pointer; }
 #splash .splash-box { background: #000; border: 4px double var(--green); padding: 18px 28px; min-width: 38ch; }
 #splash .splash-box p { margin: 0 0 12px; line-height: 1.4; }
 #splash .splash-box p:last-child { margin-bottom: 0; }

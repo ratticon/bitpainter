@@ -2476,6 +2476,19 @@ function setupSound() {
     BP_SOUND.bootOnLoad();   // power on now if the browser allows audio before a click
 }
 
+/** The "screen too small" note (CSS decides when it shows); "try it anyway" puts it away for this visit. */
+function setupSmallScreen() {
+    const ok = () => document.documentElement.classList.add('small-ok');
+    try { if (sessionStorage.getItem('bitpainter.small') === 'ok') ok(); } catch (e) { /* ignore */ }
+    $('small-anyway').addEventListener('click', () => {
+        ok();
+        try { sessionStorage.setItem('bitpainter.small', 'ok'); } catch (e) { /* ignore */ }
+        // the editor was hidden until now, so it has to measure itself again
+        snapUi(); placeToolOptions(); drawGlyphPicker(); setZoom(fitZoom()); centerView(); renderAll();
+        const primary = document.querySelector('#splash:not([hidden]) .primary'); if (primary) primary.focus();
+    });
+}
+
 /** The welcome screen. Its button (or any key) is the click browsers need before they allow sound,
  *  so the boot can start right away. The highlighted choice is the one you made last time. */
 function setupSplash() {
@@ -2590,6 +2603,7 @@ function canvasFocus() { if (document.activeElement && document.activeElement.bl
 
 function init() {
     setupSound();
+    setupSmallScreen();
     setupSplash();
     setupFavicon();
     setupPanelSections();
