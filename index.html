@@ -219,7 +219,7 @@
             <h2 id="canvas-head">canvas setup</h2>
             <label>columns <input type="number" id="doc-w" min="1" max="1000" required></label>
             <label>rows <input type="number" id="doc-h" min="1" max="2000" required></label>
-            <p>Counted in characters. The top left corner stays put: a bigger canvas grows right and down, a smaller one crops.</p>
+            <p>Measured in characters. The canvas grows, or gets cropped, on the right and at the bottom.</p>
             <div class="row">
                 <button value="ok">ok</button>
                 <button value="cancel" formnovalidate>cancel</button>
@@ -228,14 +228,15 @@
     </dialog>
     <dialog id="name-dlg" class="form-dlg" aria-labelledby="name-head">
         <form method="dialog">
-            <h2 id="name-head">name this piece</h2>
-            <p id="name-why">It becomes the file name, and the title in the SAUCE record and the .html page.</p>
+            <h2 id="name-head">rename</h2>
+            <p id="name-why"></p>
             <label>title <input type="text" id="name-title" maxlength="35" autocomplete="off"></label>
             <label>author <input type="text" id="name-author" maxlength="20" autocomplete="off"></label>
             <label>group <input type="text" id="name-group" maxlength="20" autocomplete="off"></label>
             <div class="row">
                 <button value="ok" id="name-ok">save</button>
-                <button value="skip" id="name-skip" formnovalidate>keep it untitled</button>
+                <button value="skip" id="name-skip" formnovalidate>save untitled</button>
+                <button value="cancel" formnovalidate>cancel</button>
             </div>
         </form>
     </dialog>

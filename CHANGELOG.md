@@ -6,6 +6,8 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 
 - **Changed:** the title bar now has menus, like the paint programs of old: file, edit, view and help on the left, the file name in the middle, sound on the right. New, open, the demos, save, export and your last session all live under file. Esc opens the menus from the keyboard.
 - **Changed:** the canvas section is gone from the side panel. File, canvas setup sets the columns and rows, and the grid switch is under view (or G).
+- **Changed:** the rename and save boxes are black and green with clearer wording and a cancel button. Dark red is now only for warnings.
+- **Fixed:** renaming a piece now updates the name in the title bar straight away.
 - **Fixed:** the bitpainter name in the title bar came out at half size when the browser or display was scaled to between 101% and 149%.
 
 ## 1.0.3 (2026-12-22)

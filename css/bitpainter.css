@@ -275,19 +275,21 @@ body > footer { grid-row: 4; }
 #file-name { padding: 1px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40ch; min-width: 0; cursor: pointer; }
 #file-name:empty { display: none; }
 #file-name:hover { background: #000; color: var(--green); }
-#about { background: #000; color: var(--green); border: 4px double var(--green); padding: 18px 28px; }
+/* dark red is for warnings (the confirm box); everything else is black and green */
+#about, .form-dlg { background: #000; color: var(--green); border: 4px double var(--green); padding: 18px 28px; }
 #about p { margin: 0 0 12px; line-height: 1.4; }
 #about hr { border: 0; border-top: 1px solid var(--green); margin: 0 0 14px; }
 #about .splash-name { display: flex; justify-content: space-between; gap: 24px; }
 #about .splash-by { color: #ccc; }
 #about a { color: inherit; }
-#about button { color: var(--green); border-color: var(--green); padding: 6px 14px; }
-#about button:hover, #about button:focus-visible { background: var(--green); color: #000; outline: none; }
-.form-dlg form { display: flex; flex-direction: column; gap: 8px; min-width: 34ch; }
+#about button, .form-dlg button { color: var(--green); border-color: var(--green); padding: 6px 14px; }
+#about button:hover, #about button:focus-visible, .form-dlg button:hover, .form-dlg button:focus-visible { background: var(--green); color: #000; outline: none; }
+.form-dlg form { display: flex; flex-direction: column; gap: 10px; min-width: 40ch; }
 .form-dlg h2 { margin: 0; font-size: 16px; font-weight: normal; color: var(--green); text-transform: uppercase; }
 .form-dlg p { margin: 0; color: #aaa; max-width: 40ch; }
 .form-dlg label { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 .form-dlg input { flex: 1; max-width: 26ch; background: #000; color: var(--green); border: 1px solid #444; font: inherit; padding: 2px 6px; }
+.form-dlg input:focus { border-color: var(--green); outline: none; }
 .form-dlg .row { margin-top: 4px; }
 
 /* palette picker with a colour strip per palette */

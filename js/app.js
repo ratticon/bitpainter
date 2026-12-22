@@ -1892,7 +1892,7 @@ function confirmBox(message) {
 // ------------------------------------------------------------------ files
 
 // Before the first save or export of a piece with no title of its own (empty, or still a demo's),
-// ask for one. Asked once per piece: "keep it untitled" is respected after that.
+// ask for one. Asked once per piece: saving it untitled is respected after that.
 const titleAsked = new WeakSet();
 const isDemoTitle = t => BP_DEMOS.some(d => d.doc.meta && d.doc.meta.title === t);
 function needsTitle() {
@@ -1900,19 +1900,25 @@ function needsTitle() {
     return !t || isDemoTitle(t);
 }
 
-/** Shows the name dialog. Resolves true to go ahead, false if cancelled (Esc). */
-function nameDialog(verb, why) {
+/** Shows the name dialog, to 'rename', or on the way to a 'save' or 'export' of a piece with no name
+ *  of its own. Resolves true to go ahead, false if cancelled. */
+function nameDialog(verb) {
     return new Promise(resolve => {
         syncMetaFromForm();
         const dlg = $('name-dlg'), m = state.doc.meta;
         const t = (m.title || '').trim();
-        $('name-title').value = isDemoTitle(t) ? '' : t;
-        $('name-title').placeholder = isDemoTitle(t) ? t : `bitpainter ${timestamp()}`;
+        const renaming = verb === 'rename', demo = isDemoTitle(t);
+        $('name-title').value = demo && !renaming ? '' : t;
+        $('name-title').placeholder = demo ? t : `bitpainter ${timestamp()}`;
         $('name-author').value = m.author || '';
         $('name-group').value = m.group || '';
         $('name-ok').textContent = verb;
-        $('name-skip').hidden = verb === 'rename';
-        $('name-why').textContent = why;
+        $('name-head').textContent = renaming ? 'rename' : 'name your piece';
+        $('name-skip').hidden = renaming;
+        $('name-skip').textContent = demo ? 'keep the old name' : `${verb} untitled`;
+        $('name-why').textContent = demo && !renaming
+            ? 'It still has the name of the demo you started from. Give your version its own.'
+            : 'The title is also the file name. Author and group are your credits inside .ans and .html files.';
         dlg.returnValue = '';
         BP_SOUND.play('info');
         dlg.onclose = () => {
@@ -1923,6 +1929,7 @@ function nameDialog(verb, why) {
                 $('meta-author').value = $('name-author').value.trim();
                 $('meta-group').value = $('name-group').value.trim();
                 syncMetaFromForm();
+                if (state.doc.meta.title !== t) { state.doc.meta.fileName = state.doc.meta.title ? baseName() : 'untitled'; showFileName(); }
                 settleUndo();
                 markDirty();
             }
@@ -1939,10 +1946,7 @@ function nameDialog(verb, why) {
 async function nameFirst(verb) {
     syncMetaFromForm();
     if (titleAsked.has(state.doc) || !needsTitle()) return true;
-    const demo = isDemoTitle((state.doc.meta.title || '').trim());
-    return nameDialog(verb, demo
-        ? 'This still has the demo\'s title. Give your version its own name: it becomes the file name, and the title in the SAUCE record and the .html page.'
-        : 'It becomes the file name, and the title in the SAUCE record and the .html page.');
+    return nameDialog(verb);
 }
 
 function timestamp() {
@@ -2014,6 +2018,7 @@ const actions = {
         pushUndo();
         const meta = { ...state.doc.meta, title: '', fileName: 'untitled' };
         state.doc.meta = meta;
+        titleAsked.delete(state.doc);   // a fresh piece: ask for its name when it's saved
         state.doc.clear();
         ({ fg: state.fg, bg: state.bg } = docDefaults(meta.font));
         syncFormFromMeta();
@@ -2073,7 +2078,7 @@ const actions = {
     },
     undo, redo,
     restore: restoreSession,
-    rename: () => nameDialog('rename', 'It becomes the file name, and the title in the SAUCE record and the .html page.'),
+    rename: () => nameDialog('rename'),
 };
 
 $('file-input').addEventListener('change', async e => {
