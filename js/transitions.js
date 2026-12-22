@@ -180,7 +180,7 @@ const BP_TRANSITIONS = (() => {
         const fx = document.createElement('canvas');
         fx.width = screen.width; fx.height = screen.height;
         fx.className = 'fx';
-        Object.assign(fx.style, { position: 'absolute', left: 0, top: 0, width: screen.style.width, height: screen.style.height, pointerEvents: 'none', imageRendering: 'pixelated' });
+        Object.assign(fx.style, { position: 'absolute', left: screen.style.left || 0, top: screen.style.top || 0, width: screen.style.width, height: screen.style.height, pointerEvents: 'none', imageRendering: 'pixelated' });
         screen.after(fx);
         const ctx = fx.getContext('2d');
         ctx.imageSmoothingEnabled = false;

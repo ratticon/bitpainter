@@ -151,14 +151,6 @@ function sizeCanvases() {
     if (art.width !== w * CW || art.height !== h * CH) { art.width = w * CW; art.height = h * CH; }
     if (overlay.width !== w * CW || overlay.height !== h * CH) { overlay.width = w * CW; overlay.height = h * CH; }
     const sw = exactDevicePx(w * CW * z), sh = exactDevicePx(h * CH * z);
-    if (screenCanvas.width !== sw || screenCanvas.height !== sh) {
-        screenCanvas.width = sw; screenCanvas.height = sh;
-        screenCtx.imageSmoothingEnabled = false;
-        screenCtx.fillStyle = '#000'; screenCtx.fillRect(0, 0, sw, sh);   // the spare pixel or two at the edge
-        screenCtx.drawImage(art, 0, 0, w * CW * z, h * CH * z);
-    }
-    screenCanvas.style.width = sw / d + 'px';
-    screenCanvas.style.height = sh / d + 'px';
     // the overlay covers just the art (the screen canvas may be a pixel or two bigger)
     overlay.style.width = (w * CW * z) / d + 'px';
     overlay.style.height = (h * CH * z) / d + 'px';
@@ -166,6 +158,47 @@ function sizeCanvases() {
     $('canvas-wrap').style.height = sh / d + 'px';
     padStage();
     snapToDevicePixels($('canvas-wrap'));
+    placeScreen(true);
+}
+
+/** How many cells (n screen px each) make a length the browser can lay out exactly, so a screen
+ *  canvas that starts on a multiple of them still lands on the screen 1:1. */
+function cellQuantum(n) {
+    const d = dpr();
+    for (let k = 1; k <= 64; k++) { const v = k * n * 64 / d; if (Math.abs(v - Math.round(v)) < 1e-6) return k; }
+    return 1;
+}
+
+// The screen canvas covers only the part of the art in view, plus half a view of margin round it,
+// not the whole piece: a tall piece at 8x made a canvas of hundreds of megapixels, which is what
+// made zooming lag and the spraycan crawl. It moves along as you scroll. Cells, at the zoom.
+let screenWin = { x: 0, y: 0, cols: 0, rows: 0, z: 0 };
+function placeScreen(force) {
+    const { w, h } = state.doc, z = state.zoom, d = dpr(), cw = CW * z, ch = CH * z;
+    const sr = $('stage').getBoundingClientRect(), wr = $('canvas-wrap').getBoundingClientRect();
+    // what the stage shows, in screen px from the art's top-left, kept inside the art
+    const vx0 = Math.max(0, (sr.left - wr.left) * d), vx1 = Math.min(w * cw, (sr.right - wr.left) * d);
+    const vy0 = Math.max(0, (sr.top - wr.top) * d), vy1 = Math.min(h * ch, (sr.bottom - wr.top) * d);
+    const win = screenWin;
+    if (!force && win.z === z && vx0 >= win.x * cw && vx1 <= (win.x + win.cols) * cw
+        && vy0 >= win.y * ch && vy1 <= (win.y + win.rows) * ch) return;
+    const kx = cellQuantum(cw), ky = cellQuantum(ch), mx = sr.width * d / 2, my = sr.height * d / 2;
+    const span = (a, b, m, size, k, n) => {
+        let lo = Math.max(0, Math.floor((a - m) / size / k) * k);
+        lo = Math.min(lo, Math.floor((n - 1) / k) * k);   // the view can be off the art altogether
+        const hi = Math.min(n, Math.max(lo + 1, Math.ceil((b + m) / size / k) * k));
+        return [lo, hi - lo];
+    };
+    const [x, cols] = span(vx0, vx1, mx, cw, kx, w), [y, rows] = span(vy0, vy1, my, ch, ky, h);
+    if (!force && win.z === z && win.x === x && win.y === y && win.cols === cols && win.rows === rows) return;
+    BP_TRANSITIONS.stop();   // an intro is drawn for the old window
+    screenWin = { x, y, cols, rows, z };
+    const pw = exactDevicePx(cols * cw), ph = exactDevicePx(rows * ch);
+    screenCanvas.width = pw; screenCanvas.height = ph;
+    Object.assign(screenCanvas.style, { width: pw / d + 'px', height: ph / d + 'px', left: x * cw / d + 'px', top: y * ch / d + 'px' });
+    screenCtx.imageSmoothingEnabled = false;
+    screenCtx.fillStyle = '#000'; screenCtx.fillRect(0, 0, pw, ph);   // the spare pixel or two at the edge
+    screenCtx.drawImage(art, x * CW, y * CH, cols * CW, rows * CH, 0, 0, cols * cw, rows * ch);
 }
 
 /** Room around the canvas, like a pasteboard, so it can always be panned out from under the
@@ -201,8 +234,10 @@ window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); 
 function renderCell(x, y) {
     const d = state.doc, i = d.idx(x, y);
     drawGlyph(artCtx, d.ch[i], d.fg[i], d.bg[i], x * CW, y * CH);
-    const z = state.zoom;
-    drawGlyph(screenCtx, d.ch[i], d.fg[i], d.bg[i], x * CW * z, y * CH * z, z);
+    const z = state.zoom, win = screenWin;
+    if (x >= win.x && x < win.x + win.cols && y >= win.y && y < win.y + win.rows) {
+        drawGlyph(screenCtx, d.ch[i], d.fg[i], d.bg[i], (x - win.x) * CW * z, (y - win.y) * CH * z, z);
+    }
     schedulePreview();
 }
 
@@ -340,7 +375,9 @@ $('preview-stub').addEventListener('click', () => setPreview(true));
 function renderAll() {
     sizeCanvases();
     schedulePreview();
-    for (let y = 0; y < state.doc.h; y++) for (let x = 0; x < state.doc.w; x++) renderCell(x, y);
+    const d = state.doc;
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) { const i = d.idx(x, y); drawGlyph(artCtx, d.ch[i], d.fg[i], d.bg[i], x * CW, y * CH); }
+    placeScreen(true);
     renderOverlay();
 }
 
@@ -1557,6 +1594,7 @@ function setZoom(z, clientX, clientY) {
     stage.scrollLeft += after.left + fx * after.width - clientX;
     stage.scrollTop += after.top + fy * after.height - clientY;
     snapToDevicePixels(wrap);
+    placeScreen();
     drawGlyphPicker();
 }
 
@@ -1591,6 +1629,7 @@ function centerView() {
     const wrap = $('canvas-wrap'), wr = wrap.getBoundingClientRect(), sr = stage.getBoundingClientRect();
     if (wr.height > sr.height - 2 * 24) stage.scrollTop += wr.top - sr.top - 24;
     snapToDevicePixels(wrap);
+    placeScreen();
 }
 
 function buildPalette() {
@@ -2507,8 +2546,9 @@ function canvasIntro(old) {
     const kind = window.BP_FORCE_INTRO || pool[Math.floor(Math.random() * pool.length)];
     BP_LOG('intro', kind, old ? 'over the previous picture' : '');
     try { localStorage.setItem('bitpainter.intro', kind); } catch (e) { /* ignore */ }
-    const z = state.zoom, d = state.doc, boot = kind === 'melt' && !old;
-    BP_TRANSITIONS.play(kind, { screen: screenCanvas, cols: d.w, rows: d.h, cw: CW * z, ch: CH * z,
+    const z = state.zoom, boot = kind === 'melt' && !old;
+    placeScreen();
+    BP_TRANSITIONS.play(kind, { screen: screenCanvas, cols: screenWin.cols, rows: screenWin.rows, cw: CW * z, ch: CH * z,
         old: boot ? postScreen() : old, hold: boot ? 0.6 : 0 });
 }
 /** A BIOS power-on screen in the current font and palette, for the melt to drip away at startup. */
@@ -2531,10 +2571,10 @@ function postScreen() {
         [15, 'Starting bitpainter...'],
     ];
     lines.forEach(([fg, text], y) => {
-        if (y + 1 >= d.h) return;
+        if (y + 1 >= screenWin.rows) return;
         [...text].forEach((ch, x) => {
             const code = map.get(ch) ?? map.get(ch.toUpperCase());
-            if (code != null && x + 1 < d.w) drawGlyph(ctx, code, fg, null, (x + 1) * CW * z, (y + 1) * CH * z, z);
+            if (code != null && x + 1 < screenWin.cols) drawGlyph(ctx, code, fg, null, (x + 1) * CW * z, (y + 1) * CH * z, z);
         });
     });
     return c;
@@ -2586,7 +2626,8 @@ function init() {
     centerView();
     requestAnimationFrame(centerView);
     $('canvas-wrap').addEventListener('wheel', onWheelZoom, { passive: false });
-    $('stage').addEventListener('scroll', () => snapToDevicePixels($('canvas-wrap')));
+    $('stage').addEventListener('scroll', () => { snapToDevicePixels($('canvas-wrap')); placeScreen(); });
+    new ResizeObserver(() => placeScreen()).observe($('stage'));
     $('toolbar').addEventListener('scroll', () => {
         document.querySelectorAll('#toolbar canvas.tile').forEach(c => snapToDevicePixels(c));
         placeToolOptions();
