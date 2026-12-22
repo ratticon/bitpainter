@@ -19,27 +19,35 @@ BOMB = ['................',
         '...#####........']
 SPARKS = [(14, 0), (11, 1), (12, 2), (14, 2), (11, 4), (13, 4)], [(12, 0), (13, 1), (12, 2), (15, 3), (12, 5), (10, 5)], \
          [(11, 0), (14, 1), (12, 3), (14, 3), (11, 5), (13, 5)], [(10, 0), (12, 1), (13, 2), (15, 1), (13, 4), (15, 5)]
-# The tag's letters, on a coarse grid; no two squares touch by a corner alone, so the outlines never cross.
-LETTERS = {'B': ['###.', '#.##', '###.', '#.##', '###.'], '0': ['####', '#..#', '#..#', '#..#', '####'],
-           'M': ['#####', '#.#.#', '#.#.#', '#...#', '#...#'], 'E': ['####', '#...', '###.', '#...', '####'],
-           'D': ['###.', '#.##', '#.##', '#.##', '###.']}
+# The tag's letters, one character per cell: thick strokes and open counters, so the word reads at 1x.
+LETTERS = {
+    'B': ['########..', '#########.', '###...###.', '###...###.', '########..',
+          '########..', '###...###.', '###...###.', '#########.', '########..'],
+    '0': ['.#######.', '#########', '###...###', '###...###', '###...###',
+          '###...###', '###...###', '###...###', '#########', '.#######.'],
+    'M': ['###.....###', '####...####', '#####.#####', '###########', '###.###.###',
+          '###..#..###', '###.....###', '###.....###', '###.....###', '###.....###'],
+    'E': ['########', '########', '###.....', '###.....', '#######.',
+          '#######.', '###.....', '###.....', '########', '########'],
+    'D': ['#######...', '#########.', '###...####', '###....###', '###....###',
+          '###....###', '###....###', '###...####', '#########.', '#######...']}
 
 
 def slant(s, word, x0, y0):
-    """Letters leaning at 45 degrees, hatched with slashes like quick marker strokes."""
+    """Letters leaning one cell every two rows: solid red, hatched with black slashes like marker strokes."""
     cells, left = set(), 0
     for c in word:
-        for y, row in enumerate(LETTERS[c]):
-            cells |= {(left + 2 * x + i, 2 * y + j) for x, p in enumerate(row) if p == '#' for i in (0, 1) for j in (0, 1)}
-        left += 2 * len(row) + 2
-    H = max(y for _, y in cells) + 1
+        rows = LETTERS[c]
+        for y, row in enumerate(rows):
+            cells |= {(left + x + (len(rows) - 1 - y) // 2, y) for x, p in enumerate(row) if p == '#'}
+        left += len(rows[0]) + 2
     for x, y in cells:
-        s.put(x0 + x + H - y - 1, y0 + y, '/', RED)
-    for x, y in cells:
-        if (x, y - 1) not in cells:                          # the light catches the top edges
-            s.put(x0 + x + H - y, y0 + y - 1, '_', WHITE)
+        s.put(x0 + x, y0 + y, '/', BLACK, RED)
+    for x, y in cells:                                       # the light catches the top and left edges
         if (x - 1, y) not in cells:
-            s.put(x0 + x + H - y - 1, y0 + y, '/', WHITE)
+            s.put(x0 + x - 1, y0 + y, '/', WHITE)
+        if (x, y - 1) not in cells and (x + 1, y - 1) not in cells:
+            s.put(x0 + x, y0 + y - 1, '_', WHITE)
 
 
 def build():
@@ -58,7 +66,7 @@ def build():
             for k in range(n):
                 s.put(x0 + x, y0 + 15 + k, '|', WHITE)
             s.put(x0 + x, y0 + 15 + n, "'", WHITE)
-    slant(s, 'B0MBED', 5, 28)
+    slant(s, 'B0MBED', 3, 28)
     # The swish under it: a line that sinks a third of a row at a time, thrown from right to left.
     LINE = [255, ord('-'), ord('_')]                         # the ST's three line heights, top to bottom
     for i in range(66):
