@@ -7,6 +7,9 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 - **New:** four more machines in the font list. The Atari ST with its 8×16 and 8×8 system fonts, the 8-bit Ataris with ATASCII, the Apple II and IIe with 7 pixel wide letters and MouseText, and the ZX Spectrum with its block graphics. Each brings its own character set, F-key row and 16 color palette, and converts to and from the others like the C64 does. The 8-bit machines have reverse video too.
 - **New:** the Atari, Apple II and ZX Spectrum sizes in canvas setup now bring their fonts along.
 - **Changed:** converting between two machines that both have reverse video keeps reversed letters reversed.
+- **Fixed:** `.html` exports could show faint seams between solid cells, in every font and at any scaling, because Windows smooths the edges of letters. The fonts now draw with hard edges, and tall pieces no longer drift off the pixel grid at zooms like 110%. Pages exported earlier need a fresh export.
+- **Fixed:** in `.html` exports and the editor's own text, many characters sat too far left in their cell: an i, a j, a thin vertical line. They are back where the original fonts have them.
+- **Fixed:** `.html` exports of Atari ST art reversed runs of Hebrew letters, and Amiga art lost its short dash (character 173), which pulled the rest of the row left. Topaz 2, Topaz 2+ and P0T-NOoDLE lost their solid block (character 160).
 
 ## 1.1.0 (2026-12-22)
 

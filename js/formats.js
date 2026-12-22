@@ -437,7 +437,11 @@ function escapeHTML(s) {
 
 /** The <pre> block: colour runs as <span class="fN bN">. Pair with htmlStyles(). */
 function docToPre(doc) {
-    const table = charTable(doc.meta.font), def = docDefaults(doc.meta.font);
+    const def = docDefaults(doc.meta.font), amiga = fontGroup(doc.meta.font) === 'Amiga';
+    const table = charTable(doc.meta.font).map(c => {
+        if (c === '\u0000' || (c === '\u00a0' && !amiga)) return ' ';   // some Amiga fonts draw a block here
+        return c === '\u00ad' ? '\ue0ad' : c;   // browsers hide a soft hyphen, so the webfonts have its glyph here too
+    });
     let out = '<pre class="bitpainter">';
     for (let y = 0; y < doc.h; y++) {
         let x = 0;
@@ -446,8 +450,7 @@ function docToPre(doc) {
             const f = doc.fg[i], b = doc.bg[i];
             let run = '';
             while (x < doc.w && doc.fg[doc.idx(x, y)] === f && doc.bg[doc.idx(x, y)] === b) {
-                const c = doc.ch[doc.idx(x, y)];
-                run += (table[c] === '\u0000' || table[c] === '\u00a0') ? ' ' : table[c];
+                run += table[doc.ch[doc.idx(x, y)]];
                 x++;
             }
             const cls = [];
@@ -469,12 +472,13 @@ function htmlStyles(fontUrl, palette = PALETTE, font = DEFAULT_FONT) {
     let css = `@font-face { font-family: "${family}"; src: url("${fontUrl}") format("woff2"); }\n`;
     css += `.bitpainter { font-family: "${family}", monospace; font-size: ${base}px; line-height: ${base}px;` +
         ` color: ${palette[def.fg]}; background: ${palette[def.bg]}; display: inline-block; margin: 0;` +
-        ` font-variant-ligatures: none; -webkit-font-smoothing: none; font-smooth: never; }\n`;
+        ` direction: ltr; unicode-bidi: bidi-override; font-variant-ligatures: none; -webkit-font-smoothing: none; font-smooth: never; }\n`;
     // On scaled displays (Windows 125%/150%, most phones), 16 CSS px is not a whole number of
     // screen pixels per font pixel, which blurs or moires the glyphs. Scale up to the next whole number.
+    // Rounded up, never down: browsers cut sizes down to 1/64 px, and a row a hair short leaves seams.
     for (const d of [1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5, 4]) {
         const k = Math.ceil(d);
-        const px = +(base * k / d).toFixed(4);
+        const px = Math.ceil(base * k / d * 1e4) / 1e4;
         css += `@media (resolution: ${d}dppx) { .bitpainter { font-size: ${px}px; line-height: ${px}px; } }\n`;
     }
     palette.forEach((c, i) => {
@@ -505,9 +509,11 @@ ${docToPre(doc)}
 // whole number of screen pixels, and put each art block exactly on the screen-pixel grid.
 // The nudge onto the grid is left/top, not a transform: a transform moves the already-rounded
 // row backgrounds by part of a pixel, which blurs their edges into faint lines between rows.
+// The 0.0001 keeps a row from rounding to just under a whole number of screen pixels, which adds
+// up over tall art until rows overlap or part.
 // Re-runs when the scaling changes (browser zoom, or dragging the window to another monitor).
 function bpSnap() {
-    const d = window.devicePixelRatio || 1, px = ${htmlPx(m.font)} * Math.max(1, Math.ceil(d - 0.001)) / d;
+    const d = window.devicePixelRatio || 1, px = ${htmlPx(m.font)} * Math.max(1, Math.ceil(d - 0.001)) / d + 0.0001;
     document.querySelectorAll('.bitpainter').forEach(el => {
         el.style.fontSize = el.style.lineHeight = px + 'px';
         el.style.position = 'relative';

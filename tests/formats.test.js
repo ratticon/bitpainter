@@ -33,6 +33,13 @@ const legacy = JSON.parse(fs.readFileSync(__dirname + '/legacy-v07.json', 'utf8'
 const L = F.docFromJSON(JSON.stringify(legacy)); assert.equal(L.w, legacy[0].length);
 // html
 const h = F.docToHTML(d, 'x.woff2'); assert(h.includes('<pre class="bitpainter">')); assert(h.includes('class="fe b1"'));
+// a row must never come out a hair under a whole number of screen pixels: browsers cut sizes down to 1/64 px
+for (const m of F.htmlStyles('x').matchAll(/resolution: ([\d.]+)dppx.*?font-size: ([\d.]+)px/g))
+  assert.equal(Math.floor(m[1] * m[2] * 64) % 64, 0, 'row height at ' + m[1]);
+{
+  const am = new F.Doc(2, 1); am.meta.font = 'Amiga Topaz 1+'; am.clear(); am.set(0, 0, 0xad, 7, 0);
+  assert(!F.docToPre(am).includes('\u00ad'), 'soft hyphens vanish in browsers');
+}
 console.log('formats OK; ans bytes', ans.length, 'legacy', L.w + 'x' + L.h);
 
 // .txt: UTF-8 text goes through docFromTXT; raw DOS bytes or a SAUCE record go through the ANSI reader

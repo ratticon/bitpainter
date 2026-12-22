@@ -218,6 +218,7 @@ def webfont(name, h, table, d, w=8):
     fb = FontBuilder(upm, isTTF=True); fb.setupGlyphOrder(names)
     cmap = {ord(c): f'g{i:02x}' for i, c in enumerate(table) if i or c != '\u0000'}
     cmap[0x20] = 'g20' if table[0x20] == ' ' else cmap.get(0x20, 'g20')
+    if 0xad in cmap: cmap[0xe0ad] = cmap[0xad]   # browsers hide a soft hyphen; the .html export uses this instead
     fb.setupCharacterMap(cmap)
     def build(rows):
         pen = TTGlyphPen(None)
@@ -234,13 +235,18 @@ def webfont(name, h, table, d, w=8):
     glyphs = {'.notdef': TTGlyphPen(None).glyph()}
     for i in range(256): glyphs[f'g{i:02x}'] = build(d[i * h:i * h + h])
     fb.setupGlyf(glyphs)
-    fb.setupHorizontalMetrics({n: (w * P, 0) for n in names})
+    # The left side bearing must match the outline, or browsers pull each glyph to the left edge of its cell.
+    fb.setupHorizontalMetrics({n: (w * P, getattr(glyphs[n], 'xMin', 0)) for n in names})
     fb.setupHorizontalHeader(ascent=asc * P, descent=-(h - asc) * P, lineGap=0)
     fam = 'Bitpainter ' + name
     fb.setupNameTable({'familyName': fam, 'styleName': 'Regular'})
     fb.setupOS2(version=4, sTypoAscender=asc * P, sTypoDescender=-(h - asc) * P, sTypoLineGap=0,
                 usWinAscent=asc * P, usWinDescent=(h - asc) * P, fsSelection=0x40 | 0x80)
     fb.setupPost(isFixedPitch=1)
+    # Every glyph is also a color glyph: one layer, itself, in the text color (0xFFFF). Browsers draw those
+    # straight from the outline, so Windows' ClearType can't smear the edges into seams between cells.
+    fb.setupCOLR({n: [(n, 0xFFFF)] for n in names[1:]}, version=0)
+    fb.setupCPAL([[(0, 0, 0, 1)]])
     fb.font['head'].created = fb.font['head'].modified = 3600000000; fb.font.recalcTimestamp = False   # same input, same file
     import io
     fb.font.flavor = 'woff2'; buf = io.BytesIO(); fb.font.save(buf)
