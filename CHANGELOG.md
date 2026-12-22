@@ -2,6 +2,11 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **New:** on a touch screen, pinch the canvas to zoom the art. Drag with two fingers to move it around; one finger still paints.
+- **Fixed:** tapping twice quickly on a phone or tablet no longer zooms the whole page.
+
 ## 1.3.0 (2026-12-22)
 
 - **New:** the folded side panel leaves a narrow bar, about as wide as the toolbar, so you can keep painting: your foreground and background colors, the 16 swatches and the last 10 glyphs you used (fewer in a small window).

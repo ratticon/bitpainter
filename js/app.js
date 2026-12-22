@@ -857,11 +857,20 @@ function cellFromEvent(e) {
 
 overlay.addEventListener('contextmenu', e => e.preventDefault());
 
+// On a touch screen these wait until the finger lifts: it could be the first finger of a pinch.
+const TAP_TOOLS = new Set(['pick', 'fill', 'text']);
+let tap = null;   // the touch that is waiting
+
 overlay.addEventListener('pointerdown', e => {
     BP_TRANSITIONS.stop();   // drawing straight away skips the intro
     const p = cellFromEvent(e);
     if (!p.inside) return;
     overlay.setPointerCapture(e.pointerId);
+    if (e.pointerType === 'touch' && TAP_TOOLS.has(state.tool)) tap = { id: e.pointerId, run: () => startTool(e, p) };
+    else startTool(e, p);
+});
+
+function startTool(e, p) {
     const secondary = e.button === 2;
     if (e.altKey || state.tool === 'pick') { pickFrom(p.x, p.y); return; }
 
@@ -871,9 +880,10 @@ overlay.addEventListener('pointerdown', e => {
         renderOverlay();
         return;
     }
+    const redo = state.redo;
     pushUndo();
     const cell = secondary ? eraseCell() : brushCell();
-    state.drag = { start: p, last: p, secondary, cell };
+    state.drag = { start: p, last: p, secondary, cell, redo, time: performance.now() };
     switch (state.tool) {
         case 'brush': stamp(p.x, p.y, cell); break;
         case 'spray':
@@ -887,7 +897,7 @@ overlay.addEventListener('pointerdown', e => {
         case 'line': case 'rect': updateShapePreview(p); break;
     }
     renderOverlay();
-});
+}
 
 overlay.addEventListener('pointermove', e => {
     const p = cellFromEvent(e);
@@ -933,8 +943,23 @@ function endDrag() {
     renderOverlay();
 }
 
-overlay.addEventListener('pointerup', endDrag);
-overlay.addEventListener('pointercancel', endDrag);
+/** Takes back the stroke in progress, as if it never started. */
+function cancelDrag() {
+    clearInterval(sprayTimer); sprayTimer = null;
+    const dr = state.drag;
+    if (!dr) return;
+    state.drag = null;
+    state.doc.restore(state.undo.pop());
+    state.redo = dr.redo;
+    renderAll();
+    markDirty();
+}
+
+overlay.addEventListener('pointerup', e => {
+    if (tap && tap.id === e.pointerId) { const t = tap; tap = null; t.run(); }
+    endDrag();
+});
+overlay.addEventListener('pointercancel', () => { tap = null; endDrag(); });
 overlay.addEventListener('pointerleave', () => { state.hover = null; renderOverlay(); updateStatus(); });
 
 // ------------------------------------------------------------------ hand tool
@@ -981,6 +1006,80 @@ stageEl.addEventListener('pointerup', e => { if (pan && e.pointerId === pan.id) 
 stageEl.addEventListener('pointercancel', endPan, true);
 stageEl.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
 stageEl.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });   // no middle-click autoscroll / paste
+
+// ------------------------------------------------------------------ pinch
+// Two fingers on the canvas area zoom the art, in the editor's own whole steps, and drag it around.
+// One finger still paints. After a pinch nothing paints until every finger has lifted.
+const touches = new Map();   // pointerId -> where that finger is, on the canvas area
+let pinch = null;
+const onCanvasArea = el => el === stageEl || $('canvas-wrap').contains(el);
+
+function pinchSpan() {
+    const [a, b] = [...touches.values()];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dist: Math.max(40, Math.hypot(a.x - b.x, a.y - b.y)) };
+}
+function startPinch() {
+    tap = null;
+    const dr = state.drag;
+    if (dr) {
+        // the first finger's dab wasn't meant, but a real stroke is worth keeping
+        const real = performance.now() - dr.time > 500 && (dr.last.x !== dr.start.x || dr.last.y !== dr.start.y);
+        if (real) endDrag(); else cancelDrag();
+    }
+    state.hover = null;
+    renderOverlay();
+    const s = pinchSpan(), r = $('canvas-wrap').getBoundingClientRect();
+    // the spot of the art between the fingers, which stays between them
+    pinch = { dist: s.dist, zoom: state.zoom, fx: (s.x - r.left) / r.width, fy: (s.y - r.top) / r.height };
+}
+function movePinch() {
+    const s = pinchSpan(), want = pinch.zoom * s.dist / pinch.dist;
+    // a bit past halfway to the next step, so it doesn't flicker between two
+    if (Math.abs(want - state.zoom) > 0.6) {
+        const z = Math.max(1, Math.min(8, Math.round(want)));
+        if (z !== state.zoom) setZoom(z, s.x, s.y);
+    }
+    const r = $('canvas-wrap').getBoundingClientRect();
+    stageEl.scrollLeft += r.left + pinch.fx * r.width - s.x;
+    stageEl.scrollTop += r.top + pinch.fy * r.height - s.y;
+}
+stageEl.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || !onCanvasArea(e.target)) return;
+    if (e.isPrimary) { touches.clear(); pinch = null; }   // the first finger down: forget any whose lift got lost
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) startPinch();
+    if (pinch) e.stopPropagation();
+}, true);
+stageEl.addEventListener('pointermove', e => {
+    const t = touches.get(e.pointerId);
+    if (!t) return;
+    t.x = e.clientX; t.y = e.clientY;
+    if (!pinch) return;
+    e.stopPropagation();
+    if (touches.size === 2) movePinch();
+}, true);
+function liftTouch(e) {
+    if (!touches.delete(e.pointerId) || !pinch) return;
+    e.stopPropagation();
+    if (touches.size === 2) startPinch();        // a third finger lifted: carry on with the two left
+    else if (!touches.size) pinch = null;
+}
+stageEl.addEventListener('pointerup', liftTouch, true);
+stageEl.addEventListener('pointercancel', liftTouch, true);
+
+// Safari on iPhones needs telling twice. The browser must not scroll or zoom the page during a pinch,
+// and its double-tap zoom ignores touch-action on absolutely positioned elements (WebKit bug 218015),
+// which the canvas is, so a second quick tap there is stopped here. The canvas works with pointer
+// events and doesn't miss the click.
+for (const type of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange']) {
+    stageEl.addEventListener(type, e => { if (pinch && e.cancelable) e.preventDefault(); }, { passive: false });
+}
+let lastLift = -1e9;
+stageEl.addEventListener('touchend', e => {
+    if (!onCanvasArea(e.target) && e.target !== previewCanvas) return;
+    if (e.cancelable && e.timeStamp - lastLift < 500) e.preventDefault();
+    lastLift = e.timeStamp;
+}, { passive: false });
 
 // ------------------------------------------------------------------ keyboard
 

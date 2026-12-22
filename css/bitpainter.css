@@ -9,6 +9,8 @@
 }
 
 * { box-sizing: border-box; }
+/* quick taps are clicks, not the browser's double-tap zoom */
+* { touch-action: manipulation; }
 /* phosphor-green scrollbars everywhere (canvas, panel, glyphs, preview, toolbar) */
 * { scrollbar-color: var(--green) #000; }
 #panel, #toolbar, #glyph-scroll, #preview-scroll { scrollbar-width: thin; }
@@ -122,6 +124,7 @@ main {
     padding: 16px;
     min-width: 0;
     display: flex;
+    touch-action: pan-x pan-y;   /* two fingers zoom the art, not the page (see pinch in app.js) */
 }
 /* margin: auto centres the canvas when it fits, and still lets it scroll fully when it doesn't */
 #canvas-wrap { position: relative; box-shadow: 0 0 0 1px #444; margin: auto; flex: none; }
@@ -139,7 +142,6 @@ main {
     display: flex; align-items: center; justify-content: center;
     width: 14px; min-width: 0; padding: 0; border: solid #333; border-width: 0 1px; overflow: hidden;
     background: var(--panel); color: var(--green);
-    touch-action: manipulation;
 }
 #panel-tab:hover, #panel-tab:focus-visible { background: var(--green); color: #000; outline: none; }
 @media (pointer: coarse) { #panel-tab { width: 28px; } }   /* room for a finger */
