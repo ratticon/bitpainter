@@ -1,0 +1,24 @@
+# Changelog
+
+Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
+
+## 1.0.2 (2026-12-22)
+
+Turbo button pressed.
+
+- **Fixed:** zooming in on a tall piece could freeze the editor for over a second (worst past 6×). The editor drew the whole piece at the current zoom, off-screen rows and all. It now draws only what is on screen and keeps up as you scroll. On an 80×473 piece, zooming to 8× went from 1.4 s to about 0.1 s.
+- **Fixed:** the spraycan stuttered on big pieces at high zoom (about 20 frames a second, with pauses). Same cause, same cure: it now sprays at a smooth 60.
+- **Fixed:** a piece taller than the screen opened at its middle. It now opens at the top, the way you'd read it.
+- **Changed:** the mouse click sound is now two sounds. The press plays when you push the button down and the release when you let go, so a held button stays held.
+- **New:** phones, touch-only tablets and windows too small for the editor get a polite "screen too small" note recommending a desktop PC or laptop, with a "try it anyway" button.
+
+## 1.0.1 (2026-12-20)
+
+- **Fixed:** the page could jump around for a moment while it loaded. It now waits until the fonts and layout have settled before it shows.
+- **Fixed:** the blinking tab icon kept asking the browser for its picture twice a second. Both frames are now built into the page.
+- **Fixed:** the first arrow key on the welcome screen did nothing.
+- **New:** diagnostics for bug reports. Add `?debug` to the address and the browser console logs what the studio is doing, plus warnings if the page stalls.
+
+## 1.0 (2026-12-20)
+
+The big one: the whole studio rebuilt from the ground up. See [New in version 1.0](README.md#new-in-version-10) in the README.
