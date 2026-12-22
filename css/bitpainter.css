@@ -436,3 +436,6 @@ body > footer { grid-row: 4; }
    on load. If the script never runs, the page appears anyway after 3 s. */
 html.booting body { visibility: hidden; animation: bp-show 0s linear 3s forwards; }
 @keyframes bp-show { to { visibility: visible; } }
+
+/* list headings: the pixel font has no bold, and a faked one comes out fuzzy */
+optgroup { font-weight: normal; }
