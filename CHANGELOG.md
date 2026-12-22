@@ -9,6 +9,8 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 - **Changed:** the rename and save boxes are black and green with clearer wording and a cancel button. Dark red is now only for warnings.
 - **Fixed:** renaming a piece now updates the name in the title bar straight away.
 - **Fixed:** the bitpainter name in the title bar came out at half size when the browser or display was scaled to between 101% and 149%.
+- **New:** the glyph picker shows each glyph's official Unicode name, like "box drawings light vertical and left".
+- **Fixed:** some Amiga fonts, like P0T-NOoDLE and Topaz 2, have a second set of letters drawn inverted. The label under the glyphs called them "special" and named the wrong letter, and text export and font changes used that wrong letter too. An inverted @ now reads "inverse commercial at".
 
 ## 1.0.3 (2026-12-22)
 

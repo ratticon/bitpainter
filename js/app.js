@@ -1794,10 +1794,12 @@ glyphCanvas.addEventListener('mousemove', e => {
 });
 glyphCanvas.addEventListener('mouseleave', () => { pickerHover = -1; $('glyph-mag').hidden = true; drawGlyphPicker(); });
 
-/** One line under the grid: the hovered (or selected) glyph's character, codes and F-key. */
+/** Under the grid: the hovered (or selected) glyph's codes and F-key, then its name. */
 function showGlyphInfo(code) {
     const fk = FKEY_GLYPHS.indexOf(code);
-    $('glyph-line').textContent = `${glyphLabel(code)} · ${hex(code)} (${code})${fk >= 0 ? ' · F' + (fk + 1) : ''}${code === state.glyph ? ' · selected' : ''}`;
+    const u = curTable()[code].codePointAt(0), isPrivate = u >= 0xE000 && u <= 0xF8FF;
+    const uni = u && !isPrivate ? ` · U+${u.toString(16).toUpperCase().padStart(4, '0')}` : '';
+    $('glyph-line').textContent = `${hex(code)} (${code})${uni}${fk >= 0 ? ' · F' + (fk + 1) : ''}${code === state.glyph ? ' · selected' : ''}\n${glyphName(code)}`;
 }
 
 /** The magnifier lives outside the zoomed panel and is drawn in whole screen pixels, so it stays sharp. */
@@ -1821,13 +1823,37 @@ function showMagnifier(code, mx, my) {
     m.style.left = Math.round(x * d) / d + 'px'; m.style.top = Math.round(y * d) / d + 'px';
 }
 
-/** How a code reads in the status bar: its character, or its look-alike for reverse/special glyphs. */
-function glyphLabel(code) {
-    const c = curTable()[code], p = plainChar(state.fontName, code);
-    if (c === '\u0000') return 'NUL';
-    const u = 'U+' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
-    if (p !== c) return `${p} (${fontGroup(state.fontName) === 'C64' && code > 127 ? 'reverse' : 'special'})`;
-    return `${c}  ${u}`;
+/**
+ * What a font holds at a code with no Unicode twin. Some Amiga fonts keep inverted letters there,
+ * others leave the code blank or put a placeholder box in it.
+ */
+const glyphKinds = {};
+function glyphKind(font, code) {
+    if (fontGroup(font) === 'C64') return code > 127 ? 'inverted' : 'special';
+    const kinds = glyphKinds[font] || (glyphKinds[font] = {});
+    if (kinds[code]) return kinds[code];
+    const f = BP_FONTS[font], bits = decodeFont(f.data), twin = uniMap(font).get(plainChar(font, code));
+    let ink = 0, off = 0;   // pixels set, and pixels that differ from the plain letter turned inside out
+    for (let y = 0; y < f.h; y++) {
+        const row = bits[code * f.h + y], flipped = bits[twin * f.h + y] ^ 0xFF;
+        for (let x = 0; x < 8; x++) { ink += row >> x & 1; off += (row ^ flipped) >> x & 1; }
+    }
+    // hand-drawn twins can sit a pixel off the plain letter, so allow a loose match
+    return kinds[code] = !ink ? 'blank' : off < f.h * 8 * 0.45 ? 'inverted' : 'special';
+}
+
+/**
+ * A glyph's official name (Unicode's), lowercase. Turned-inside-out glyphs go by the plain character's
+ * name: "inverse" as in Unicode's own INVERSE BULLET, or "reverse" on the C64, after its RVS ON key.
+ */
+function glyphName(code) {
+    const c = curTable()[code], p = plainChar(state.fontName, code), c64 = fontGroup(state.fontName) === 'C64';
+    if (c === '\u0000') return 'blank';
+    const own = BP_GLYPH_NAMES[c];
+    if (own && (c !== '\u00a0' || c64 || glyphKind(state.fontName, code) !== 'inverted')) return own;
+    const kind = glyphKind(state.fontName, code);
+    if (kind !== 'inverted') return kind === 'blank' ? 'blank' : 'placeholder box';
+    return (c64 ? 'reverse ' : 'inverse ') + (own || BP_GLYPH_NAMES[p]);
 }
 
 function hex(n) { return '0x' + n.toString(16).toUpperCase().padStart(2, '0'); }
@@ -2297,7 +2323,11 @@ function charMapping(from, to) {
     for (let c = 0; c < 256; c++) {
         const u = ft[c], p = plainChar(from, c);
         if (tm.has(u)) { map[c] = tm.get(u); continue; }   // same character (or a typing alias, e.g. a -> A)
-        if (u !== p && tm.has(p) && fontGroup(from) !== 'C64') { map[c] = tm.get(p); continue; }
+        if (u !== p && fontGroup(from) !== 'C64') {
+            const kind = glyphKind(from, c);
+            if (kind === 'blank') { map[c] = 32; continue; }
+            if (kind === 'inverted' && tm.has(p)) { map[c] = tm.get(p); continue; }
+        }
         let best = 32, bestD = Infinity;
         for (let t = 0; t < 256; t++) {
             let d = 0;
