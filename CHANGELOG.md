@@ -2,7 +2,7 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.1.0 (2026-12-22)
 
 - **Changed:** the title bar now has menus, like the paint programs of old: file, edit, view and help on the left, the file name in the middle, sound on the right. New, open, the demos, save, export and your last session all live under file. Esc opens the menus from the keyboard.
 - **Changed:** the canvas section is gone from the side panel. File, canvas setup sets the columns and rows, or picks a common size: one screen, a tall scroller, a FILE_ID.DIZ, or the text screens of DOS, the Amiga, Commodore, Atari and friends. It has the font list too, and a DOS, Amiga or Commodore size brings its machine's font along. The grid switch is under view (or G).

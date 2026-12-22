@@ -2642,7 +2642,7 @@ function postScreen() {
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = pal()[0]; ctx.fillRect(0, 0, c.width, c.height);
     const lines = [
-        [15, 'bitpainter BIOS v1.0.3'],
+        [15, 'bitpainter BIOS v1.1.0'],
         [7, '(C) 1993 X0PTIS Systems'],
         [7, ''],
         [7, 'Main Processor : 80486DX2-66'],
