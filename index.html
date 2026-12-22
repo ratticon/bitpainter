@@ -166,8 +166,8 @@
                 <div id="swatch-row">
                     <div id="fgbg-col">
                         <span id="fgbg" title="Foreground (front) and background (back) colors">
-                            <span id="bg-chip" title="background: right-click a swatch"></span>
-                            <span id="fg-chip" title="foreground: left-click a swatch"></span>
+                            <span id="bg-chip" class="bg-chip" title="background: right-click a swatch"></span>
+                            <span id="fg-chip" class="fg-chip" title="foreground: left-click a swatch"></span>
                         </span>
                         <button type="button" id="swap-colours" title="Swap foreground and background (X)">↔X</button>
                     </div>
@@ -180,7 +180,6 @@
                     <label><input type="checkbox" id="affect-bg" checked> bg</label>
                 </div>
                 <p class="hint" id="colour-help" hidden>click: foreground · right-click: background<br>shift-click: edit the color</p>
-                <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">
             </section>
 
             <section id="glyph-section">
@@ -197,7 +196,16 @@
                 <label>group <input type="text" id="meta-group" maxlength="20"></label>
             </section>
         </aside>
+        <aside id="mini" aria-label="colors and recent glyphs">
+            <span id="mini-fgbg" title="Foreground (front) and background (back) colors"><span class="bg-chip"></span><span class="fg-chip"></span></span>
+            <button type="button" id="mini-swap" title="Swap foreground and background (X)">↔X</button>
+            <hr>
+            <div id="mini-palette"></div>
+            <hr>
+            <div id="mini-glyphs" role="group" aria-label="recent glyphs"></div>
+        </aside>
     </main>
+    <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">
 
     <footer id="status"></footer>
 

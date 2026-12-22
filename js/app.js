@@ -1300,8 +1300,7 @@ document.addEventListener('keydown', e => {
     if (f && +f[1] >= 1 && +f[1] <= 10) {
         e.preventDefault();
         const code = FKEY_GLYPHS[+f[1] - 1];
-        if (state.tool === 'text' && state.textCursor) typeChar(code);
-        else { state.glyph = code; updateBrushUI(); }
+        chooseGlyph(code);
         return;
     }
 
@@ -1464,10 +1463,11 @@ $('palette-select').addEventListener('change', e => {
 
 let editingSwatch = -1;
 let swatchUndoPending = false;
-function editSwatch(i) {
+function editSwatch(i, swatch) {
     editingSwatch = i;
     swatchUndoPending = true;   // one undo step per colour-picker session, not one per drag of the picker
-    const input = $('color-edit');
+    const input = $('color-edit'), r = swatch.getBoundingClientRect();
+    input.style.left = r.left + 'px'; input.style.top = r.bottom + 'px';   // the browser's color picker opens beside it
     input.value = pal()[i];
     if (input.showPicker) { try { input.showPicker(); return; } catch (e) { /* fall back */ } }
     input.click();
@@ -1544,7 +1544,7 @@ $('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTile
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#panel-tab span', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar', '#splash'];
+const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar', '#splash'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
@@ -1562,16 +1562,18 @@ function snapUi() {
     const panel = $('panel'), main = document.querySelector('main');
     if (panel && main) {
         const st = $('status'), bottom = st ? st.getBoundingClientRect().top : innerHeight;
-        panel.style.height = Math.max(120, bottom - panel.getBoundingClientRect().top) / uiZoom + 'px';
+        for (const el of [panel, $('mini')]) el.style.height = Math.max(120, bottom - main.getBoundingClientRect().top) / uiZoom + 'px';
         // on a phone the panel may cover the stage, but not push itself off the screen
         panel.style.maxWidth = Math.floor((document.documentElement.clientWidth - $('toolbar').offsetWidth - $('panel-tab').offsetWidth) / uiZoom) + 'px';
     }
     placePreview();
-    for (const sel of ['#panel', '#panel-tab span', '#status']) { const el = document.querySelector(sel); if (el) snapToDevicePixels(el, uiZoom); }
+    drawMini();
+    for (const sel of ['#panel', '#mini', '#panel-tab span', '#status']) { const el = document.querySelector(sel); if (el) snapToDevicePixels(el, uiZoom); }
     snapToDevicePixels($('canvas-wrap'));   // the header or panel may have moved the stage by a fraction of a pixel
 }
 
-// The side panel folds away behind the long, thin tab on its edge, which leaves its room to the art.
+// The side panel folds down to a narrow bar (see drawMini) with the long, thin tab on its edge, which
+// leaves the rest of its room to the art.
 let panelOpen = true;
 function setPanelOpen(on) {
     const stage = $('stage'), fitted = state.zoom === fitZoom();
@@ -1582,7 +1584,7 @@ function setPanelOpen(on) {
     panelOpen = on;
     document.querySelector('main').classList.toggle('panel-closed', !on);
     const tab = $('panel-tab');
-    tab.title = on ? 'Fold the side panel away' : 'Open the side panel';
+    tab.title = on ? 'Fold the side panel to a narrow bar' : 'Open the whole side panel';
     tab.setAttribute('aria-expanded', String(on));
     snapUi();
     if (on) drawGlyphPicker();   // it couldn't measure its room while folded away
@@ -1737,22 +1739,100 @@ function centerView() {
 }
 
 function buildPalette() {
-    const box = $('palette');
+    for (const box of [$('palette'), $('mini-palette')]) fillPalette(box);
+}
+function fillPalette(box) {
     box.innerHTML = '';
     pal().forEach((c, i) => {
         const s = document.createElement('button');
         s.className = 'swatch';
+        s.dataset.color = i;
         s.style.background = c;
         const ice = i > 7 && !machineColors(state.fontName);
         s.title = `${i}: ${c}${ice ? ' (bright: as background this needs iCE colors)' : ''}  ·  shift-click to edit`;
         s.addEventListener('click', e => {
-            if (e.shiftKey) return editSwatch(i);
+            if (e.shiftKey) return editSwatch(i, s);
             state.fg = i; updateBrushUI();
         });
         s.addEventListener('contextmenu', e => { e.preventDefault(); state.bg = i; updateBrushUI(); });
         box.appendChild(s);
     });
 }
+
+/** A glyph picked from a list or an F-key: the text cursor types it, any other tool takes it as its brush. */
+function chooseGlyph(code) {
+    if (state.tool === 'text' && state.textCursor) { typeChar(code); noteGlyph(code); }
+    else state.glyph = code;
+    updateBrushUI();
+}
+
+// The folded panel's bar: colors, swatches and the last glyphs used, so painting goes on without the
+// full panel. Codes mean different things on different machines, so each character set has its own list.
+const RECENT_MAX = 10;
+let recentGlyphs = {}, recentTick = 0;   // charset -> [{ code, used }]
+try {
+    for (const [cs, saved] of Object.entries(JSON.parse(localStorage.getItem('bitpainter.recentGlyphs') || '{}'))) {
+        const list = saved.filter(g => Number.isInteger(g.code) && g.code >= 0 && g.code < 256 && Number.isFinite(g.used)).slice(0, RECENT_MAX);
+        if (list.length) recentGlyphs[cs] = list;
+        recentTick = Math.max(recentTick, ...list.map(g => g.used));
+    }
+} catch (e) { recentGlyphs = {}; }
+/** This character set's list. A new one starts with the F-key glyphs, so the bar is useful straight away. */
+function recentList() {
+    const cs = curFont().charset;
+    if (!recentGlyphs[cs]) recentGlyphs[cs] = [...new Set(FKEY_GLYPHS)].map((code, i) => ({ code, used: -100 - i }));
+    return recentGlyphs[cs];
+}
+/** Remembers a used glyph. One that's already listed keeps its place, so nothing moves under the mouse;
+ *  a new one goes on top and the one unused for longest drops out. */
+function noteGlyph(code) {
+    const list = recentList(), known = list.find(g => g.code === code), newest = Math.max(...list.map(g => g.used));
+    if (!known || known.used < newest) {
+        if (known) known.used = ++recentTick;
+        else list.unshift({ code, used: ++recentTick });
+        if (list.length > RECENT_MAX) list.splice(list.indexOf(list.reduce((a, g) => (g.used < a.used ? g : a))), 1);
+        try { localStorage.setItem('bitpainter.recentGlyphs', JSON.stringify(recentGlyphs)); } catch (e) { /* ignore */ }
+    }
+    drawMini();
+}
+/** Sizes the bar like the toolbar's tiles, and shows as many of the recent glyphs as fit under the swatches. */
+function drawMini() {
+    if (panelOpen) return;
+    const bar = $('mini'), box = $('mini-glyphs'), d = dpr(), s = Math.max(1, Math.round(2 * d)), px = v => v * s / d / uiZoom;
+    bar.style.setProperty('--mini-w', px(TILE_W) + 'px');
+    bar.style.setProperty('--mini-gap', px(2) + 'px');
+    const w = (TILE_W - 2) / 2, h = Math.max(CH + 4, w);   // a cell, in font pixels
+    // whole rows of two; the glyphs used last are the ones that stay when there's room for fewer
+    const room = bar.clientHeight - box.offsetTop - parseFloat(getComputedStyle(bar).paddingBottom);
+    const n = 2 * Math.max(1, Math.floor((room + px(2) + 0.5) / px(h + 2)));
+    const list = recentList(), shown = new Set(list.slice().sort((a, b) => b.used - a.used).slice(0, n));
+    while (box.children.length < RECENT_MAX) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.appendChild(document.createElement('canvas'));
+        b.addEventListener('click', e => { chooseGlyph(+b.dataset.code); if (e.detail) b.blur(); });
+        box.appendChild(b);
+    }
+    const glyphs = list.filter(g => shown.has(g)), fg = pickerFg();
+    [...box.children].forEach((b, i) => {
+        b.hidden = i >= glyphs.length;
+        if (b.hidden) return;
+        const code = glyphs[i].code, on = code === state.glyph, c = b.firstElementChild, ctx = c.getContext('2d');
+        b.dataset.code = code;
+        b.title = `${hex(code)} (${code}) · ${glyphName(code)}`;
+        b.setAttribute('aria-label', glyphName(code));
+        b.setAttribute('aria-pressed', String(on));
+        c.width = w * s; c.height = h * s;
+        c.style.width = px(w) + 'px'; c.style.height = px(h) + 'px';
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = on ? 'rgb(4, 236, 4)' : '#333'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = pal()[state.bg]; ctx.fillRect(s, s, c.width - 2 * s, c.height - 2 * s);
+        drawGlyph(ctx, code, fg, null, Math.floor((w - CW) / 2) * s, (h - CH) / 2 * s, s);
+        snapToDevicePixels(c, uiZoom);
+    });
+}
+$('mini-swap').addEventListener('click', e => { swapColours(); e.currentTarget.blur(); });
+$('mini').addEventListener('scroll', () => document.querySelectorAll('#mini canvas').forEach(c => snapToDevicePixels(c, uiZoom)));
 
 const glyphCanvas = $('glyphs');
 /** Screen pixels per font pixel in the glyph picker: the same as the canvas at its default 2x zoom. */
@@ -1825,9 +1905,7 @@ function fkeyIndex(e) {
 fkeyCanvas.addEventListener('click', e => {
     const i = fkeyIndex(e);
     if (i < 0) return;
-    if (state.tool === 'text' && state.textCursor) typeChar(FKEY_GLYPHS[i]);
-    else state.glyph = FKEY_GLYPHS[i];
-    updateBrushUI();
+    chooseGlyph(FKEY_GLYPHS[i]);
 });
 fkeyCanvas.addEventListener('mousemove', e => {
     const i = fkeyIndex(e);
@@ -1859,9 +1937,7 @@ function pickerCode(e) {
 glyphCanvas.addEventListener('click', e => {
     const code = pickerCode(e);
     if (code < 0 || code > 255) return;
-    if (state.tool === 'text' && state.textCursor) typeChar(code);
-    else state.glyph = code;
-    updateBrushUI();
+    chooseGlyph(code);
 });
 glyphCanvas.addEventListener('mousemove', e => {
     const code = pickerCode(e);
@@ -1939,9 +2015,10 @@ function swapColours() { [state.fg, state.bg] = [state.bg, state.fg]; updateBrus
 $('swap-colours').addEventListener('click', e => { swapColours(); e.currentTarget.blur(); });
 
 function updateBrushUI() {
-    $('fg-chip').style.background = pal()[state.fg];
-    $('bg-chip').style.background = pal()[state.bg];
-    document.querySelectorAll('.swatch').forEach((s, i) => {
+    document.querySelectorAll('.fg-chip').forEach(c => { c.style.background = pal()[state.fg]; });
+    document.querySelectorAll('.bg-chip').forEach(c => { c.style.background = pal()[state.bg]; });
+    document.querySelectorAll('.swatch').forEach(s => {
+        const i = +s.dataset.color;
         s.classList.toggle('fg', i === state.fg);
         s.classList.toggle('bg', i === state.bg);
         s.textContent = i === state.fg && i === state.bg ? 'FB' : i === state.fg ? 'F' : i === state.bg ? 'B' : '';
@@ -1949,6 +2026,7 @@ function updateBrushUI() {
         s.style.color = r * 0.3 + g * 0.59 + b * 0.11 > 110 ? '#000' : '#fff';
     });
     drawGlyphPicker();
+    noteGlyph(state.glyph);
     drawToolTiles();   // the brush tile's bristles show the foreground colour
     drawFillPreview();
     renderOverlay();

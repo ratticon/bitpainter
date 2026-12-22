@@ -18,7 +18,7 @@ The studio keeps growing. Fresh out of the box:
 - **Real menus.** File, edit, view and help sit in the title bar, just like the paint programs of old. Tap Esc and drive them from the keyboard.
 - **Canvas setup.** Pick a size off the rack: one screen, a tall scroller, a FILE_ID.DIZ, or the text screens of DOS, the Amiga, Commodore, Atari and friends. A machine's size brings its font along.
 - **Every glyph has a name.** Point at one in the glyph picker and read its official Unicode name, like "box drawings light vertical and left".
-- **More room for your art.** The 1× preview starts docked, out of the way, and the whole side panel folds flat with one click on the tab at its edge.
+- **More room for your art.** The 1× preview starts docked, out of the way, and the side panel folds down to a slim bar with one click on the tab at its edge.
 - **Six new demos.** A bouncing ball, a cracktro, a row of bombs, a mountain, a dungeon and a tape loading screen, each in its own machine's font and colors.
 
 Every fix and change is listed in the [changelog](CHANGELOG.md).
@@ -65,7 +65,7 @@ Can't decide? Roll the die next to the list for a random one. Shift-click any sw
 
 - **Pixel-perfect at any zoom.** Zoom from 1× to 8× and every font pixel lands on a whole screen pixel, even on scaled laptop displays. No blur, no fuzz, no moiré.
 - **1× preview window.** See your piece at actual size while you work up close. It sits docked at the top of the side panel, or floats anywhere you like. Click it to jump there.
-- **A side panel that folds.** Click the long, thin tab with the chevrons and the whole window belongs to your art. Click again and it's back.
+- **A side panel that folds.** Click the long, thin tab with the chevrons and it shrinks to a bar about as wide as the toolbar, with your colors, the palette and the last 10 glyphs you used. Click again and it's all back.
 - **Pan like a pro.** Hold the space bar and drag the canvas wherever you want it.
 - **Fits your screen.** The editor opens at the biggest zoom that fits your monitor, with the canvas centered, so you're painting from the first second.
 - **Eleven demo artworks.** CRiMZ0N HEYZ, a blood-red circuit-board logo, greets you at power-on. Under file, open demo there's also a drippy death-metal gothic title in the Amiga's P0T-NOoDLE font, a BBS login screen, a graffiti wall, an elite NFO, an Amiga bouncing ball, a C64 cracktro with greetz and a scroller, a row of Atari ST bombs, an Atari mountain in color bands, a green Apple II dungeon and a ZX Spectrum tape loading screen.

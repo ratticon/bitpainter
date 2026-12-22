@@ -84,7 +84,7 @@ header button:hover, header button[aria-expanded="true"] { background: #000; col
 /* ---------------------------------------------------------------- layout */
 main {
     display: grid;
-    grid-template-columns: auto 1fr auto auto;      /* tools, stage, panel tab, panel */
+    grid-template-columns: auto 1fr auto auto;      /* tools, stage, panel tab, panel (or its folded bar) */
     min-height: 0;
 }
 
@@ -146,6 +146,35 @@ main {
 #panel-tab svg { display: block; fill: currentColor; }
 main.panel-closed #panel-tab svg { transform: scaleX(-1); }   /* point the way the panel will go */
 main.panel-closed #panel { display: none; }
+
+/* folded, the panel leaves this narrow bar, as wide as the toolbar: the colors, the swatches and the
+   last glyphs used. --mini-w and --mini-gap come from layoutMini(), in the toolbar tiles' pixels. */
+#mini { display: none; }
+main.panel-closed #mini {
+    display: flex; flex-direction: column; align-items: center;
+    position: relative; min-height: 0; overflow-y: auto; scrollbar-width: thin;
+    background: var(--panel); padding: 8px 5px;
+}
+#mini > * { flex: none; width: var(--mini-w); }
+#mini hr { border: 0; border-top: 1px solid #333; margin: 10px 0; }
+#mini-fgbg { position: relative; height: calc(var(--mini-w) * 0.6); }
+#mini-fgbg span { position: absolute; width: 62%; height: 64%; border: 1px solid #888; box-shadow: 0 0 0 1px #000; }
+#mini-fgbg .fg-chip { left: 0; top: 0; z-index: 1; }
+#mini-fgbg .bg-chip { right: 0; bottom: 0; }
+#mini #mini-swap { padding: 0; margin-top: 6px; line-height: 16px; border-color: #444; }
+#mini #mini-swap:hover, #mini .swatch:hover { border-color: var(--green); color: var(--green); }
+#mini-palette, #mini-glyphs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--mini-gap); }
+#mini .swatch { height: 18px; line-height: 16px; min-width: 0; overflow: hidden; }
+#mini-glyphs button { display: block; padding: 0; border: 0; }
+#mini-glyphs button[hidden] { display: none; }
+#mini-glyphs button:hover canvas { filter: brightness(1.25); }
+#mini-glyphs button:focus-visible { outline: 1px solid #fff; }
+#mini-glyphs canvas { display: block; image-rendering: pixelated; }
+@media (pointer: coarse) { #mini .swatch { height: 24px; } }   /* room for a finger */
+@media (max-height: 500px) {                                   /* a phone on its side */
+    #mini .swatch { height: 12px; line-height: 10px; }
+    #mini hr { margin: 6px 0; }
+}
 
 #panel {
     background: var(--panel);
@@ -278,7 +307,7 @@ dialog button:hover { background: red; }
 #preview-scroll { max-height: 50vh; overflow: auto; }
 #preview { display: block; cursor: pointer; image-rendering: pixelated; touch-action: none; }
 #preview.dragging { cursor: grabbing; }
-#color-edit { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#color-edit { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
 body > header { grid-row: 1; }
 body > main { grid-row: 3; }

@@ -4,6 +4,7 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 
 ## Unreleased
 
+- **New:** the folded side panel leaves a narrow bar, about as wide as the toolbar, so you can keep painting: your foreground and background colors, the 16 swatches and the last 10 glyphs you used (fewer in a small window).
 - **New:** a die beside the palette list. Click it and it tumbles, then your art is in a random palette. Undo brings the old one back.
 - **Changed:** the tag in the ST bombs demo is easier to read: thicker letters, solid red under the slashes, and less of a lean.
 
