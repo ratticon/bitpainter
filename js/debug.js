@@ -14,7 +14,7 @@ function BP_LOG(topic, ...args) {
 }
 
 (() => {
-    console.info('%c bitpainter v1.1.0 %c add ?debug to the address for diagnostics',
+    console.info('%c bitpainter v1.2.0 %c add ?debug to the address for diagnostics',
         'background:#04ec04;color:#000;font-weight:bold', 'color:#888');
     window.addEventListener('error', e => {
         console.error('[bitpainter] error:', e.message, `(${e.filename}:${e.lineno}:${e.colno})`, e.error || '');
