@@ -279,7 +279,42 @@ function setPreview(on) {
     schedulePreview();
     placePreview();
 }
+// A piece wider than the docked preview (80 columns) scrolls inside it: the preview follows the
+// main view, and you can drag it to look around. A click without a drag still jumps there.
+const previewScroll = $('preview-scroll');
+let previewDrag = null, previewDragged = false;
+previewCanvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    previewDrag = { x: e.clientX, y: e.clientY, sl: previewScroll.scrollLeft, st: previewScroll.scrollTop, id: e.pointerId };
+    previewDragged = false;
+});
+previewCanvas.addEventListener('pointermove', e => {
+    const dr = previewDrag;
+    if (!dr || e.pointerId !== dr.id) return;
+    if (!(e.buttons & 1)) return endPreviewDrag();   // released outside the preview before the drag began
+    const dx = e.clientX - dr.x, dy = e.clientY - dr.y;
+    if (!previewDragged && Math.hypot(dx, dy) < 4) return;
+    if (!previewDragged) { previewDragged = true; previewCanvas.setPointerCapture(dr.id); previewCanvas.classList.add('dragging'); }
+    const d = dpr();   // whole screen pixels, so the 1x art never lands between them
+    previewScroll.scrollLeft = Math.round((dr.sl - dx) * d) / d;
+    previewScroll.scrollTop = Math.round((dr.st - dy) * d) / d;
+});
+const endPreviewDrag = () => { previewDrag = null; previewCanvas.classList.remove('dragging'); };
+previewCanvas.addEventListener('pointerup', endPreviewDrag);
+previewCanvas.addEventListener('pointercancel', endPreviewDrag);
+previewScroll.addEventListener('scroll', () => snapToDevicePixels(previewCanvas));
+/** Scrolls the preview so the middle of the main view is in the middle of it (when it doesn't all fit). */
+function followPreview() {
+    if ($('preview-box').hidden || !previewOn) return;
+    const sc = previewScroll, sr = $('stage').getBoundingClientRect(), ar = overlay.getBoundingClientRect();
+    if (sc.scrollWidth <= sc.clientWidth + 1 && sc.scrollHeight <= sc.clientHeight + 1) return;
+    const fx = ((sr.left + sr.right) / 2 - ar.left) / ar.width, fy = ((sr.top + sr.bottom) / 2 - ar.top) / ar.height;
+    const pw = previewCanvas.offsetWidth, ph = previewCanvas.offsetHeight, d = dpr();
+    sc.scrollLeft = Math.round((Math.max(0, Math.min(1, fx)) * pw - sc.clientWidth / 2) * d) / d;
+    sc.scrollTop = Math.round((Math.max(0, Math.min(1, fy)) * ph - sc.clientHeight / 2) * d) / d;
+}
 previewCanvas.addEventListener('click', e => {
+    if (previewDragged) { previewDragged = false; return; }   // that was a look around, not a jump
     // Jump the zoomed main view to the clicked spot.
     const r = previewCanvas.getBoundingClientRect();
     const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
@@ -306,11 +341,13 @@ function stageRect() {
 }
 let previewDocked = false;
 try { previewDocked = localStorage.getItem('bitpainter.previewDock') === '1'; } catch (e) { /* ignore */ }
-/** Docked, the side panel widens so the whole 1x preview fits (up to half the window). */
+/** Docked, the side panel widens so the 1x preview fits, up to 80 columns (and half the window):
+ *  a wider piece scrolls inside it rather than squeezing the canvas. */
+const PREVIEW_DOCK_COLS = 80;
 function fitPanelToPreview() {
     const panel = $('panel');
     if (!previewDocked) { panel.style.width = ''; return; }
-    const pw = art.width / dpr() + 2;                                // the 1x art in screen css px, plus the box border
+    const pw = Math.min(art.width, PREVIEW_DOCK_COLS * CW) / dpr() + 2;                                // the 1x art in screen css px, plus the box border
     const pad = 24 + 10;                                              // panel padding + a thin scrollbar
     const want = pw / uiZoom + pad, max = innerWidth * 0.5 / uiZoom;
     panel.style.width = Math.round(Math.max(330, Math.min(max, want))) + 'px';
@@ -331,6 +368,7 @@ function setPreviewDock(on) {
     setPreview(previewOn);
     sizePreview();
     snapUi();
+    requestAnimationFrame(followPreview);
 }
 $('preview-dock').addEventListener('click', e => { e.stopPropagation(); setPreviewDock(!previewDocked); });
 document.querySelector('#preview-box .preview-head').addEventListener('click', e => {
@@ -1596,6 +1634,7 @@ function setZoom(z, clientX, clientY) {
     snapToDevicePixels(wrap);
     placeScreen();
     drawGlyphPicker();
+    updateStatus();   // the status bar names the zoom too
 }
 
 let wheelAcc = 0;
@@ -1630,6 +1669,7 @@ function centerView() {
     if (wr.height > sr.height - 2 * 24) stage.scrollTop += wr.top - sr.top - 24;
     snapToDevicePixels(wrap);
     placeScreen();
+    requestAnimationFrame(followPreview);   // after the preview has taken the new piece's size
 }
 
 function buildPalette() {
@@ -2641,7 +2681,7 @@ function init() {
     centerView();
     requestAnimationFrame(centerView);
     $('canvas-wrap').addEventListener('wheel', onWheelZoom, { passive: false });
-    $('stage').addEventListener('scroll', () => { snapToDevicePixels($('canvas-wrap')); placeScreen(); });
+    $('stage').addEventListener('scroll', () => { snapToDevicePixels($('canvas-wrap')); placeScreen(); followPreview(); });
     new ResizeObserver(() => placeScreen()).observe($('stage'));
     $('toolbar').addEventListener('scroll', () => {
         document.querySelectorAll('#toolbar canvas.tile').forEach(c => snapToDevicePixels(c));
