@@ -164,7 +164,6 @@ favicon.png         the tab icon (favicon-off.png is its blink)
 docs/               the README screenshot
 tests/              node tests/formats.test.js
 legacy/             bitpainter v0.7 (the traced-bitmap version) and prototypes
-samples/            test drawings from v0.7
 ```
 
 ## Credits
