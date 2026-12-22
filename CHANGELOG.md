@@ -49,4 +49,4 @@ Turbo button pressed.
 
 ## 1.0 (2026-12-20)
 
-The big one: the whole studio rebuilt from the ground up. See [New in version 1.0](README.md#new-in-version-10) in the README.
+The big one: the whole studio rebuilt from the ground up. See [New in version 1.0](https://github.com/ratticon/bitpainter/blob/v1.0/README.md#new-in-version-10) in the README of the time.
