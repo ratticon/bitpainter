@@ -77,7 +77,7 @@ Shift-click any swatch to mix your own color. Bright backgrounds use iCE color, 
 - **`.png`** at 1–4× with razor-sharp pixels.
 - **`.txt`** in plain UTF-8, and **`.json`** to save your work in progress.
 
-Your work is autosaved as you paint. Close the tab, come back tomorrow, and one click on "← last session" picks up where you left off.
+Your work is autosaved as you paint. Close the tab, come back tomorrow, and "last session" in the file menu picks up where you left off.
 
 ## Old soul, new engine
 
@@ -118,6 +118,7 @@ So-called "smart phones" need not apply. Bitpainter is built for the full man-mo
 | Space + drag, or middle-drag | pan around the canvas (there's room to slide it out from under the tool options at any zoom) |
 | Ctrl+Z, Ctrl+Y | undo, redo |
 | Ctrl+S | save .json |
+| Esc | open the menus (then arrows, Enter, and Esc to go back) |
 | Text mode | type, arrows, Enter (returns to the start column), Backspace, Esc to leave |
 
 ## Putting your art on the web
@@ -134,6 +135,7 @@ index.html          the app
 CHANGELOG.md        what changed in each version
 css/bitpainter.css
 js/app.js           editor: rendering, tools, input, UI
+js/menu.js          the menu bar
 js/icons.js         the toolbar's pixel tiles
 js/sound.js         the sound card: every effect synthesized live with Web Audio
 js/transitions.js   the demoscene entrances
@@ -163,7 +165,7 @@ Bitpainter stands on other people's work. Thank you to:
 - **dMG of [Trueschool](https://www.trueschool.se)** for the Amiga bitmap fonts (Topaz, MicroKnight, P0T-NOoDLE, mOsOul), taken from the [libansilove](https://github.com/ansilove/libansilove) font headers (© Stefan Vogt, Brian Cassidy and Frederic Cambus, BSD 2-clause; license text in `fonts/NOTICE.md`). Topaz itself is the Amiga system font from Commodore.
 - **Commodore** for the C64 character ROM, taken from [Petmate](https://github.com/nurpax/petmate) by Janne Hellsten (MIT; license text in `fonts/NOTICE.md`). The "C64 (Pepto)" colors are Philip "Pepto" Timmermann's measurements of a real C64.
 - **John Zaitseff** for the [ZAP Linux console fonts](https://zap.org.au/projects/console-fonts-zap) (© John Zaitseff, GNU GPL v3 or later). The glyph bitmaps in `legacy/bitsets/zap-vga16` and `legacy/bitsets/zap-ext-vga16` were traced from those fonts for bitpainter v0.7, so they stay under the GPL; see `legacy/bitsets/NOTICE.md`. The current editor doesn't use them.
-- The CP437 artists, ANSI and ASCII groups, and BBS scene whose work inspired this. The demo pieces in the demos menu are original, made by the scripts in `tools/demo-art`, and CRiMZ0N HEYZ and the Gothic piece were finished by hand in Bitpainter by ratticon; the crew, board and handle names in them are invented, apart from ratticon's own handle and group, X0PTIS.
+- The CP437 artists, ANSI and ASCII groups, and BBS scene whose work inspired this. The demo pieces under file, open demo are original, made by the scripts in `tools/demo-art`, and CRiMZ0N HEYZ and the Gothic piece were finished by hand in Bitpainter by ratticon; the crew, board and handle names in them are invented, apart from ratticon's own handle and group, X0PTIS.
 - **ratticon** for the sound design: the power-on, Model M, IntelliMouse, hard disk, floppy and system sounds are all synthesized live in `js/sound.js`, with no samples.
 
 ## License

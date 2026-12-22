@@ -229,7 +229,7 @@ function watchDpr() {
     mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); applyUiZoom(); drawToolTiles(); drawLogo(); drawGlyphPicker(); placeToolOptions(); watchDpr(); }, { once: true });
 }
 watchDpr();
-window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); snapToDevicePixels($('save-icon'), uiZoom); if (window.drawSoundIcon) drawSoundIcon(); if (window.drawFanIcon) drawFanIcon(); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
+window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); if (window.drawSoundIcon) drawSoundIcon(); if (window.drawFanIcon) drawFanIcon(); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
 
 function renderCell(x, y) {
     const d = state.doc, i = d.idx(x, y);
@@ -780,7 +780,6 @@ function afterDocReplaced() {
     useFont(state.doc.meta.font);
     applyPalette(false);
     if (state.textCursor && !state.doc.inBounds(state.textCursor.x, state.textCursor.y)) state.textCursor = null;
-    $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
     renderAll();
     markDirty();
 }
@@ -797,7 +796,7 @@ function markDirty() {
     }, 800);
 }
 
-// The last session is not loaded automatically: a small "← last session" button in the header offers it.
+// The last session is not loaded automatically: "last session" in the file menu offers it.
 let pendingRestore = null;
 let editedThisVisit = false;
 function readAutosave() {
@@ -819,12 +818,12 @@ function defaultDoc() {
     return doc;
 }
 
-$('restore-button').addEventListener('click', () => {
-    if (pendingRestore) openDoc(docFromJSON(pendingRestore));
+function restoreSession() {
+    if (!pendingRestore) return;
+    openDoc(docFromJSON(pendingRestore));
     pendingRestore = null;
-    $('restore-button').hidden = true;
     BP_SOUND.play('disk'); toast('restored your last session (undo goes back)', null);
-});
+}
 
 // ------------------------------------------------------------------ pointer input
 
@@ -930,7 +929,7 @@ function setSpaceHeld(on) {
 }
 document.addEventListener('keydown', e => {
     if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (isFormField(document.activeElement) || $('confirm').open) return;
+    if (isFormField(document.activeElement) || document.querySelector('dialog[open]') || $('menus').contains(document.activeElement)) return;
     if (state.tool === 'text' && state.textCursor) return;
     if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();   // Space would click it
     e.preventDefault(); e.stopImmediatePropagation();
@@ -1269,7 +1268,7 @@ function isFormField(el) {
 }
 
 document.addEventListener('keydown', e => {
-    if (isFormField(document.activeElement) || $('confirm').open) return;
+    if (isFormField(document.activeElement) || document.querySelector('dialog[open]')) return;
     const ctrl = e.ctrlKey || e.metaKey;
     const k = e.key;
 
@@ -1333,7 +1332,7 @@ document.addEventListener('keydown', e => {
     switch (k) {
         case 'x': case 'X': swapColours(); break;
         case 'p': case 'P': setPreview(!previewOn); break;
-        case 'g': case 'G': state.grid = !state.grid; $('grid').checked = state.grid; renderOverlay(); break;
+        case 'g': case 'G': state.grid = !state.grid; renderOverlay(); break;
         case '[': state.fg = (state.fg + 15) % 16; updateBrushUI(); break;
         case ']': state.fg = (state.fg + 1) % 16; updateBrushUI(); break;
         case '{': state.bg = (state.bg + 15) % 16; updateBrushUI(); break;
@@ -1515,7 +1514,7 @@ $('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTile
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#zoom-bar', '#splash'];
+const UI_ZOOMED = ['header', '#panel', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar', '#splash'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
@@ -1543,7 +1542,7 @@ function snapUi() {
 const LOGO = { text: 'bitpainter', font: 'IBM VGA 8x16', bold: false, gap: 1 };
 
 function drawLogo(opt = LOGO) {
-    const c = $('logo-canvas'), d = dpr(), s = Math.max(1, Math.round(d));
+    const c = $('logo-canvas'), d = dpr(), s = Math.max(1, Math.round(d * uiZoom));   // one pixel of the zoomed UI font
     const f = BP_FONTS[opt.font], bits = decodeFont(f.data), fh = f.h;
     const code = ch => { const t = charTable(opt.font); const i = t ? t.indexOf(ch) : -1; return i >= 0 ? i : ch.charCodeAt(0); };
     let y0 = fh, y1 = -1;
@@ -1567,18 +1566,7 @@ function drawLogo(opt = LOGO) {
         ox += g.w + opt.gap;
     }
     snapToDevicePixels(c, uiZoom);   // a canvas off the screen-pixel grid would blur
-    drawSaveIcon();
 }
-
-function drawSaveIcon() {
-    const c = $('save-icon');
-    if (!c) return;
-    // black on the green bar, green when the button is hovered (it turns black)
-    drawPixelIcon(c, BP_FLOPPY, $('save-button').matches(':hover') ? getComputedStyle(document.documentElement).getPropertyValue('--green') : '#000', uiZoom);
-    snapToDevicePixels(c, uiZoom);
-}
-$('save-button').addEventListener('pointerenter', () => setTimeout(drawSaveIcon));
-$('save-button').addEventListener('pointerleave', () => setTimeout(drawSaveIcon));
 
 /** Toolbar buttons are drawn as pixel "build tiles" (see icons.js). */
 function drawToolTiles() {
@@ -2012,6 +2000,14 @@ function openDoc(doc) {
     canvasIntro(before);
 }
 
+function resizeCanvas(cols, rows) {
+    const w = Math.max(1, Math.min(1000, cols | 0)), h = Math.max(1, Math.min(2000, rows | 0));
+    if (w === state.doc.w && h === state.doc.h) return;
+    pushUndo();
+    state.doc.resize(w, h);
+    afterDocReplaced();
+}
+
 const actions = {
     async new() {
         if (!(await confirmBox('Clear the canvas? (You can still undo.)'))) return;
@@ -2058,9 +2054,8 @@ const actions = {
             toast('clipboard blocked by the browser; use the .html export instead', 'error');
         }
     },
-    async 'export-png'() {
+    async 'export-png'(scale = 2) {
         if (!(await nameFirst('export'))) return;
-        const scale = +$('png-scale').value;
         const c = document.createElement('canvas');
         c.width = art.width * scale; c.height = art.height * scale;
         const ctx = c.getContext('2d');
@@ -2068,15 +2063,17 @@ const actions = {
         ctx.drawImage(art, 0, 0, c.width, c.height);
         c.toBlob(b => download(b, baseName() + '.png'), 'image/png');
     },
-    resize() {
-        const w = Math.max(1, Math.min(1000, +$('doc-w').value | 0));
-        const h = Math.max(1, Math.min(2000, +$('doc-h').value | 0));
-        if (w === state.doc.w && h === state.doc.h) return;
-        pushUndo();
-        state.doc.resize(w, h);
-        afterDocReplaced();
+    'canvas-setup'() {
+        const dlg = $('canvas-dlg');
+        $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
+        dlg.returnValue = '';
+        dlg.onclose = () => { if (dlg.returnValue === 'ok') resizeCanvas(+$('doc-w').value, +$('doc-h').value); };
+        dlg.showModal();
+        $('doc-w').focus(); $('doc-w').select();
     },
     undo, redo,
+    restore: restoreSession,
+    rename: () => nameDialog('rename', 'It becomes the file name, and the title in the SAUCE record and the .html page.'),
 };
 
 $('file-input').addEventListener('change', async e => {
@@ -2113,7 +2110,7 @@ document.addEventListener('drop', e => {
 
 // ------------------------------------------------------------------ wiring
 
-$('file-name').addEventListener('click', () => nameDialog('rename', 'It becomes the file name, and the title in the SAUCE record and the .html page.'));
+$('file-name').addEventListener('click', () => actions.rename());
 document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => actions[b.dataset.action]()));
 document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
     // clicking the tool you already have folds its options away (and back)
@@ -2182,46 +2179,16 @@ function placeZoomBar() {
     bar.style.top = at(r.top + st.clientTop + st.clientHeight - h - 10) + 'px';
 }
 window.addEventListener('resize', placeZoomBar);
-$('grid').addEventListener('change', e => { state.grid = e.target.checked; renderOverlay(); });
 ['meta-title', 'meta-author', 'meta-group'].forEach(id => $(id).addEventListener('input', () => { syncMetaFromForm(); markDirty(); }));
-for (const id of ['doc-w', 'doc-h']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') actions.resize(); });
 
 // Export menu: one button that drops down the formats.
-function setExportMenu(open) {
-    $('export-list').hidden = !open;
-    $('export-button').setAttribute('aria-expanded', open);
-    if (open) $('export-list').querySelector('button').focus();
-}
-$('export-button').addEventListener('click', e => { e.stopPropagation(); setExportMenu($('export-list').hidden); });
-$('export-list').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.dataset.png) { $('png-scale').value = b.dataset.png; actions['export-png'](); }
-    setExportMenu(false);
-});
-document.addEventListener('click', e => { if (!e.target.closest('#export-menu')) setExportMenu(false); });
-$('export-list').addEventListener('keydown', e => {
-    if (e.key === 'Escape') { setExportMenu(false); $('export-button').focus(); e.stopPropagation(); }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const items = [...$('export-list').querySelectorAll('button')], i = items.indexOf(document.activeElement);
-        items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
-        e.preventDefault(); e.stopPropagation();
-    }
-});
-
-const demoSelect = $('demo-select');
-BP_DEMOS.forEach((d, i) => demoSelect.add(new Option(d.name, i)));
-demoSelect.addEventListener('change', e => {
-    const d = BP_DEMOS[+e.target.value];
-    e.target.value = '';
-    e.target.blur();
-    if (!d) return;
+function loadDemo(d) {
     const doc = docFromJSON(JSON.stringify(d.doc));
     doc.meta.fileName = `${d.name} (demo)`;
     openDoc(doc);
     BP_SOUND.play('disk');
     toast(`loaded the ${d.name} demo (undo to go back)`, null);
-});
+}
 
 // ------------------------------------------------------------------ fonts and modes
 // The font picks the machine: PC (CP437), Amiga (ISO-8859-1) or C64 (PETSCII screen codes).
@@ -2350,7 +2317,7 @@ document.querySelectorAll('#panel h2 .help-btn').forEach(b => b.addEventListener
 
 function setupPanelSections() {
     let folded = [];
-    try { folded = JSON.parse(localStorage.getItem('bitpainter.folded2') || '["info", "canvas"]'); } catch (e) { /* ignore */ }
+    try { folded = JSON.parse(localStorage.getItem('bitpainter.folded2') || '["info"]'); } catch (e) { /* ignore */ }
     document.querySelectorAll('#panel section').forEach(sec => {
         const h = sec.querySelector('h2'), name = h.firstChild.textContent.trim();
         h.title = 'click to fold / unfold';
@@ -2651,7 +2618,6 @@ function init() {
     pendingRestore = readAutosave();
     state.doc = defaultDoc();
     state.fg = START.fg;
-    $('restore-button').hidden = !pendingRestore;
     useFont(state.doc.meta.font);
     buildPaletteSelect();
     applyPalette(false);
@@ -2660,7 +2626,6 @@ function init() {
     try { showPreview = localStorage.getItem('bitpainter.preview') !== '0'; } catch (e) { /* ignore */ }
     setPreview(showPreview);
     if (previewDocked) setPreviewDock(true);
-    $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
     applyUiZoom();
     new ResizeObserver(() => snapUi()).observe(document.querySelector('main'));
     // the stage also changes size without a window resize (docked preview widening the panel, folding)

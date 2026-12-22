@@ -330,20 +330,6 @@ function miniText(px, ctx, str, x, y) {
     });
 }
 
-// Floppy disk for the save button: '#' is drawn in the button's text colour.
-const BP_FLOPPY = [
-    '#########..',
-    '#..###.#.#.',
-    '#..###.#..#',
-    '#..#####..#',
-    '#.........#',
-    '#.#######.#',
-    '#.#.....#.#',
-    '#.#######.#',
-    '#.#.....#.#',
-    '#.#######.#',
-    '###########'];
-
 /** Draws a small pixel icon on a canvas at one font pixel per art pixel (the header is zoomed by uiZoom). */
 function drawPixelIcon(canvas, rows, colour, uiZoom = 1) {
     const d = window.devicePixelRatio || 1;

@@ -18,31 +18,16 @@
     <script src="js/sound.js"></script>
     <script src="js/transitions.js"></script>
     <script src="js/app.js" defer></script>
+    <script src="js/menu.js" defer></script>
 </head>
 <body>
     <header>
-        <span id="logo" role="img" aria-label="bitpainter"><canvas id="logo-canvas"></canvas></span>
-        <span class="ver">v1.0.3 by ratticon</span>
+        <div id="bar-left">
+            <span id="logo" role="img" aria-label="bitpainter"><canvas id="logo-canvas"></canvas></span>
+            <nav id="menus" role="menubar" aria-label="Menus"></nav>
+        </div>
         <span id="file-name" title="the file you're working on: click to name it"></span>
-        <button id="restore-button" hidden title="Reopen what you were painting last time (kept in this browser). Undo goes back.">← last session</button>
-        <nav id="file-menu">
-            <button data-action="new" title="New canvas">new</button>
-            <button data-action="open" title="Open .json, .ans or .txt">open</button>
-            <select id="demo-select" title="Load a demo artwork (undo to go back)"><option value="">demos…</option></select>
-            <button data-action="save" id="save-button" title="Save project (Ctrl+S)"><canvas id="save-icon" aria-hidden="true"></canvas>save.json</button>
-            <span id="export-menu">
-                <button type="button" id="export-button" aria-haspopup="menu" aria-expanded="false" title="Export your art">export ▼</button>
-                <span id="export-list" role="menu" hidden>
-                    <button role="menuitem" data-action="export-ans"><b>.ans</b><small>ANSI + SAUCE, for viewers and archives</small></button>
-                    <button role="menuitem" data-action="export-html"><b>.html</b><small>a web page with the art as real text</small></button>
-                    <button role="menuitem" data-action="copy-html"><b>copy &lt;pre&gt;</b><small>just the art, to paste into a site</small></button>
-                    <button role="menuitem" data-action="export-txt"><b>.txt</b><small>plain UTF-8 text, no color</small></button>
-                    <span class="menu-row"><b>.png</b>
-                        <button role="menuitem" data-png="1">1×</button><button role="menuitem" data-png="2">2×</button><button role="menuitem" data-png="3">3×</button><button role="menuitem" data-png="4">4×</button>
-                    </span>
-                    <select id="png-scale" hidden><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select>
-                </span>
-            </span>
+        <div id="bar-right">
             <span id="fan" role="button" tabindex="0" aria-label="Ambience on or off" title="The case fan: click to switch the ambience (fan hum and disk seeks) on or off"><canvas id="fan-icon" aria-hidden="true"></canvas></span>
             <span id="sound-menu">
                 <button type="button" id="sound-button" aria-haspopup="true" aria-expanded="false" title="Sound: volume and mute"><canvas id="sound-icon" aria-hidden="true"></canvas></button>
@@ -54,7 +39,7 @@
                     <label title="After the boot, the machine keeps running quietly: case fan, spindle, the odd disk seek"><input type="checkbox" id="sound-amb"> ambience</label>
                 </span>
             </span>
-        </nav>
+        </div>
         <input type="file" id="file-input" accept=".json,.ans,.asc,.nfo,.diz,.txt" hidden>
     </header>
     <canvas id="glyph-mag" hidden aria-hidden="true"></canvas>
@@ -194,18 +179,6 @@
                 <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">
             </section>
 
-            <section>
-                <h2>canvas</h2>
-                <div class="row">
-                    <label>cols <input type="number" id="doc-w" min="1" max="1000" value="80"></label>
-                    <label>rows <input type="number" id="doc-h" min="1" max="2000" value="30"></label>
-                    <button data-action="resize">apply</button>
-                </div>
-                <div class="row">
-                    <label><input type="checkbox" id="grid"> grid (G)</label>
-                </div>
-            </section>
-
             <section id="glyph-section">
                 <h2>glyphs</h2>
                 <canvas id="fkeys" title="Quick picks: press F1–F10 to choose these (or type them in text mode)"></canvas>
@@ -231,7 +204,29 @@
             <button id="confirm-cancel">cancel</button>
         </div>
     </dialog>
-    <dialog id="name-dlg" aria-labelledby="name-head">
+    <dialog id="about" aria-labelledby="about-name">
+        <form method="dialog">
+            <p class="splash-name" id="about-name"><span>b i t p a i n t e r</span><span>v1.0.3</span></p>
+            <hr>
+            <p>an ANSI / ASCII art studio in your<br>browser, with PC, Amiga and C64 fonts</p>
+            <p class="splash-by">by ratticon / X0PTIS</p>
+            <p><a id="manual-link" href="https://github.com/ratticon/bitpainter#readme" target="_blank" rel="noopener">manual and source on GitHub</a></p>
+            <button autofocus>ok</button>
+        </form>
+    </dialog>
+    <dialog id="canvas-dlg" class="form-dlg" aria-labelledby="canvas-head">
+        <form method="dialog">
+            <h2 id="canvas-head">canvas setup</h2>
+            <label>columns <input type="number" id="doc-w" min="1" max="1000" required></label>
+            <label>rows <input type="number" id="doc-h" min="1" max="2000" required></label>
+            <p>Counted in characters. The top left corner stays put: a bigger canvas grows right and down, a smaller one crops.</p>
+            <div class="row">
+                <button value="ok">ok</button>
+                <button value="cancel" formnovalidate>cancel</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="name-dlg" class="form-dlg" aria-labelledby="name-head">
         <form method="dialog">
             <h2 id="name-head">name this piece</h2>
             <p id="name-why">It becomes the file name, and the title in the SAUCE record and the .html page.</p>

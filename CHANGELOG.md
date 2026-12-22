@@ -2,6 +2,12 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **Changed:** the title bar now has menus, like the paint programs of old: file, edit, view and help on the left, the file name in the middle, sound on the right. New, open, the demos, save, export and your last session all live under file. Esc opens the menus from the keyboard.
+- **Changed:** the canvas section is gone from the side panel. File, canvas setup sets the columns and rows, and the grid switch is under view (or G).
+- **Fixed:** the bitpainter name in the title bar came out at half size when the browser or display was scaled to between 101% and 149%.
+
 ## 1.0.3 (2026-12-22)
 
 - **Changed:** the docked 1× preview no longer stretches the side panel for wide pieces. It stops at 80 columns; a wider piece scrolls inside it, follows the main view as you move around, and you can drag it to look around. A click without a drag still jumps there.
