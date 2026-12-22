@@ -2520,6 +2520,7 @@ function setupSplash() {
     // any key powers on with the highlighted choice; keys don't reach the editor while this is up
     window.addEventListener('keydown', e => {
         if (box.hidden) return;
+        if (getComputedStyle($('small-screen')).display !== 'none') return;   // the small-screen note is on top: keys are for it
         e.stopPropagation();
         if (e.key === 'Tab' || e.target === $('splash-skip')) return;
         e.preventDefault();
