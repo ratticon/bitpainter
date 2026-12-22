@@ -35,8 +35,9 @@ const MENUS = {
         ['fit in window', () => { setZoom(fitZoom()); centerView(); }],
         null,
         ['grid', () => { state.grid = !state.grid; renderOverlay(); }, 'G', { on: () => state.grid }],
-        ['1× preview', () => setPreview(!previewOn), 'P', { on: () => previewOn }],
-        ['dock preview', () => setPreviewDock(!previewDocked), '', { on: () => previewDocked }],
+        ['1× preview', togglePreview, 'P', { on: previewShown }],
+        ['dock preview', togglePreviewDock, '', { on: () => previewDocked }],
+        ['side panel', togglePanel, '', { on: () => panelOpen }],
     ],
     help: [
         ['manual', () => $('manual-link').click(), 'GitHub'],

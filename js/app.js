@@ -345,8 +345,8 @@ function stageRect() {
     const r = $('stage').getBoundingClientRect(), barH = $('zoom-bar').offsetHeight * uiZoom + 12;
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom - barH, width: r.width, height: r.height - barH };
 }
-let previewDocked = false;
-try { previewDocked = localStorage.getItem('bitpainter.previewDock') === '1'; } catch (e) { /* ignore */ }
+let previewDocked = true;   // docked unless you floated it: floating, it covers part of the art
+try { previewDocked = localStorage.getItem('bitpainter.previewDock') !== '0'; } catch (e) { /* ignore */ }
 /** Docked, the side panel widens so the 1x preview fits, up to 80 columns (and half the window):
  *  a wider piece scrolls inside it rather than squeezing the canvas. */
 const PREVIEW_DOCK_COLS = 80;
@@ -376,7 +376,18 @@ function setPreviewDock(on) {
     snapUi();
     requestAnimationFrame(followPreview);
 }
-$('preview-dock').addEventListener('click', e => { e.stopPropagation(); setPreviewDock(!previewDocked); });
+/** Docked in a folded panel, the preview is out of sight even when it's on. */
+const previewShown = () => previewOn && (panelOpen || !previewDocked);
+function togglePreview() {
+    const on = !previewShown();
+    if (on && previewDocked && !panelOpen) setPanelOpen(true);
+    setPreview(on);
+}
+function togglePreviewDock() {
+    setPreviewDock(!previewDocked);
+    if (previewDocked && !panelOpen) setPanelOpen(true);
+}
+$('preview-dock').addEventListener('click', e => { e.stopPropagation(); togglePreviewDock(); });
 document.querySelector('#preview-box .preview-head').addEventListener('click', e => {
     if (previewDocked && e.target.tagName !== 'BUTTON') setPreview(!previewOn);
 });
@@ -1340,7 +1351,7 @@ document.addEventListener('keydown', e => {
     if (toolKeys[lk]) { setTool(toolKeys[lk]); return; }
     switch (k) {
         case 'x': case 'X': swapColours(); break;
-        case 'p': case 'P': setPreview(!previewOn); break;
+        case 'p': case 'P': togglePreview(); break;
         case 'g': case 'G': state.grid = !state.grid; renderOverlay(); break;
         case '[': state.fg = (state.fg + 15) % 16; updateBrushUI(); break;
         case ']': state.fg = (state.fg + 1) % 16; updateBrushUI(); break;
@@ -1523,7 +1534,7 @@ $('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTile
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar', '#splash'];
+const UI_ZOOMED = ['header', '#panel', '#panel-tab span', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar', '#splash'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
@@ -1541,10 +1552,56 @@ function snapUi() {
     if (panel && main) {
         const st = $('status'), bottom = st ? st.getBoundingClientRect().top : innerHeight;
         panel.style.height = Math.max(120, bottom - panel.getBoundingClientRect().top) / uiZoom + 'px';
+        // on a phone the panel may cover the stage, but not push itself off the screen
+        panel.style.maxWidth = Math.floor((document.documentElement.clientWidth - $('toolbar').offsetWidth - $('panel-tab').offsetWidth) / uiZoom) + 'px';
     }
     placePreview();
-    for (const sel of ['#panel', '#status']) { const el = document.querySelector(sel); if (el) snapToDevicePixels(el, uiZoom); }
+    for (const sel of ['#panel', '#panel-tab span', '#status']) { const el = document.querySelector(sel); if (el) snapToDevicePixels(el, uiZoom); }
     snapToDevicePixels($('canvas-wrap'));   // the header or panel may have moved the stage by a fraction of a pixel
+}
+
+// The side panel folds away behind the long, thin tab on its edge, which leaves its room to the art.
+let panelOpen = true;
+function setPanelOpen(on) {
+    const stage = $('stage'), fitted = state.zoom === fitZoom();
+    const middle = () => { const r = stage.getBoundingClientRect(); return [r.left + stage.clientWidth / 2, r.top + stage.clientHeight / 2]; };
+    const frac = v => Math.max(0, Math.min(1, v || 0));
+    const [mx, my] = middle(), was = overlay.getBoundingClientRect();
+    const fx = frac((mx - was.left) / was.width), fy = frac((my - was.top) / was.height);
+    panelOpen = on;
+    document.querySelector('main').classList.toggle('panel-closed', !on);
+    const tab = $('panel-tab');
+    tab.firstChild.textContent = on ? '►' : '◄';
+    tab.title = on ? 'Fold the side panel away' : 'Open the side panel';
+    tab.setAttribute('aria-expanded', String(on));
+    snapUi();
+    if (on) drawGlyphPicker();   // it couldn't measure its room while folded away
+    if (fitted) {                // art that filled the window still does
+        const z = fitZoom();
+        if (z !== state.zoom) setZoom(z);
+        centerView();
+    } else {                     // else the middle of the view stays the middle
+        padStage();
+        const [nx, ny] = middle(), now = overlay.getBoundingClientRect();
+        stage.scrollLeft += now.left + fx * now.width - nx;
+        stage.scrollTop += now.top + fy * now.height - ny;
+        snapToDevicePixels($('canvas-wrap'));
+        placeScreen();
+    }
+    placeZoomBar();
+}
+function togglePanel() {
+    setPanelOpen(!panelOpen);
+    try { localStorage.setItem('bitpainter.panel', panelOpen ? '1' : '0'); } catch (e) { /* ignore */ }
+}
+$('panel-tab').addEventListener('click', togglePanel);
+/** How the panel starts: the way you last left it, else open, but folded where the "screen too small"
+ *  note shows (the same test as in the CSS), so a phone has room for the art. */
+function startPanel() {
+    let saved = null;
+    try { saved = localStorage.getItem('bitpainter.panel'); } catch (e) { /* ignore */ }
+    const small = matchMedia('(max-width: 900px), (max-height: 500px), (pointer: coarse) and (not (any-pointer: fine))').matches;
+    setPanelOpen(saved === null ? !small : saved === '1');
 }
 
 // Header logo: the app name in a bitmap font, glyphs trimmed and set 1px apart (no DOS cell gaps).
@@ -2605,7 +2662,7 @@ function setupSmallScreen() {
         ok();
         try { sessionStorage.setItem('bitpainter.small', 'ok'); } catch (e) { /* ignore */ }
         // the editor was hidden until now, so it has to measure itself again
-        snapUi(); placeToolOptions(); drawGlyphPicker(); setZoom(fitZoom()); centerView(); renderAll();
+        startPanel(); placeToolOptions(); drawGlyphPicker(); setZoom(fitZoom()); centerView(); renderAll();
         const primary = document.querySelector('#splash:not([hidden]) .primary'); if (primary) primary.focus();
     });
 }
@@ -2741,6 +2798,7 @@ function init() {
     setPreview(showPreview);
     if (previewDocked) setPreviewDock(true);
     applyUiZoom();
+    startPanel();
     new ResizeObserver(() => snapUi()).observe(document.querySelector('main'));
     // the stage also changes size without a window resize (docked preview widening the panel, folding)
     new ResizeObserver(() => { padStage(); placeZoomBar(); snapToDevicePixels($('canvas-wrap')); }).observe($('stage'));

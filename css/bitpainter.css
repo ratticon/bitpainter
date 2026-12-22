@@ -84,7 +84,7 @@ header button:hover, header button[aria-expanded="true"] { background: #000; col
 /* ---------------------------------------------------------------- layout */
 main {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr auto auto;      /* tools, stage, panel tab, panel */
     min-height: 0;
 }
 
@@ -133,6 +133,17 @@ main {
 }
 #overlay { cursor: crosshair; touch-action: none; }
 
+/* the long, thin tab on the panel's edge folds the panel away */
+#panel-tab {
+    display: flex; align-items: center; justify-content: center;
+    width: 14px; min-width: 0; padding: 0; border: solid #333; border-width: 0 1px; overflow: hidden;
+    background: #000; color: var(--green);
+    touch-action: manipulation;
+}
+#panel-tab:hover, #panel-tab:focus-visible { background: var(--green); color: #000; outline: none; }
+@media (pointer: coarse) { #panel-tab { width: 28px; } }   /* room for a finger */
+main.panel-closed #panel { display: none; }
+
 #panel {
     background: var(--panel);
     padding: 8px 12px;
@@ -144,7 +155,7 @@ main {
     flex-direction: column;
 }
 #panel section { margin-bottom: 14px; flex: none; }
-#panel section#glyph-section { flex: 0 1 auto; min-height: 110px; display: flex; flex-direction: column; }
+#panel section#glyph-section { flex: 0 1 auto; min-height: 186px; display: flex; flex-direction: column; }   /* four rows of glyphs or so, even under a docked preview */
 #glyph-line { color: var(--dim); margin-top: 4px; white-space: pre-line; line-height: 16px; min-height: 48px; flex: none; }   /* room for a two-line name, so nothing jumps */
 #fkeys { display: block; image-rendering: pixelated; cursor: pointer; margin-bottom: 6px; flex: none; }
 #glyph-mag { position: fixed; z-index: 50; pointer-events: none; image-rendering: pixelated; border: 1px solid var(--green); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7); }
@@ -408,6 +419,16 @@ body > footer { grid-row: 4; }
         display: flex; align-items: center; justify-content: center;
         background: rgba(0, 0, 0, 0.94); color: var(--green); font-family: var(--ui-font);
     }
+}
+/* phones, once past the note: the title bar fits, and the open panel takes the whole stage */
+@media (max-width: 600px) {
+    header { padding: 0 6px; gap: 4px; }
+    #bar-left { gap: 4px; }
+    #menus .top { padding-left: 8px; padding-right: 8px; }
+    #file-name { display: none; }
+    #bar-right { grid-column: 3; }
+    #stage { padding: 0; }
+    main:not(.panel-closed) #tool-options, main:not(.panel-closed) #zoom-bar { visibility: hidden; }
 }
 #small-screen .splash-box { background: #000; border: 4px double var(--green); padding: 18px 24px; max-width: 46ch; box-sizing: border-box; }
 #small-screen .splash-box p { margin: 0 0 12px; line-height: 1.4; }
