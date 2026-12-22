@@ -2004,21 +2004,27 @@ function openDoc(doc) {
     canvasIntro(before);
 }
 
-function resizeCanvas(cols, rows) {
+function setupCanvas(cols, rows, font) {
     const w = Math.max(1, Math.min(1000, cols | 0)), h = Math.max(1, Math.min(2000, rows | 0));
-    if (w === state.doc.w && h === state.doc.h) return;
-    pushUndo();
-    state.doc.resize(w, h);
+    const newSize = w !== state.doc.w || h !== state.doc.h, newFont = font !== state.fontName;
+    if (!newSize && !newFont) return;
+    pushUndo();   // one step for both
+    if (newSize) state.doc.resize(w, h);   // before converting, so the added cells get the same colors as the rest
+    if (newFont) {
+        if (fontGroup(font) !== fontGroup(state.fontName)) convertDoc(font);
+        useFont(font);
+    }
     afterDocReplaced();
 }
 
 // The sizes offered in canvas setup: what scene art usually comes in, then the text screens of the old
-// machines, as [columns, rows, name]. The group for the current font's machine is preferred when several fit.
+// machines, as [columns, rows, name, font]. The group for the font's machine is preferred when several fit.
 const CANVAS_SIZES = {
     'scene art': [[80, 25, 'one screen'], [80, 50, 'two screens'], [80, 100, 'tall scroller'], [160, 50, 'wide'], [45, 10, 'FILE_ID.DIZ']],
-    'DOS': [[80, 25, 'DOS screen'], [40, 25, 'DOS 40 columns'], [80, 43, 'EGA'], [80, 50, 'VGA'], [132, 43, 'SVGA']],
-    'Amiga': [[80, 25, 'Amiga NTSC'], [80, 32, 'Amiga PAL'], [80, 64, 'Amiga PAL laced']],
-    'Commodore': [[40, 25, 'C64'], [80, 25, 'C128'], [22, 23, 'VIC-20']],
+    'DOS': [[80, 25, 'DOS screen', 'IBM VGA 8x16'], [40, 25, 'DOS 40 columns', 'IBM VGA 8x16'],
+        [80, 43, 'EGA', 'IBM CGA 8x8'], [80, 50, 'VGA', 'IBM CGA 8x8'], [132, 43, 'SVGA', 'IBM CGA 8x8']],
+    'Amiga': [[80, 25, 'Amiga NTSC', 'Amiga Topaz 2+'], [80, 32, 'Amiga PAL', 'Amiga Topaz 2+'], [80, 64, 'Amiga PAL laced', 'Amiga Topaz 2+']],
+    'Commodore': [[40, 25, 'C64', 'C64 PETSCII unshifted'], [80, 25, 'C128', 'C64 PETSCII unshifted'], [22, 23, 'VIC-20', 'C64 PETSCII unshifted']],
     'Atari': [[40, 24, 'Atari 800, XL, XE'], [40, 25, 'Atari ST low'], [80, 25, 'Atari ST med/high']],
     'others': [[40, 24, 'Apple II'], [32, 24, 'ZX Spectrum']],
 };
@@ -2028,16 +2034,33 @@ const CANVAS_SIZES = {
     for (const [group, sizes] of Object.entries(CANVAS_SIZES)) {
         const og = document.createElement('optgroup');
         og.label = group;
-        for (const [w, h, name] of sizes) og.append(new Option(`${w}×${h}`.padEnd(8, '\u00a0') + name, `${w}x${h}`));
+        for (const [w, h, name, font] of sizes) {
+            const o = new Option(`${w}×${h}`.padEnd(8, '\u00a0') + name, `${w}x${h}`);
+            if (font) o.dataset.font = font;
+            og.append(o);
+        }
         sel.append(og);
     }
-    sel.addEventListener('change', () => { if (sel.value) [$('doc-w').value, $('doc-h').value] = sel.value.split('x'); });
-    for (const id of ['doc-w', 'doc-h']) $(id).addEventListener('input', matchCanvasSize);
+    sel.addEventListener('change', () => {
+        if (!sel.value) return;
+        [$('doc-w').value, $('doc-h').value] = sel.value.split('x');
+        // a machine's size brings its font, unless the one picked is already from that machine and as tall
+        const want = sel.selectedOptions[0].dataset.font, now = $('doc-font').value;
+        if (want && (fontGroup(want) !== fontGroup(now) || BP_FONTS[want].h !== BP_FONTS[now].h)) $('doc-font').value = want;
+        showCanvasConvert();
+    });
+    for (const id of ['doc-w', 'doc-h', 'doc-font']) $(id).addEventListener('input', () => { matchCanvasSize(); showCanvasConvert(); });
+}
+/** Says so when the font picked in canvas setup belongs to another machine: the art gets converted. */
+function showCanvasConvert() {
+    const to = fontGroup($('doc-font').value), from = fontGroup(state.fontName);
+    $('canvas-convert').hidden = to === from;
+    $('canvas-convert').textContent = `Your art will be redrawn with look-alike ${to} characters${to === 'C64' || from === 'C64' ? ' and colors' : ''}. You can undo it.`;
 }
 /** Points the size list at the entry for the columns and rows typed in, or at "custom". */
 function matchCanvasSize() {
     const sel = $('doc-size'), size = `${$('doc-w').value}x${$('doc-h').value}`;
-    const machine = { PC: 'DOS', Amiga: 'Amiga', C64: 'Commodore' }[fontGroup(state.fontName)];
+    const machine = { PC: 'DOS', Amiga: 'Amiga', C64: 'Commodore' }[fontGroup($('doc-font').value)];
     const fits = [...sel.options].filter(o => o.value === size);
     (fits.find(o => o.parentElement.label === machine) || fits[0] || sel.options[0]).selected = true;
 }
@@ -2102,8 +2125,9 @@ const actions = {
         const dlg = $('canvas-dlg');
         $('doc-w').value = state.doc.w; $('doc-h').value = state.doc.h;
         dlg.returnValue = '';
-        matchCanvasSize();
-        dlg.onclose = () => { if (dlg.returnValue === 'ok') resizeCanvas(+$('doc-w').value, +$('doc-h').value); };
+        $('doc-font').value = state.fontName;
+        matchCanvasSize(); showCanvasConvert();
+        dlg.onclose = () => { if (dlg.returnValue === 'ok') setupCanvas(+$('doc-w').value, +$('doc-h').value, $('doc-font').value); };
         dlg.showModal();
         $('doc-w').focus(); $('doc-w').select();
     },
@@ -2230,11 +2254,13 @@ function loadDemo(d) {
 // The font picks the machine: PC (CP437), Amiga (ISO-8859-1) or C64 (PETSCII screen codes).
 const fontSelect = $('font-select');
 const GROUP_LABELS = { PC: 'PC (DOS)', Amiga: 'Amiga', C64: 'Commodore 64' };
-for (const g of Object.keys(GROUP_LABELS)) {
-    const og = document.createElement('optgroup');
-    og.label = GROUP_LABELS[g];
-    Object.entries(BP_FONTS).filter(([, f]) => f.group === g).forEach(([n]) => og.appendChild(new Option(n, n)));
-    fontSelect.appendChild(og);
+for (const list of [fontSelect, $('doc-font')]) {   // the side panel's list, and the one in canvas setup
+    for (const g of Object.keys(GROUP_LABELS)) {
+        const og = document.createElement('optgroup');
+        og.label = GROUP_LABELS[g];
+        Object.entries(BP_FONTS).filter(([, f]) => f.group === g).forEach(([n]) => og.appendChild(new Option(n, n)));
+        list.appendChild(og);
+    }
 }
 
 /** Switches the editor to a font without touching the art (it is drawn with the new glyphs). */
