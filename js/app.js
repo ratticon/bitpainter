@@ -862,6 +862,7 @@ const TAP_TOOLS = new Set(['pick', 'fill', 'text']);
 let tap = null;   // the touch that is waiting
 
 overlay.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' && (pinch || state.drag || tap)) return;   // another finger is at work (see touch, below)
     BP_TRANSITIONS.stop();   // drawing straight away skips the intro
     const p = cellFromEvent(e);
     if (!p.inside) return;
@@ -900,6 +901,7 @@ function startTool(e, p) {
 }
 
 overlay.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' && pinch) return;
     const p = cellFromEvent(e);
     const prev = state.hover;
     state.hover = p.inside ? p : null;
@@ -1007,18 +1009,21 @@ stageEl.addEventListener('pointercancel', endPan, true);
 stageEl.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
 stageEl.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });   // no middle-click autoscroll / paste
 
-// ------------------------------------------------------------------ pinch
+// ------------------------------------------------------------------ touch
 // Two fingers on the canvas area zoom the art, in the editor's own whole steps, and drag it around.
 // One finger still paints. After a pinch nothing paints until every finger has lifted.
-const touches = new Map();   // pointerId -> where that finger is, on the canvas area
+// This runs on touch events, not pointer events: on iPhones (every browser there is Safari inside)
+// only stopping the touch itself reliably keeps the page from zooming and taking the fingers away.
 let pinch = null;
-const onCanvasArea = el => el === stageEl || $('canvas-wrap').contains(el);
+const fingersOnCanvas = e => [...e.touches].filter(t => t.target === stageEl || $('canvas-wrap').contains(t.target));
 
-function pinchSpan() {
-    const [a, b] = [...touches.values()];
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dist: Math.max(40, Math.hypot(a.x - b.x, a.y - b.y)) };
+function pinchSpan([a, b]) {
+    return {
+        x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2,
+        dist: Math.max(40, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+    };
 }
-function startPinch() {
+function startPinch(fingers) {
     tap = null;
     const dr = state.drag;
     if (dr) {
@@ -1028,58 +1033,63 @@ function startPinch() {
     }
     state.hover = null;
     renderOverlay();
-    const s = pinchSpan(), r = $('canvas-wrap').getBoundingClientRect();
+    const s = pinchSpan(fingers), r = $('canvas-wrap').getBoundingClientRect();
     // the spot of the art between the fingers, which stays between them
     pinch = { dist: s.dist, zoom: state.zoom, fx: (s.x - r.left) / r.width, fy: (s.y - r.top) / r.height };
 }
-function movePinch() {
-    const s = pinchSpan(), want = pinch.zoom * s.dist / pinch.dist;
-    // a bit past halfway to the next step, so it doesn't flicker between two
-    if (Math.abs(want - state.zoom) > 0.6) {
-        const z = Math.max(1, Math.min(8, Math.round(want)));
-        if (z !== state.zoom) setZoom(z, s.x, s.y);
-    }
+function movePinch(fingers) {
+    const s = pinchSpan(fingers), want = pinch.zoom * s.dist / pinch.dist;
+    // steps a bit past the middle between two zooms, so it doesn't flicker between them
+    let z = state.zoom;
+    while (z < 8 && want > Math.sqrt(z * (z + 1)) * 1.04) z++;
+    while (z > 1 && want < Math.sqrt(z * (z - 1)) / 1.04) z--;
+    if (z !== state.zoom) setZoom(z, s.x, s.y);
     const r = $('canvas-wrap').getBoundingClientRect();
     stageEl.scrollLeft += r.left + pinch.fx * r.width - s.x;
     stageEl.scrollTop += r.top + pinch.fy * r.height - s.y;
 }
-stageEl.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'touch' || !onCanvasArea(e.target)) return;
-    if (e.isPrimary) { touches.clear(); pinch = null; }   // the first finger down: forget any whose lift got lost
-    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (touches.size === 2) startPinch();
-    if (pinch) e.stopPropagation();
-}, true);
-stageEl.addEventListener('pointermove', e => {
-    const t = touches.get(e.pointerId);
-    if (!t) return;
-    t.x = e.clientX; t.y = e.clientY;
-    if (!pinch) return;
-    e.stopPropagation();
-    if (touches.size === 2) movePinch();
-}, true);
-function liftTouch(e) {
-    if (!touches.delete(e.pointerId) || !pinch) return;
-    e.stopPropagation();
-    if (touches.size === 2) startPinch();        // a third finger lifted: carry on with the two left
-    else if (!touches.size) pinch = null;
-}
-stageEl.addEventListener('pointerup', liftTouch, true);
-stageEl.addEventListener('pointercancel', liftTouch, true);
-
-// Safari on iPhones needs telling twice. The browser must not scroll or zoom the page during a pinch,
-// and its double-tap zoom ignores touch-action on absolutely positioned elements (WebKit bug 218015),
-// which the canvas is, so a second quick tap there is stopped here. The canvas works with pointer
-// events and doesn't miss the click.
-for (const type of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange']) {
-    stageEl.addEventListener(type, e => { if (pinch && e.cancelable) e.preventDefault(); }, { passive: false });
-}
-let lastLift = -1e9;
-stageEl.addEventListener('touchend', e => {
-    if (!onCanvasArea(e.target) && e.target !== previewCanvas) return;
-    if (e.cancelable && e.timeStamp - lastLift < 500) e.preventDefault();
-    lastLift = e.timeStamp;
+stageEl.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) pinch = null;   // the first finger down: forget a pinch whose end got lost
+    const f = fingersOnCanvas(e);
+    if (f.length < 2) return;
+    if (e.cancelable) e.preventDefault();
+    startPinch(f);
 }, { passive: false });
+stageEl.addEventListener('touchmove', e => {
+    if (!pinch) return;
+    if (e.cancelable) e.preventDefault();
+    const f = fingersOnCanvas(e);
+    if (f.length >= 2) movePinch(f);
+}, { passive: false });
+function liftFinger(e) {
+    if (!pinch) return;
+    const f = fingersOnCanvas(e);
+    if (f.length >= 2) startPinch(f);        // a third finger lifted: carry on with the two left
+    else if (!f.length) pinch = null;
+}
+stageEl.addEventListener('touchend', liftFinger);
+stageEl.addEventListener('touchcancel', liftFinger);
+stageEl.addEventListener('gesturestart', e => e.preventDefault());   // Safari's own name for a pinch
+
+// Quick taps are clicks, not the browser's double-tap zoom. The CSS says so too (touch-action), but
+// iPhones don't always listen, so the second of two quick taps is stopped here and clicked by hand.
+// Lists and text boxes keep their own taps: a click by hand wouldn't open them.
+let lastTap = -1e9, tapStart = null;
+document.addEventListener('touchstart', e => {
+    const t = e.changedTouches[0];
+    tapStart = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, time: e.timeStamp } : null;
+}, { capture: true, passive: true });
+document.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], s = tapStart;
+    tapStart = null;
+    // a drag, a long press or several fingers isn't a tap
+    if (!s || Math.hypot(t.clientX - s.x, t.clientY - s.y) > 12 || e.timeStamp - s.time > 500) { lastTap = -1e9; return; }
+    const quick = e.timeStamp - lastTap < 500;
+    lastTap = e.timeStamp;
+    if (!quick || !e.cancelable || e.target.closest('select, textarea, input:not([type=checkbox])')) return;
+    e.preventDefault();
+    e.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: t.clientX, clientY: t.clientY }));
+}, { capture: true, passive: false });
 
 // ------------------------------------------------------------------ keyboard
 

@@ -124,7 +124,7 @@ main {
     padding: 16px;
     min-width: 0;
     display: flex;
-    touch-action: pan-x pan-y;   /* two fingers zoom the art, not the page (see pinch in app.js) */
+    touch-action: pan-x pan-y;   /* two fingers zoom the art, not the page (see touch in app.js) */
 }
 /* margin: auto centres the canvas when it fits, and still lets it scroll fully when it doesn't */
 #canvas-wrap { position: relative; box-shadow: 0 0 0 1px #444; margin: auto; flex: none; }

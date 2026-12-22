@@ -2,6 +2,11 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## 1.4.1 (2026-12-23)
+
+- **Fixed:** pinching the canvas and tapping the tools or palette quickly are now handled in a way iPhones can't ignore, in Safari and Chrome alike.
+- **Fixed:** a new release now loads whole, instead of mixing with files the browser saved from the last one.
+
 ## 1.4.0 (2026-12-23)
 
 - **New:** on a touch screen, pinch the canvas to zoom the art. Drag with two fingers to move it around; one finger still paints.
