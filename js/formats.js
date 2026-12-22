@@ -486,14 +486,18 @@ ${docToPre(doc)}
 <script>
 // Keep the pixel font crisp at any display scaling or browser zoom: make each font pixel a
 // whole number of screen pixels, and put each art block exactly on the screen-pixel grid.
+// The nudge onto the grid is left/top, not a transform: a transform moves the already-rounded
+// row backgrounds by part of a pixel, which blurs their edges into faint lines between rows.
 // Re-runs when the scaling changes (browser zoom, or dragging the window to another monitor).
 function bpSnap() {
     const d = window.devicePixelRatio || 1, px = ${htmlPx(m.font)} * Math.max(1, Math.ceil(d - 0.001)) / d;
     document.querySelectorAll('.bitpainter').forEach(el => {
         el.style.fontSize = el.style.lineHeight = px + 'px';
-        el.style.transform = '';
+        el.style.position = 'relative';
+        el.style.left = el.style.top = '0px';
         const r = el.getBoundingClientRect();
-        el.style.transform = 'translate(' + (Math.round(r.left * d) - r.left * d) / d + 'px,' + (Math.round(r.top * d) - r.top * d) / d + 'px)';
+        el.style.left = (Math.round(r.left * d) - r.left * d) / d + 'px';
+        el.style.top = (Math.round(r.top * d) - r.top * d) / d + 'px';
     });
     matchMedia('(resolution: ' + d + 'dppx)').addEventListener('change', bpSnap, { once: true });
 }
