@@ -2,7 +2,7 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.0.3 (2026-12-22)
 
 - **Changed:** the docked 1× preview no longer stretches the side panel for wide pieces. It stops at 80 columns; a wider piece scrolls inside it, follows the main view as you move around, and you can drag it to look around. A click without a drag still jumps there.
 - **Fixed:** the status bar kept showing the old zoom after a piece opened at a new one.
