@@ -4,6 +4,7 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 
 ## Unreleased
 
+- **New:** a die beside the palette list. Click it and it tumbles, then your art is in a random palette. Undo brings the old one back.
 - **Changed:** the tag in the ST bombs demo is easier to read: thicker letters, solid red under the slashes, and less of a lean.
 
 ## 1.2.0 (2026-12-22)

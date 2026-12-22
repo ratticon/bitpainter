@@ -309,13 +309,22 @@ body > footer { grid-row: 4; }
 /* palette picker with a colour strip per palette */
 #pal-picker { position: relative; display: inline-block; }
 #pal-button, .pal-item { display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left; font: inherit; }
-#pal-button { min-width: 190px; padding: 3px 6px; background: #000; color: var(--green); border: 1px solid #444; cursor: pointer; }
+#pal-button { display: block; width: 100%; padding: 3px 16px 3px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #000; color: var(--green); border: 1px solid #444; cursor: pointer; }
 #pal-button::after { content: '▼'; position: absolute; right: 8px; top: 4px; font-size: 10px; }
 #pal-list { position: absolute; z-index: 50; top: 100%; left: 0; width: 240px; max-height: 60vh; overflow-y: auto; background: #000; border: 1px solid var(--green); box-shadow: 0 6px 18px rgba(0,0,0,.7); }
 .pal-item { width: 100%; padding: 4px 6px; background: #000; color: #ccc; border: 0; border-bottom: 1px solid #222; cursor: pointer; }
 .pal-item:hover, .pal-item.current { background: #0c1f0c; color: var(--green); }
 .pal-strip { display: grid; grid-template-columns: repeat(16, 1fr); height: 10px; box-shadow: 0 0 0 1px #333; }
 .pal-strip span { display: block; }
+
+/* the die beside it rolls a random palette: no frame, the die is the button (its margin keeps the row at the picker's height) */
+#panel #pal-row { flex-wrap: nowrap; gap: 8px; }
+#panel #pal-row label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#pal-row #pal-picker { flex: 0 1 210px; width: 210px; min-width: 0; }   /* fits the longest name, and the die stays put whatever it rolls */
+#panel #pal-die { flex: none; display: block; padding: 0; border: 0; margin: -1px 0; }
+#pal-die canvas { display: block; image-rendering: pixelated; }
+#pal-die:hover canvas { filter: brightness(1.2); }
+#pal-die:focus-visible { outline: 1px solid var(--green); }
 
 /* tool options fly out right beside the tool's button */
 #tool-options.flyout { position: fixed; z-index: 40; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: #000; border: 1px solid var(--green); box-shadow: 0 6px 18px rgba(0,0,0,.7); }

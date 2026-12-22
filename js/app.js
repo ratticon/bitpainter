@@ -1425,6 +1425,16 @@ $('pal-button').addEventListener('click', e => {
 document.addEventListener('click', e => { if (!$('pal-picker').contains(e.target)) closePaletteList(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePaletteList(); });
 
+/** The die beside the picker: a random palette, never the one you already have. */
+$('pal-die').addEventListener('click', e => {
+    const names = Object.keys(PALETTES).filter(n => n !== state.doc.meta.paletteName);
+    const sel = $('palette-select');
+    sel.value = names[Math.floor(Math.random() * names.length)];
+    sel.dispatchEvent(new Event('change'));
+    BP_DIE.roll(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (e.detail) e.currentTarget.blur();   // after a mouse click the keys go back to the canvas; from the keyboard you can keep rolling
+});
+
 /** Re-renders everything after the document's palette changed. */
 function applyPalette(dirty = true) {
     const m = state.doc.meta;
@@ -1544,6 +1554,7 @@ function applyUiZoom() {
     placeZoomBar();
     if (window.drawSoundIcon) drawSoundIcon();
     if (window.drawFanIcon) drawFanIcon();
+    BP_DIE.attach($('pal-die').firstElementChild, uiZoom);
 }
 /** Puts the zoomed text areas on whole screen pixels, so their text lands on the pixel grid. */
 function snapUi() {

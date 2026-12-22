@@ -160,8 +160,9 @@
                 <div class="row">
                     <label title="The font picks the machine too: PC, Amiga, C64, Atari ST, Atari 8-bit, Apple II or ZX Spectrum">font <select id="font-select"></select></label>
                 </div>
-                <div class="row">
-                    <label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label></div>
+                <div class="row" id="pal-row">
+                    <label>palette <span id="pal-picker"><select id="palette-select" hidden></select><button type="button" id="pal-button" title="palette"></button><span id="pal-list" hidden></span></span></label>
+                    <button type="button" id="pal-die" title="Roll a random palette" aria-label="random palette"><canvas></canvas></button></div>
                 <div id="swatch-row">
                     <div id="fgbg-col">
                         <span id="fgbg" title="Foreground (front) and background (back) colors">

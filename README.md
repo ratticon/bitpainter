@@ -59,7 +59,7 @@ Twenty-three 16-color palettes come in the box:
 - the Atari ST, Atari 8-bit, Apple II and ZX Spectrum, each in its own colors
 - a set of scene duotones based on the palettes the ANSI and ASCII art groups actually used
 
-Shift-click any swatch to mix your own color. Bright backgrounds use iCE color, just like the pros.
+Can't decide? Roll the die next to the list for a random one. Shift-click any swatch to mix your own color. Bright backgrounds use iCE color, just like the pros.
 
 ## See the big picture
 
@@ -144,7 +144,7 @@ CHANGELOG.md        what changed in each version
 css/bitpainter.css
 js/app.js           editor: rendering, tools, input, UI
 js/menu.js          the title bar menus
-js/icons.js         the toolbar's pixel tiles
+js/icons.js         the toolbar's pixel tiles and the palette die
 js/sound.js         the sound card: every effect synthesized live with Web Audio
 js/transitions.js   the demoscene entrances
 js/debug.js         ?debug diagnostics for bug reports
