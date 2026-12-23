@@ -29,7 +29,7 @@ DEMOS = [
     ('Atari mountain', 'color bands', mountain),
     ('Apple II dungeon', 'green wireframe', dungeon),
     ('Spectrum tape', 'loading screen', loader),
-    ('Arcade title', 'no undo edition', titlescreen),
+    ('Arcade title', 'turbo, 66 MHz', titlescreen),
 ]
 
 out = []
