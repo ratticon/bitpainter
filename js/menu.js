@@ -4,7 +4,7 @@
 {
 const png = scale => [`.png ${scale}×`, () => actions['export-png'](scale)];
 /** A switch: the menu stays open, so you can see the tick change and flip a few at once. */
-const pref = (name, p) => [name, () => p.flip(), '', { on: () => p.on, stay: true }];
+const pref = (name, p, note = '') => [name, () => p.flip(), note, { on: () => p.on, stay: true }];
 function flipMaster() {                       // the same switch as mute in the speaker's box
     const booted = BP_SOUND.booted;
     BP_SOUND.enabled = !BP_SOUND.enabled;
@@ -38,12 +38,12 @@ const MENUS = {
         ['swap colors', swapColours, 'X'],
         null,
         ['preferences', [
-            pref('title screen at startup', titleAtStart),
-            pref('reopen last session', reopenLast),
-            pref('screen effects', screenEffects),
+            pref('start with a title screen', titleAtStart),
+            pref('start with your last session', reopenLast),
+            pref('transitions and effects', screenEffects),
             null,
             pref('sound', { get on() { return BP_SOUND.enabled; }, flip: flipMaster }),
-            pref('ambience', { get on() { return BP_SOUND.ambience; }, flip() { BP_SOUND.ambience = !BP_SOUND.ambience; drawSoundIcon(); } }),
+            pref('ambience', { get on() { return BP_SOUND.ambience; }, flip() { BP_SOUND.ambience = !BP_SOUND.ambience; drawSoundIcon(); } }, 'fan and disk hum'),
         ]],
     ],
     view: [
@@ -75,10 +75,10 @@ function buildDrop(items) {
     for (const item of items) {
         if (!item) { drop.append(make('hr')); continue; }
         const [name, act, note = '', opt = {}] = item, sub = Array.isArray(act) && buildDrop(act);
-        const b = make('button', { type: 'button' }, make('span', { className: 'tick' }), name, make('span', { className: 'key' }, sub ? '►' : note));
+        const b = make('button', { type: 'button' }, make('span', { className: opt.stay ? 'tick box' : 'tick' }), name, make('span', { className: 'key' }, sub ? '►' : note));
         b.setAttribute('role', opt.on ? 'menuitemcheckbox' : 'menuitem');
         b.refresh = () => {
-            if (opt.on) { b.firstChild.textContent = opt.on() ? '√' : ''; b.setAttribute('aria-checked', !!opt.on()); }
+            if (opt.on) { const t = opt.on() ? '√' : ''; b.firstChild.textContent = opt.stay ? `[${t || ' '}]` : t; b.setAttribute('aria-checked', !!opt.on()); }
             b.disabled = !!(opt.off && opt.off());
         };
         if (sub) {

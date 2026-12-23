@@ -76,7 +76,7 @@ Can't decide? Roll the die next to the list for a random one. Shift-click any sw
 
 - **FULL STEREO-FREE SOUND.** An AT power switch, fan and hard disk spin-up and a POST beep when you start, an IBM Model M clack on every key, an IntelliMouse click on every click, hard disk chatter when you save and floppy seeks when you export. Then the machine keeps humming quietly behind the case. The whole machine is synthesized live, no samples.
 - **Your desk, your volume.** The title screen has a switch to power on with sound or silently. The speaker in the corner has the volume and mute, a click on the spinning case fan switches the hum on or off, and it all remembers your choice.
-- **Preferences.** Under edit, preferences you decide how bitpainter starts (title screen or not, a fresh canvas or your last session) and switch the screen effects, the sound and the ambience on or off.
+- **Preferences.** Under edit, preferences you decide how bitpainter starts (title screen or not, a fresh canvas or your last session) and switch the transitions and effects, the sound and the ambience on or off.
 - **DEMOSCENE ENTRANCES.** Every picture you open arrives a different way, picked at random: glyph rain, characters rippling on a pond, a screen melt, a 2400 baud ANSI download, a fizzle fade, a mosaic that sharpens, or interlaced venetian blinds. No flashes, and reduced-motion settings skip them.
 - **A blinking block cursor in your browser tab,** so you can always find your way back to the studio.
 
@@ -88,7 +88,7 @@ Can't decide? Roll the die next to the list for a random one. Shift-click any sw
 - **`.png`** at 1–4× with razor-sharp pixels.
 - **`.txt`** in plain UTF-8, and **`.json`** to save your work in progress.
 
-Your work is autosaved as you paint. Close the tab, come back tomorrow, and "last session" in the file menu picks up where you left off. Or tick "reopen last session" under edit, preferences and it's there when you start.
+Your work is autosaved as you paint. Close the tab, come back tomorrow, and "last session" in the file menu picks up where you left off. Or tick "start with your last session" under edit, preferences and it's there when you open bitpainter.
 
 ## Old soul, new engine
 
