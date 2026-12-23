@@ -4,7 +4,7 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 
 ## Unreleased
 
-- **Changed:** the Arcade title demo is now called BitPainter Turbo. It has a cast of fifteen portraits behind the logo and comes in six color versions, a random one each time you open it.
+- **Changed:** the Arcade title demo is now called BitPainter Turbo and is drawn in the PC's own block characters. It has a cast of fifteen portraits behind the logo and comes in six color versions, a random one each time you open it.
 
 ## 1.5.0 (2026-12-23)
 

@@ -1,5 +1,5 @@
-"""C64 glyphs in PC colors: the title screen of an arcade game that never was. All our own lettering:
-every letter is a few pulls of a wide, half-dry decorator's brush, drawn as pixels and matched to PETSCII.
+"""PC, in the 80x50 VGA text mode: the title screen of an arcade game that never was. All our own lettering:
+every letter is a few pulls of a wide, half-dry decorator's brush, drawn as pixels and matched to the solid block and its halves.
 Behind it are the portraits. The same drawing comes in six color versions, and the app opens one at random."""
 import math
 import random
@@ -9,9 +9,8 @@ from machine import Screen
 
 # The logo's palette slots: the letters from top to bottom, their shadow, the paint band, the wet paint and the handle.
 TOP, MIDDLE, BOTTOM, SHADOW, BAND, WET, WOOD, GRAY = 15, 10, 2, 1, 8, 14, 6, 7
-# PETSCII's graphics, plain and reversed: its thin bars and corner triangles suit slanted strokes.
-_PLAIN = [32, 95, 97, 98, 99, 100, 101, 103, 105, 106, 108, 111, 116, 117, 118, 119, 120, 121, 123, 124, 126, 127, 77, 78]
-SHAPES = [g ^ r for r in (0, 128) for g in _PLAIN]
+FONT = 'IBM CGA 8x8'
+SHAPES = [32, 219, 220, 221, 222, 223]                      # blank, the solid block and its four halves
 
 # Strokes in a box 100 high, y down: just the line the middle of the brush follows.
 STEM = [(12, -2), (12, 50), (11, 102)]
@@ -95,7 +94,7 @@ def word(im, rnd, text, x, y, size, w, slope=0.05, lean=0.14, gap=6, rag=20, fad
 
 
 def logo():
-    s = Screen(80, 50, 'C64 PETSCII unshifted', 'VGA (default)', GRAY, 0)
+    s = Screen(80, 50, FONT, 'VGA (default)', GRAY, 0)
     im = s.pixels()
     rnd = random.Random(16)
     word(im, rnd, 'BIT', 96, 23, 102, 21, gap=14, rag=13)
@@ -122,7 +121,7 @@ def logo():
     part(WET, (72, -22), (84, -20), (98, -9), (160, -11), (160, -7), (98, -5), (84, -14), (72, -16))
     part(0, (150, -3), (160, -3), (160, 4), (150, 4))
     s.match(im, SHAPES)
-    for x, y, c in ((51, 40, 81), (54, 41, 46), (56, 39, 81), (58, 41, 81), (59, 39, 46), (61, 40, 46), (50, 42, 46)):
+    for x, y, c in ((51, 40, 7), (54, 41, 250), (56, 39, 7), (58, 41, 7), (59, 39, 250), (61, 40, 250), (50, 42, 250)):
         s.put(x, y, c, WET)                               # paint sloshing off it
     return s
 
@@ -155,7 +154,7 @@ def variants():
             and sum((x + i, y + j) in solid for i in (-1, 0, 1) for j in (-1, 0, 1)) >= 5}
     walls = {}
     for colors, dims, wall in VERSIONS.values():
-        s = Screen(80, 50, front.font, 'VGA (default)', GRAY, 0)
+        s = Screen(80, 50, FONT, 'VGA (default)', GRAY, 0)
         if wall not in walls:
             im = s.pixels()
             im.paste(portraits.sheet(wall), (0, 0))
@@ -163,7 +162,8 @@ def variants():
             walls[wall] = [[row[:] for row in part] for part in (s.ch, s.fg, s.bg)]
         s.ch, s.fg, s.bg = ([row[:] for row in part] for part in walls[wall])
         for x, y in solid:
-            s.put(x, y, front.ch[y][x], front.fg[y][x], front.bg[y][x])
+            c = front.ch[y][x]
+            s.put(x, y, c, front.fg[y][x], None if c in (7, 250) else front.bg[y][x])   # splashes keep the portrait behind them
         for x, y in gaps:
             s.put(x, y, 32, GRAY, 0)
         s.ctext(46, 'INSERT COIN', WET)
