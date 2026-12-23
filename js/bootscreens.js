@@ -49,7 +49,7 @@ const BP_BOOT = (() => {
             font: 'IBM VGA 8x16', palette: 'VGA (default)', cols: 80, rows: 25, border: [0, 0], paper: 0, frame: 0,
             draw(p, art) {
                 p.lines(1, 1, 7, [
-                    [15, 'bitpainter BIOS v1.7.0'],
+                    [15, 'bitpainter BIOS v1.8.0'],
                     '(C) 1993 X0PTIS Systems',
                     '',
                     'Main Processor : 80486DX2-66',

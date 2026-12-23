@@ -2,12 +2,12 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.8.0 (2026-12-23)
 
 - **New:** fourteen more title screens in green and black. The title screen is now a different one each time you see it, never the same twice running.
+- **New:** all fourteen are under file, open title screen, to look at up close or paint over.
 - **Changed:** bitpainter starts with a title screen every time, not just on your first visit. Don't want it? Untick it under edit, preferences.
 - **New:** edit, preferences: start with a title screen or not, start with your last session, animations, sound and ambience, each with its own checkbox.
-- **New:** all fourteen are under file, open title screen, to look at up close or paint over.
 - **Fixed:** in .ans exports, an empty row under a full-width one no longer goes missing.
 - **Fixed:** the demo menu fits on a phone held sideways.
 
