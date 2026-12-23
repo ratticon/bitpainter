@@ -11,6 +11,8 @@ const BP_SOUND = (() => {
     let ctx = null, master = null;
     // Volume 0..1 scales the mix; 1 is the original level, and Ben's pick (0.8) is the default.
     const FULL = 0.6;
+    // The mix: one gain per kind of sound, times the effect's own level. Ben set boot and ambience by ear.
+    const LEVELS = { boot: 0.8, ambience: 1.21, voice: 0.75, mouse: 1, keys: 1, drives: 1, info: 1, alerts: 1 };
     // Sound starts OFF for a first visit; once you turn it on (or off) that choice sticks.
     let enabled = false, volume = 0.8, ambience = true;
     try {
@@ -74,7 +76,7 @@ const BP_SOUND = (() => {
     }
 
     /** A gain stage into the master, for effects that should sit quieter than the boot. */
-    function bus(level) { const g = ctx.createGain(); g.gain.value = level; g.connect(master); return g; }
+    function bus(kind, level = 1) { const g = ctx.createGain(); g.gain.value = LEVELS[kind] * level; g.connect(master); return g; }
 
     /** A short pitched thump: an oscillator gliding down and dying away. */
     function sweep(dest, type, from, to, peak, t, len) {
@@ -259,13 +261,13 @@ const BP_SOUND = (() => {
 
     /** One half of a mouse click: a bright tick over a duller body. ps = pitch scale, gs = gain scale. */
     function mouseClick(t, ps, gs) {
-        const dest = bus(1.0), body = 0.65, pitch = 1500;
+        const dest = bus('mouse'), body = 0.65, pitch = 1500;
         burst(dest, pitch * ps, 3.0, 0.85 * gs, 0.0008, 0.0077, t, mouseBuf);
         burst(dest, 480 * ps, 3.5, 0.58 * body * gs, 0.0012, 0.0128, t, mouseBuf);
     }
 
     const fx = {
-        boot(t) { synthBoot(ctx, bus(0.8), PARAMS_BOOT, t); },   // Ben: the boot 20% down
+        boot(t) { synthBoot(ctx, bus('boot'), PARAMS_BOOT, t); },
 
         /** 90s IntelliMouse button (ratticon): the press, and the lighter, higher release. The editor plays
          *  them on the real mouse down and mouse up, so a held button stays held. */
@@ -276,7 +278,7 @@ const BP_SOUND = (() => {
         /** IBM Model M buckling spring key: snap, spring ping, stabilizer rattle, case thock,
          *  upstroke clack (ratticon). A little random pitch so fast typing isn't a machine gun. */
         key(t) {
-            const dest = bus(0.75), pm = 1 + (Math.random() - 0.5) * 0.08;
+            const dest = bus('keys', 0.75), pm = 1 + (Math.random() - 0.5) * 0.08;
             const ping = 0.35, thock = 0.75, stab = 0.40;
             burst(dest, Math.min(9500, 4400 * pm), 2.4, 0.95, 0.0007, 0.0053, t, keyBuf);          // buckling snap
             [3100, 4350].forEach((f, i) =>                                                       // damped spring ping
@@ -297,7 +299,7 @@ const BP_SOUND = (() => {
             const snapAmt = p.bucklingSnap / 100, stabAmt = p.stabRattle / 100, thumpAmt = p.deskThump / 100;
             const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
             lp.frequency.setValueAtTime(p.caseWarmth, t0); lp.Q.value = 0.7;
-            lp.connect(bus(0.6));
+            lp.connect(bus('keys', 0.6));
             // buckling spring snap + damped steel ping
             burst(lp, (3850 + (Math.random() * 2 - 1) * 200) * pm, 2.6, 0.75 * snapAmt, 0.0008, 0.006, t0, spaceBuf);
             [2900, 4100].forEach((f, i) => burst(lp, f * pm, 11.5, (i === 0 ? 0.13 : 0.09) * snapAmt, 0.0012, 0.0238, t0 + 0.002, spaceBuf));
@@ -337,7 +339,7 @@ const BP_SOUND = (() => {
             const effDur = p.duration, varAmt = p.pitchVariation / 100, dens = p.chatterDensity / 100, humAmt = p.platterHum / 100;
             const caseLP = ctx.createBiquadFilter(); caseLP.type = 'lowpass';
             caseLP.frequency.setValueAtTime(p.caseWarmth, t0); caseLP.Q.value = 0.8;
-            caseLP.connect(bus(1.4));
+            caseLP.connect(bus('drives', 1.4));
 
             const humOsc = ctx.createOscillator(); humOsc.type = 'sine'; humOsc.frequency.value = 90;
             const humOsc2 = ctx.createOscillator(); humOsc2.type = 'sine'; humOsc2.frequency.value = 180;
@@ -371,7 +373,7 @@ const BP_SOUND = (() => {
 
         /** Floppy write (exports): head load clunk, stepper seeks, then the write buzz. */
         floppy(t) {
-            const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; lp.connect(bus(1.8));
+            const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; lp.connect(bus('drives', 1.8));
             burst(lp, 420, 2.5, 0.55, 0.0015, 0.02, t);                       // head load solenoid
             let s = t + 0.06;
             for (const steps of [5, 9, 3]) {                                 // track seeks: a step per ~12ms
@@ -390,7 +392,7 @@ const BP_SOUND = (() => {
 
         /** Hard disk read (open, load a demo): a short burst of seek chatter. */
         disk(t) {
-            const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400; lp.connect(bus(1.6));
+            const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400; lp.connect(bus('drives', 1.6));
             chatter(lp, t, t + 0.45, 0.8);
         },
 
@@ -398,7 +400,7 @@ const BP_SOUND = (() => {
         info(t0) {
             const p = { basePitch: 660, chordSpread: 60, decay: 0.65, warmth: 2800 };
             const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
-            lp.frequency.setValueAtTime(p.warmth, t0); lp.connect(bus(0.45));
+            lp.frequency.setValueAtTime(p.warmth, t0); lp.connect(bus('info', 0.45));
             const spread = (p.chordSpread / 100) * 0.055;
             [1.0, 1.25, 1.5].forEach((ratio, idx) => {
                 const st = t0 + idx * spread;
@@ -424,7 +426,7 @@ const BP_SOUND = (() => {
         warning(t0) {
             const p = { basePitch: 520, interval: 50, decay: 0.45, brightness: 3200 };
             const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
-            lp.frequency.setValueAtTime(p.brightness, t0); lp.connect(bus(0.4));
+            lp.frequency.setValueAtTime(p.brightness, t0); lp.connect(bus('alerts', 0.4));
             const ratio2 = 1.15 + (p.interval / 100) * 0.35;
             [{ freq: p.basePitch, offset: 0.0, dur: 0.11 }, { freq: p.basePitch * ratio2, offset: 0.115, dur: p.decay }].forEach(note => {
                 const st = t0 + note.offset;
@@ -444,7 +446,7 @@ const BP_SOUND = (() => {
         /** OS error chord: a dissonant low cluster with a punchy sub drop (ratticon). */
         error(t0) {
             const p = { basePitch: 210, dissonance: 55, decay: 0.55, punch: 70 };
-            const diss = p.dissonance / 100, punchAmt = p.punch / 100, out = bus(0.4);
+            const diss = p.dissonance / 100, punchAmt = p.punch / 100, out = bus('alerts', 0.4);
             const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
             lp.frequency.setValueAtTime(1400 + punchAmt * 1800, t0);
             lp.frequency.exponentialRampToValueAtTime(420, t0 + p.decay);
@@ -483,7 +485,7 @@ const BP_SOUND = (() => {
         t = Math.max(t ?? ctx.currentTime, ctx.currentTime);
         const out = ctx.createGain();
         out.gain.setValueAtTime(0.0001, t);
-        out.gain.linearRampToValueAtTime(1.21, t + 1.8);   // fan, spindle and seeks together (Ben: +10%, then +10% more)
+        out.gain.linearRampToValueAtTime(LEVELS.ambience, t + 1.8);   // fan, spindle and seeks together
         out.connect(master);
         const caseLP = ctx.createBiquadFilter(); caseLP.type = 'lowpass'; caseLP.frequency.value = 1100; caseLP.Q.value = 0.7;
         caseLP.connect(out);
@@ -543,11 +545,11 @@ const BP_SOUND = (() => {
 
     // The announcer: a random take on each click, never the same one twice running, and a new one cuts
     // off the last. Plain <audio> elements, because fetch() can't read files when index.html is opened from disk.
-    const ANNOUNCER = { takes: [1, 2, 3, 4].map(n => `audio/announcer-${n}.mp3`), level: 1.5 };   // level: the takes are mixed quieter than the machine
+    const TAKES = [1, 2, 3, 4].map(n => `audio/announcer-${n}.mp3`);
     let voices = null, voice = null;
-    const voiceLevel = () => Math.min(1, FULL * volume * ANNOUNCER.level);
+    const voiceLevel = () => Math.min(1, FULL * volume * LEVELS.voice);
     function loadVoices() {
-        if (!voices) voices = ANNOUNCER.takes.map(src => { const a = new Audio(src); a.preload = 'auto'; return a; });
+        if (!voices) voices = TAKES.map(src => { const a = new Audio(src); a.preload = 'auto'; return a; });
         return voices;
     }
     function hushVoice() { if (voice) { voice.pause(); voice.currentTime = 0; } }
