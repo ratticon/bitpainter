@@ -233,7 +233,7 @@ function docToANS(doc, date = new Date()) {
     const bytes = [];
     const pushStr = s => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
     pushStr('\x1b[0m');
-    let curFg = -1, curBg = -1;
+    let curFg = -1, curBg = -1, full = false;
     for (let y = 0; y < doc.h; y++) {
         // Trim trailing cells that are blank on a black background.
         let end = doc.w;
@@ -242,6 +242,10 @@ function docToANS(doc, date = new Date()) {
             if ((doc.ch[i] === 32 || doc.ch[i] === 0 || doc.ch[i] === 255) && doc.bg[i] === 0) end--;
             else break;
         }
+        // An empty row after a full-width one needs a character: some viewers wrap only when the next one
+        // comes, and would take this row's CR LF for the end of the full row.
+        if (end === 0 && full) end = 1;
+        full = end === doc.w;
         for (let x = 0; x < end; x++) {
             const i = doc.idx(x, y);
             if (doc.fg[i] !== curFg || doc.bg[i] !== curBg) {

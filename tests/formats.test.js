@@ -25,6 +25,9 @@ for (let i = 0; i < d.ch.length; i++) {
     if (!(d.ch[i] === 32 && d.bg[i] === 0 && a.ch[i] === 32 && a.bg[i] === 0)) throw new Error('ans mismatch at ' + i + ` ${d.ch[i]},${d.fg[i]},${d.bg[i]} vs ${a.ch[i]},${a.fg[i]},${a.bg[i]}`);
   }
 }
+// an empty row under a full-width one stays
+const w = new F.Doc(80, 4); for (let x = 0; x < 80; x++) w.set(x, 0, 0xdb, 10, 0); w.set(3, 2, 65, 7, 0);
+const wb = F.docFromANS(F.docToANS(w)); assert.equal(wb.ch[2 * 80 + 3], 65, 'ans empty row after a full one'); assert.equal(wb.ch[80 + 3], 32);
 // TXT round trip
 const t = F.docToTXT(d); const tb = F.docFromTXT(t);
 for (let y = 0; y < 4; y++) for (let x = 0; x < 80; x++) assert.equal(tb.ch[y*tb.w+x], d.ch[y*80+x], `txt ${x},${y}`);
