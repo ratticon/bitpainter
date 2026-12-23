@@ -447,13 +447,6 @@ body > footer { grid-row: 4; }
 #sound-vol::-moz-range-thumb { width: 12px; height: 26px; background: var(--green); border: 1px solid #000; border-radius: 0; }
 #sound-vol-val { color: #888; }
 
-/* welcome screen: it also gives the browser the click or key press it needs before any sound */
-#splash {
-    position: fixed; inset: 0; z-index: 100;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-    background: rgba(0, 0, 0, 0.9); color: var(--green); font-family: var(--ui-font);
-}
-#splash[hidden] { display: none; }
 /* phones, tablets without a mouse, and windows too small for the editor get a polite note first */
 #small-screen { display: none; }
 @media (max-width: 900px), (max-height: 500px), (pointer: coarse) and (not (any-pointer: fine)) {
@@ -480,23 +473,16 @@ body > footer { grid-row: 4; }
 #small-screen .splash-box hr { border: 0; border-top: 1px solid var(--green); margin: 0 0 14px; }
 #small-screen .splash-buttons { display: flex; margin: 0; }
 #small-screen button { flex: 1; font: inherit; font-size: 16px; padding: 6px 14px; background: var(--green); color: #000; border: 1px solid var(--green); cursor: pointer; }
-#splash .splash-box { background: #000; border: 4px double var(--green); padding: 18px 28px; min-width: 38ch; }
-#splash .splash-box p { margin: 0 0 12px; line-height: 1.4; }
-#splash .splash-box p:last-child { margin-bottom: 0; }
-#splash .splash-name { display: flex; justify-content: space-between; gap: 24px; }
-#splash .splash-box hr { border: 0; border-top: 1px solid var(--green); margin: 0 0 14px; }
-#splash .splash-by { color: #ccc; }
-#splash .splash-buttons { display: flex; gap: 14px; margin: 0 0 12px; }
-#splash .splash-buttons button { flex: 1; white-space: nowrap; padding: 6px 8px; }
-#splash button { font: inherit; font-size: 16px; padding: 6px 14px; background: #000; color: var(--green); border: 1px solid var(--green); cursor: pointer; }
-#splash button:hover, #splash button:focus-visible, #splash button.primary { background: var(--green); color: #000; outline: none; }
-#splash .splash-hint { color: #888; text-align: center; }
-#splash .splash-skip { color: #888; display: flex; align-items: center; gap: 6px; }
-#splash .blink { animation: splash-blink 1s steps(1) infinite; }
-@keyframes splash-blink { 50% { opacity: 0; } }
-
-/* the screen stays dark while the welcome screen is up */
-#canvas-wrap.crt-off { clip-path: inset(50% 50% 50% 50%); }
+/* title screen: a canvas over the whole window. Its buttons are see-through and sit on the drawn text. The click
+   or key press that starts is also what browsers want before they allow sound. */
+#title { position: fixed; inset: 0; z-index: 100; cursor: pointer; }
+#title[hidden] { display: none; }
+#title canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#title button { position: absolute; background: none; border: 0; padding: 0; cursor: pointer; outline: none; }
+#title.melting { pointer-events: none; }
+#title.melting button { display: none; }
+/* the doodle in the empty box of the startup canvas */
+#ghost { position: absolute; pointer-events: none; image-rendering: pixelated; }
 
 /* Nothing shows until the layout has settled (UI zoom, fonts, canvas size), so the page doesn't jump
    on load. If the script never runs, the page appears anyway after 3 s. */

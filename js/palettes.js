@@ -30,6 +30,16 @@ const PALETTES = {
     'Pastel': [
         '#1e1e2e', '#5b6ee1', '#6fbf73', '#62c3c9', '#e06c75', '#b48ead', '#d19a66', '#cdd6f4',
         '#585b70', '#89b4fa', '#a6e3a1', '#94e2d5', '#f38ba8', '#f5c2e7', '#f9e2af', '#ffffff'],
+    // The startup canvas opens in one of these three or in Pastel.
+    'Ice and ember': [
+        '#07090f', '#1d3f8f', '#2f7d4f', '#2b5fa8', '#8f1f1f', '#6a2f7a', '#f07a1c', '#a3adbd',
+        '#3a4f86', '#5b8def', '#8fd06a', '#6fb8f0', '#dc3a2a', '#d8749a', '#ffc93c', '#f4f7ff'],
+    'Gold and oxblood': [
+        '#0b0706', '#2f4460', '#5a6a2c', '#8a4a16', '#6e1018', '#5c2a48', '#d9472b', '#b09a80',
+        '#70402a', '#7f9cb8', '#a8b050', '#e39a2b', '#b3202a', '#d07a80', '#ff9d4a', '#fff3cf'],
+    'Rust and verdigris': [
+        '#080b0a', '#27506b', '#4a7a3a', '#1f6f68', '#7a2a1a', '#5f3a5c', '#e0762e', '#a5a893',
+        '#2f5c55', '#6a9fb8', '#a9c060', '#4fb5a0', '#b8442a', '#cc8088', '#f2b84b', '#f3efd9'],
     'C64-style': [
         '#000000', '#352879', '#588d43', '#67b6bd', '#68372b', '#6f3d86', '#433900', '#959595',
         '#444444', '#6c5eb5', '#9ad284', '#70a4b2', '#9a6759', '#b86ac1', '#b8c76f', '#ffffff'],

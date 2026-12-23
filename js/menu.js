@@ -41,6 +41,7 @@ const MENUS = {
     ],
     help: [
         ['manual', () => $('manual-link').click(), 'GitHub'],
+        ['title screen', () => showTitle()],
         ['about', () => $('about').showModal()],
     ],
 };

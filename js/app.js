@@ -837,9 +837,9 @@ function demoVersion(d) {
     return pick;
 }
 
-// What a new visitor starts with: Ben's red circuit logo in its own Blood palette (VGA green was
-// too much green on startup), and a bright red brush so the first stroke pops.
-const START = { demo: 'CRiMZ0N HEYZ', fg: 13 };   // 13 = #ff1a1a in Blood
+// What everyone starts with: a canvas that is plainly made of typed characters, with an empty box to draw in,
+// in one of its four palettes, and a smiley in that palette's gold (slot 14) on the brush, so the first click is a fun one.
+const START = { demo: 'Your tag here', fg: 14, glyph: 2 };   // 2 = ☻
 
 function defaultDoc() {
     const demo = BP_DEMOS.find(d => d.name === START.demo) || BP_DEMOS[0];
@@ -1663,7 +1663,7 @@ $('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTile
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar', '#splash'];
+const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
@@ -2850,7 +2850,7 @@ function setupSound() {
     // the mouse button clicks down when you press it and up when you let go, like the real thing
     let mouseHeld = false;
     document.addEventListener('pointerdown', e => {
-        if (e.target.closest('#sound-menu, #splash')) return;   // don't boot while you're reaching for the volume (or choosing on the welcome screen)
+        if (e.target.closest('#sound-menu, #title')) return;   // don't boot while you're reaching for the volume (or on the title screen)
         BP_SOUND.boot();
         if (e.pointerType === 'mouse') { BP_SOUND.play('clickDown'); mouseHeld = true; }
     }, true);
@@ -2879,54 +2879,10 @@ function setupSmallScreen() {
         try { sessionStorage.setItem('bitpainter.small', 'ok'); } catch (e) { /* ignore */ }
         // the editor was hidden until now, so it has to measure itself again
         startPanel(); placeToolOptions(); drawGlyphPicker(); setZoom(fitZoom()); centerView(); renderAll();
-        const primary = document.querySelector('#splash:not([hidden]) .primary'); if (primary) primary.focus();
+        if (!$('title').hidden) { drawTitle(); $('title-coin').focus({ preventScroll: true }); }
     });
 }
 
-/** The welcome screen. Its button (or any key) is the click browsers need before they allow sound,
- *  so the boot can start right away. The highlighted choice is the one you made last time. */
-function setupSplash() {
-    let skip = false;
-    try { skip = localStorage.getItem('bitpainter.splash') === 'skip'; } catch (e) { /* ignore */ }
-    if (skip) { requestAnimationFrame(() => canvasIntro()); return; }
-    const box = $('splash'), soundBtn = $('splash-sound'), silentBtn = $('splash-silent');
-    let remembered = null;
-    try { remembered = localStorage.getItem('bitpainter.sound'); } catch (e) { /* ignore */ }
-    const primary = remembered === '0' ? silentBtn : soundBtn;       // a muted user stays muted by default
-    primary.classList.add('primary');
-    box.hidden = false;
-    $('canvas-wrap').classList.add('crt-off');   // the screen is dark until you power on
-    primary.focus();
-    const close = withSound => {
-        if (box.hidden) return;
-        box.hidden = true;
-        if ($('splash-skip').checked) { try { localStorage.setItem('bitpainter.splash', 'skip'); } catch (e) { /* ignore */ } }
-        BP_SOUND.enabled = withSound;           // switching on boots the machine; off stays silent
-        if (withSound) BP_SOUND.boot();
-        if (window.drawSoundIcon) drawSoundIcon();
-        canvasFocus();
-        canvasIntro();
-    };
-    soundBtn.addEventListener('click', () => close(true));
-    silentBtn.addEventListener('click', () => close(false));
-    // a click anywhere else on the screen powers on with the highlighted choice too
-    box.addEventListener('click', e => { if (!e.target.closest('button, .splash-skip')) close(box.querySelector('.primary') === soundBtn); });
-    // any key powers on with the highlighted choice; keys don't reach the editor while this is up
-    window.addEventListener('keydown', e => {
-        if (box.hidden) return;
-        if (getComputedStyle($('small-screen')).display !== 'none') return;   // the small-screen note is on top: keys are for it
-        e.stopPropagation();
-        if (e.key === 'Tab' || e.target === $('splash-skip')) return;
-        e.preventDefault();
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-            const other = document.activeElement === soundBtn ? silentBtn : soundBtn;
-            soundBtn.classList.remove('primary'); silentBtn.classList.remove('primary');
-            other.classList.add('primary'); other.focus();
-            return;
-        }
-        close(document.activeElement === silentBtn ? false : document.activeElement === soundBtn ? true : primary === soundBtn);
-    }, true);
-}
 /** The tab icon is a little CRT with a block cursor, blinking like a DOS prompt (where browsers redraw favicons).
  *  Both frames are inlined as data: URLs, so the blink never touches the network or the disk cache. */
 const FAVICON_FRAMES = [
@@ -2946,7 +2902,6 @@ function setupFavicon() {
  *  machine the opened art is from, or at startup, where there is no old picture to melt, any of them. */
 function canvasIntro(old) {
     const wrap = $('canvas-wrap');
-    wrap.classList.remove('crt-off');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const stored = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
     const store = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* ignore */ } };
@@ -2982,12 +2937,12 @@ function init() {
     setupSound();
     setupLogo();
     setupSmallScreen();
-    setupSplash();
     setupFavicon();
     setupPanelSections();
     pendingRestore = readAutosave();
     state.doc = defaultDoc();
     state.fg = START.fg;
+    state.glyph = START.glyph;
     useFont(state.doc.meta.font);
     buildPaletteSelect();
     applyPalette(false);
@@ -3005,7 +2960,7 @@ function init() {
     document.fonts.ready.then(() => requestAnimationFrame(() => {
         snapUi(); centerView();
         document.documentElement.classList.remove('booting');
-        const primary = document.querySelector('#splash:not([hidden]) .primary'); if (primary) primary.focus();   // it couldn't take focus while hidden
+        if (!$('title').hidden) $('title-coin').focus({ preventScroll: true });   // it couldn't take focus while hidden
     }));
     drawLogo();
     setBrushSize(1);
@@ -3025,6 +2980,7 @@ function init() {
     });
     renderAll();
     updateBrushUI();
+    setupStartup();   // the title screen on a first visit, see startup.js
 }
 
 init();

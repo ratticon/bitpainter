@@ -267,6 +267,12 @@ const BP_SOUND = (() => {
     }
 
     const fx = {
+        /** A coin drops through the slot and the credit counts up. */
+        coin(t0) {
+            const b = bus('info', 1);
+            [[3900, 0], [3300, 0.07], [4300, 0.12]].forEach(([hz, at]) => beep(b, hz, t0 + at, 0.035, 0.05, 'triangle'));
+            beep(b, 660, t0 + 0.2, 0.06, 0.1); beep(b, 990, t0 + 0.26, 0.14, 0.1);
+        },
         boot(t) { synthBoot(ctx, bus('boot'), PARAMS_BOOT, t); },
 
         /** 90s IntelliMouse button (ratticon): the press, and the lighter, higher release. The editor plays

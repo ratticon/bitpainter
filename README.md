@@ -6,14 +6,15 @@ Remember when 16 colors and 256 characters were all an artist needed to stop peo
 
 Load it up, grab the brush, and paint, one glorious character cell at a time.
 
-**[▶ Launch bitpainter now](https://ratticon.github.io/bitpainter/)**: no install, no disks, no waiting. It even keeps working offline.
+**[▶ Launch bitpainter now](https://bitpainter.app/)**: no install, no disks, no waiting. It even keeps working offline.
 
-![Bitpainter with the CRiMZ0N HEYZ demo on the canvas and the 1× preview docked in the side panel](docs/screenshot.png)
+![Bitpainter as it opens: a logo to color in, an empty box for your tag, and the 1× preview docked in the side panel](docs/screenshot.png)
 
 ## What's new
 
 The studio keeps growing. Fresh out of the box:
 
+- **INSERT COIN.** A title screen worthy of the arcade greets you on your first visit, then melts away to a canvas that's begging to be scribbled on. Color in the logo, leave your tag in the box, make a mess.
 - **Four more machines.** The Atari ST, the 8-bit Ataris, the Apple II and the ZX Spectrum join the PC, the Amiga and the Commodore 64. That makes SEVEN computers in one browser tab.
 - **Real menus.** File, edit, view and help sit in the title bar, just like the paint programs of old. Tap Esc and drive them from the keyboard.
 - **Canvas setup.** Pick a size off the rack: one screen, a tall scroller, a FILE_ID.DIZ, or the text screens of DOS, the Amiga, Commodore, Atari and friends. A machine's size brings its font along.
@@ -50,11 +51,12 @@ Open an old `.ans` file and Bitpainter reads its SAUCE record and switches to th
 
 ## Color that pops
 
-Twenty-three 16-color palettes come in the box:
+Twenty-six 16-color palettes come in the box:
 
 - classic VGA and the Windows console
 - green and amber phosphor
 - Neon night, Blood and Ice
+- Ice and ember, Gold and oxblood, and Rust and verdigris, mixed for the startup canvas
 - the real C64 and Amiga Workbench colors
 - the Atari ST, Atari 8-bit, Apple II and ZX Spectrum, each in its own colors
 - a set of scene duotones based on the palettes the ANSI and ASCII art groups actually used
@@ -68,12 +70,12 @@ Can't decide? Roll the die next to the list for a random one. Shift-click any sw
 - **A side panel that folds.** Click the long, thin tab with the chevrons and it shrinks to a bar about as wide as the toolbar, with your colors, the palette and the last 10 glyphs you used. Click again and it's all back.
 - **Pan like a pro.** Hold the space bar and drag the canvas wherever you want it.
 - **Fits your screen.** The editor opens at the biggest zoom that fits your monitor, with the canvas centered, so you're painting from the first second.
-- **Thirteen demo artworks.** CRiMZ0N HEYZ, a blood-red circuit-board logo, greets you at power-on. Under file, open demo there's also a drippy death-metal gothic title in the Amiga's P0T-NOoDLE font, a BBS login screen, a graffiti wall, an elite NFO, an Amiga bouncing ball, a C64 cracktro with greetz and a scroller, a row of Atari ST bombs, an Atari mountain in color bands, a green Apple II dungeon, a ZX Spectrum tape loading screen, and the title screen of an arcade game that never was in two editions, BitPainter Turbo for the C64 and BitPainter DOS for the PC, each in one of six color schemes.
+- **Fourteen demo artworks.** Your tag here, the canvas you start on, has a logo to color in and a box to sign. Under file, open demo there's also CRiMZ0N HEYZ, a blood-red circuit-board logo, a drippy death-metal gothic title in the Amiga's P0T-NOoDLE font, a BBS login screen, a graffiti wall, an elite NFO, an Amiga bouncing ball, a C64 cracktro with greetz and a scroller, a row of Atari ST bombs, an Atari mountain in color bands, a green Apple II dungeon, a ZX Spectrum tape loading screen, and the title screen of an arcade game that never was in two editions, BitPainter Turbo for the C64 and BitPainter DOS for the PC, each in one of six color schemes.
 
 ## Sights and sounds
 
 - **FULL STEREO-FREE SOUND.** An AT power switch, fan and hard disk spin-up and a POST beep when you start, an IBM Model M clack on every key, an IntelliMouse click on every click, hard disk chatter when you save and floppy seeks when you export. Then the machine keeps humming quietly behind the case. The whole machine is synthesized live, no samples.
-- **Your desk, your volume.** The welcome screen asks whether to power on with sound or silently. The speaker in the corner has the volume and mute, a click on the spinning case fan switches the hum on or off, and it all remembers your choice.
+- **Your desk, your volume.** The title screen has a switch to power on with sound or silently. The speaker in the corner has the volume and mute, a click on the spinning case fan switches the hum on or off, and it all remembers your choice.
 - **DEMOSCENE ENTRANCES.** Every picture you open arrives a different way, picked at random: glyph rain, characters rippling on a pond, a screen melt, a 2400 baud ANSI download, a fizzle fade, a mosaic that sharpens, or interlaced venetian blinds. No flashes, and reduced-motion settings skip them.
 - **A blinking block cursor in your browser tab,** so you can always find your way back to the studio.
 
@@ -145,6 +147,7 @@ CHANGELOG.md        what changed in each version
 css/bitpainter.css
 js/app.js           editor: rendering, tools, input, UI
 js/menu.js          the title bar menus
+js/startup.js       the title screen and the startup canvas's helping hand
 js/icons.js         the toolbar's pixel tiles and the palette die
 js/sound.js         the sound card: the machine's sounds, synthesized live with Web Audio
 js/transitions.js   the demoscene entrances

@@ -2,6 +2,14 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## 1.7.0 (2026-12-23)
+
+- **New:** a title screen on your first visit. Insert a coin (or click anywhere, or press any key) and it melts away to the editor. The switch at the bottom, or S, chooses sound or silence. After that you go straight to the canvas; help, title screen brings it back.
+- **New:** bitpainter opens on a canvas that wants to be drawn on: a logo to color in, an empty box for your tag, a short how-to and a smiley on the brush. It comes in one of four palettes, and it's under file, open demo too.
+- **New:** three palettes: Ice and ember, Gold and oxblood, and Rust and verdigris.
+- **Changed:** CRiMZ0N HEYZ is no longer the startup art. It's still under file, open demo.
+- **Changed:** bitpainter has its own address, [bitpainter.app](https://bitpainter.app/). The old one leads there.
+
 ## 1.6.0 (2026-12-23)
 
 - **Changed:** the Arcade title demo is now called BitPainter Turbo. It has a cast of fifteen portraits behind the logo and comes in six color versions, a random one each time you open it.
