@@ -1,5 +1,5 @@
-"""PC, in the 80x50 VGA text mode: the title screen of an arcade game that never was. All our own lettering:
-every letter is a few pulls of a wide, half-dry decorator's brush, drawn as pixels and matched to the solid block and its halves.
+"""C64 and PC: the title screen of an arcade game that never was. All our own lettering:
+every letter is a few pulls of a wide, half-dry decorator's brush, drawn as pixels and matched to the machine's block characters.
 Behind it are the portraits. The same drawing comes in six color versions, and the app opens one at random."""
 import math
 import random
@@ -9,8 +9,10 @@ from machine import Screen
 
 # The logo's palette slots: the letters from top to bottom, their shadow, the paint band, the wet paint and the handle.
 TOP, MIDDLE, BOTTOM, SHADOW, BAND, WET, WOOD, GRAY = 15, 10, 2, 1, 8, 14, 6, 7
-FONT = 'IBM CGA 8x8'
-SHAPES = [32, 219, 220, 221, 222, 223]                      # blank, the solid block and its four halves
+# PETSCII's graphics, plain and reversed: its thin bars and corner triangles suit slanted strokes.
+_PLAIN = [32, 95, 97, 98, 99, 100, 101, 103, 105, 106, 108, 111, 116, 117, 118, 119, 120, 121, 123, 124, 126, 127, 77, 78]
+PETSCII = [g ^ r for r in (0, 128) for g in _PLAIN]
+BLOCKS = [32, 219, 220, 221, 222, 223]                       # the PC's: blank, solid and four halves
 
 # Strokes in a box 100 high, y down: just the line the middle of the brush follows.
 STEM = [(12, -2), (12, 50), (11, 102)]
@@ -93,8 +95,8 @@ def word(im, rnd, text, x, y, size, w, slope=0.05, lean=0.14, gap=6, rag=20, fad
             out[i, j] = TOP if t < 0.3 or not fade else MIDDLE if t < 0.68 else BOTTOM
 
 
-def logo():
-    s = Screen(80, 50, FONT, 'VGA (default)', GRAY, 0)
+def logo(font, shapes, blob, dot):
+    s = Screen(80, 50, font, 'VGA (default)', GRAY, 0)
     im = s.pixels()
     rnd = random.Random(16)
     word(im, rnd, 'BIT', 96, 23, 102, 21, gap=14, rag=13)
@@ -120,8 +122,8 @@ def logo():
     part(WOOD, (72, -22), (84, -20), (98, -9), (160, -11), (168, -6), (168, 6), (160, 11), (98, 9), (84, 20), (72, 22))
     part(WET, (72, -22), (84, -20), (98, -9), (160, -11), (160, -7), (98, -5), (84, -14), (72, -16))
     part(0, (150, -3), (160, -3), (160, 4), (150, 4))
-    s.match(im, SHAPES)
-    for x, y, c in ((51, 40, 7), (54, 41, 250), (56, 39, 7), (58, 41, 7), (59, 39, 250), (61, 40, 250), (50, 42, 250)):
+    s.match(im, shapes)
+    for x, y, c in ((51, 40, blob), (54, 41, dot), (56, 39, blob), (58, 41, blob), (59, 39, dot), (61, 40, dot), (50, 42, dot)):
         s.put(x, y, c, WET)                               # paint sloshing off it
     return s
 
@@ -145,25 +147,25 @@ VERSIONS = {
 }
 
 
-def variants():
+def variants(font, shapes, blob, dot):
     """Every color version, as a screen of its own."""
-    front, out = logo(), []
+    front, out = logo(font, shapes, blob, dot), []
     solid = {(x, y) for y in range(43) for x in range(80) if front.ch[y][x] != 32 or front.bg[y][x]}
     # Small gaps in and around the letters go black, so no face peeks through them.
     gaps = {(x, y) for y in range(43) for x in range(80) if (x, y) not in solid
             and sum((x + i, y + j) in solid for i in (-1, 0, 1) for j in (-1, 0, 1)) >= 5}
     walls = {}
     for colors, dims, wall in VERSIONS.values():
-        s = Screen(80, 50, FONT, 'VGA (default)', GRAY, 0)
+        s = Screen(80, 50, font, 'VGA (default)', GRAY, 0)
         if wall not in walls:
             im = s.pixels()
             im.paste(portraits.sheet(wall), (0, 0))
-            s.match(im, SHAPES)
+            s.match(im, shapes)
             walls[wall] = [[row[:] for row in part] for part in (s.ch, s.fg, s.bg)]
         s.ch, s.fg, s.bg = ([row[:] for row in part] for part in walls[wall])
         for x, y in solid:
             c = front.ch[y][x]
-            s.put(x, y, c, front.fg[y][x], None if c in (7, 250) else front.bg[y][x])   # splashes keep the portrait behind them
+            s.put(x, y, c, front.fg[y][x], None if c in (blob, dot) else front.bg[y][x])   # splashes keep the portrait behind them
         for x, y in gaps:
             s.put(x, y, 32, GRAY, 0)
         s.ctext(46, 'INSERT COIN', WET)
@@ -173,3 +175,16 @@ def variants():
         s.palette, s.palette_name = [use.get(i, c) for i, c in enumerate(s.palette)], 'custom'
         out.append(s)
     return out
+
+
+class Edition:
+    """The title screen on one machine, for build.py. blob and dot are its characters for the splashes."""
+    def __init__(self, name, *how):
+        self.__name__, self.how = 'titlescreen-' + name, how
+
+    def variants(self):
+        return variants(*self.how)
+
+
+C64 = Edition('c64', 'C64 PETSCII unshifted', PETSCII, 81, 46)
+DOS = Edition('dos', 'IBM CGA 8x8', BLOCKS, 7, 250)          # 80x50, the VGA text mode with small letters

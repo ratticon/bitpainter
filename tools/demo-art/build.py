@@ -20,7 +20,7 @@ DEMOS = [
     ('Graffiti wall', 'graffiti on black', graffiti),
     ('Elite NFO', 'release info', nfo),
     # Ben reworked the generated ascii3d.py art by hand in Bitpainter (and picked the Blood palette); his saved .json is the demo now.
-    ('CRiMZ0N HEYZ', 'circuit ascii', 'circuit.json'),   # Ben's name for it; also the startup art
+    ('CRiMZ0N HEYZ', 'circuit ascii', 'circuit.json'),   # Ben's name for it
     # One for each of the other machines: nods to their famous pictures, all drawn from scratch.
     # No real logos or brand names in the art itself (Ben's rule); the names here are just for the menu.
     ('Amiga bounce', 'red and white ball', ball),
@@ -29,7 +29,8 @@ DEMOS = [
     ('Atari mountain', 'color bands', mountain),
     ('Apple II dungeon', 'green wireframe', dungeon),
     ('Spectrum tape', 'loading screen', loader),
-    ('BitPainter Turbo', 'arcade title screen, in six color versions', titlescreen),
+    ('BitPainter Turbo', 'arcade title screen, in six color versions', titlescreen.C64),
+    ('BitPainter DOS', 'the same in PC characters; also the startup art', titlescreen.DOS),
 ]
 
 out = []

@@ -827,13 +827,23 @@ function readAutosave() {
     return null;
 }
 
-// What a new visitor starts with: Ben's red circuit logo in its own Blood palette (VGA green was
-// too much green on startup), and a bright red brush so the first stroke pops.
-const START = { demo: 'CRiMZ0N HEYZ', fg: 13 };   // 13 = #ff1a1a in Blood
+// A demo with color versions opens in a random one, never the same one twice running.
+const lastVersion = new Map();
+function demoVersion(d) {
+    const all = [d.doc, ...(d.variants || [])];
+    const rest = all.filter(v => all.length === 1 || v !== lastVersion.get(d));
+    const pick = rest[Math.floor(Math.random() * rest.length)];
+    lastVersion.set(d, pick);
+    return pick;
+}
+
+// What a new visitor starts with: the title screen, in one of its color versions, and a brush in
+// that version's brightest paint (slot 14) so the first stroke pops.
+const START = { demo: 'BitPainter DOS', fg: 14 };
 
 function defaultDoc() {
     const demo = BP_DEMOS.find(d => d.name === START.demo) || BP_DEMOS[0];
-    const doc = docFromJSON(JSON.stringify(demo.doc));
+    const doc = docFromJSON(JSON.stringify(demoVersion(demo)));
     doc.meta.fileName = `${demo.name} (demo)`;
     return doc;
 }
@@ -2534,15 +2544,6 @@ window.addEventListener('resize', placeZoomBar);
 ['meta-title', 'meta-author', 'meta-group'].forEach(id => $(id).addEventListener('input', () => { syncMetaFromForm(); markDirty(); }));
 
 // Export menu: one button that drops down the formats.
-// A demo with color versions opens in a random one, never the same one twice running.
-const lastVersion = new Map();
-function demoVersion(d) {
-    const all = [d.doc, ...(d.variants || [])];
-    const rest = all.filter(v => all.length === 1 || v !== lastVersion.get(d));
-    const pick = rest[Math.floor(Math.random() * rest.length)];
-    lastVersion.set(d, pick);
-    return pick;
-}
 function loadDemo(d) {
     const doc = docFromJSON(JSON.stringify(demoVersion(d)));
     doc.meta.fileName = `${d.name} (demo)`;
