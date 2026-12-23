@@ -163,7 +163,6 @@ tools/demo-art/     the demo artworks: generator scripts and hand-finished .json
 favicon.png         the tab icon (favicon-off.png is its blink)
 docs/               the README screenshot
 tests/              node tests/formats.test.js
-legacy/             bitpainter v0.7 (the traced-bitmap version) and prototypes
 ```
 
 ## Credits
@@ -174,12 +173,12 @@ Bitpainter stands on other people's work. Thank you to:
 - **dMG of [Trueschool](https://www.trueschool.se)** for the Amiga bitmap fonts (Topaz, MicroKnight, P0T-NOoDLE, mOsOul), taken from the [libansilove](https://github.com/ansilove/libansilove) font headers (© Stefan Vogt, Brian Cassidy and Frederic Cambus, BSD 2-clause; license text in `fonts/NOTICE.md`). Topaz itself is the Amiga system font from Commodore.
 - **Commodore** for the C64 character ROM, taken from [Petmate](https://github.com/nurpax/petmate) by Janne Hellsten (MIT; license text in `fonts/NOTICE.md`). The "C64 (Pepto)" colors are Philip "Pepto" Timmermann's measurements of a real C64.
 - **Rob Hagemans** for the Atari ST, Atari 8-bit, Apple II, Apple IIe and ZX Spectrum system fonts, taken from the [hoard of bitfonts](https://github.com/robhagemans/hoard-of-bitfonts) (the transcription is CC0; details in `fonts/NOTICE.md`). The original ROM fonts are Atari's, Apple's and Sinclair Research's designs.
-- **John Zaitseff** for the [ZAP Linux console fonts](https://zap.org.au/projects/console-fonts-zap) (© John Zaitseff, GNU GPL v3 or later). The glyph bitmaps in `legacy/bitsets/zap-vga16` and `legacy/bitsets/zap-ext-vga16` were traced from those fonts for bitpainter v0.7, so they stay under the GPL; see `legacy/bitsets/NOTICE.md`. The current editor doesn't use them.
+- **John Zaitseff** for the [ZAP Linux console fonts](https://zap.org.au/projects/console-fonts-zap) (© John Zaitseff, GNU GPL v3 or later). The glyphs of bitpainter v0.7 were traced from those fonts. The current editor doesn't use them and they're no longer in this repository; the copies in its git history stay under the GPL.
 - The CP437 artists, ANSI and ASCII groups, and BBS scene whose work inspired this. The demo pieces under file, open demo are original, made by the scripts in `tools/demo-art`, and CRiMZ0N HEYZ and the Gothic piece were finished by hand in Bitpainter by ratticon; the crew, board and handle names in them are invented, apart from ratticon's own handle and group, X0PTIS.
 - **ratticon** for the sound design: the power-on, Model M, IntelliMouse, hard disk, floppy and system sounds are all synthesized live in `js/sound.js`, with no samples.
 
 ## License
 
-Bitpainter is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes WITHOUT ANY WARRANTY. The bundled font bitmaps and the ZAP-derived legacy glyphs keep the terms described under Credits.
+Bitpainter is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It comes WITHOUT ANY WARRANTY. The bundled font bitmaps keep the terms described under Credits.
 
 All trademarks belong to their owners. Bitpainter isn't affiliated with any of them.
