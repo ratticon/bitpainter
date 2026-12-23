@@ -1,8 +1,16 @@
 // The menu bar: file, edit, view and help at the left of the title bar, the way the old paint
-// programs did it. Each command is [name, action, key or note, { on: ticked?, off: grayed out? }],
+// programs did it. Each command is [name, action, key or note, { on: ticked?, off: grayed out?, stay: keep the menu open }],
 // a list instead of an action opens a side menu, and null draws a line.
 {
 const png = scale => [`.png ${scale}×`, () => actions['export-png'](scale)];
+/** A switch: the menu stays open, so you can see the tick change and flip a few at once. */
+const pref = (name, p) => [name, () => p.flip(), '', { on: () => p.on, stay: true }];
+function flipMaster() {                       // the same switch as mute in the speaker's box
+    const booted = BP_SOUND.booted;
+    BP_SOUND.enabled = !BP_SOUND.enabled;
+    drawSoundIcon();
+    if (BP_SOUND.enabled && booted) BP_SOUND.play('info');
+}
 const MENUS = {
     file: [
         ['new', actions.new],
@@ -28,6 +36,15 @@ const MENUS = {
         ['redo', redo, 'Ctrl+Y'],
         null,
         ['swap colors', swapColours, 'X'],
+        null,
+        ['preferences', [
+            pref('title screen at startup', titleAtStart),
+            pref('reopen last session', reopenLast),
+            pref('screen effects', screenEffects),
+            null,
+            pref('sound', { get on() { return BP_SOUND.enabled; }, flip: flipMaster }),
+            pref('ambience', { get on() { return BP_SOUND.ambience; }, flip() { BP_SOUND.ambience = !BP_SOUND.ambience; drawSoundIcon(); } }),
+        ]],
     ],
     view: [
         ['zoom in', () => setZoom(Math.min(8, state.zoom + 1)), '+'],
@@ -43,7 +60,6 @@ const MENUS = {
     help: [
         ['manual', () => $('manual-link').click(), 'GitHub'],
         ['title screen', () => showTitle()],
-        ['title screen at startup', () => titleAtStart.flip(), '', { on: () => titleAtStart.on }],
         ['about', () => $('about').showModal()],
     ],
 };
@@ -69,9 +85,11 @@ function buildDrop(items) {
             b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
             b.openSub = focusFirst => {
                 closeSubs(drop);
-                sub.hidden = false; sub.style.top = '';
-                const r = sub.getBoundingClientRect(), over = Math.min(r.bottom - innerHeight + 4, r.top - 4);   // a long one moves up to fit
-                if (over > 0) sub.style.top = `calc(-5px - ${over / (r.height / sub.offsetHeight)}px)`;
+                sub.hidden = false; sub.style.top = sub.style.left = '';
+                const r = sub.getBoundingClientRect(), k = r.height / sub.offsetHeight;   // too long: up to fit; too wide: left to fit
+                const over = Math.min(r.bottom - innerHeight + 4, r.top - 4), wide = Math.min(r.right - innerWidth + 4, r.left - 4);
+                if (over > 0) sub.style.top = `calc(-5px - ${over / k}px)`;
+                if (wide > 0) sub.style.left = `calc(100% + 3px - ${wide / k}px)`;
                 b.setAttribute('aria-expanded', 'true');
                 refresh(sub);
                 if (focusFirst) sub.querySelector('button').focus();
@@ -80,7 +98,7 @@ function buildDrop(items) {
             b.addEventListener('pointerenter', () => { b.focus(); b.openSub(); });
             drop.append(make('div', { className: 'sub' }, b, sub));
         } else {
-            b.addEventListener('click', () => { closeMenu(); act(); });
+            b.addEventListener('click', () => { if (opt.stay) { act(); refresh(drop); } else { closeMenu(); act(); } });
             b.addEventListener('pointerenter', () => { closeSubs(drop); b.focus(); });
             drop.append(b);
         }

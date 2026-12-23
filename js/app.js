@@ -816,7 +816,7 @@ function markDirty() {
     }, 800);
 }
 
-// The last session is not loaded automatically: "last session" in the file menu offers it.
+// The last session is only loaded at startup if the preferences say so: "last session" in the file menu offers it.
 let pendingRestore = null;
 let editedThisVisit = false;
 function readAutosave() {
@@ -1549,7 +1549,7 @@ $('pal-die').addEventListener('click', e => {
     const sel = $('palette-select');
     sel.value = names[Math.floor(Math.random() * names.length)];
     sel.dispatchEvent(new Event('change'));
-    BP_DIE.roll(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+    BP_DIE.roll(!stillMotion());
     if (e.detail) e.currentTarget.blur();   // after a mouse click the keys go back to the canvas; from the keyboard you can keep rolling
 });
 
@@ -1781,7 +1781,7 @@ function stopSheen() {
 /** beats: when the announcer's syllables start (js/sound.js). */
 function playSheen(beats) {
     stopSheen();
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (stillMotion()) return;
     if (!sheen) {
         const f = BP_FONTS[LOGO.font], bits = decodeFont(f.data), bin = v => v.toString(2).padStart(8, '0').replace(/0/g, '.').replace(/1/g, '#');
         const noise = [1, 3, 4, 6, 15, 21, 35, 36, 38, 63, 64, 88, 157, 171, 206, 224, 232, 234, 237, 240].map(k => Array.from(bits.slice(k * f.h + 2, k * f.h + f.h), bin));
@@ -2941,16 +2941,15 @@ function setupFavicon() {
     const link = $('favicon');
     if (!link) return;
     link.href = FAVICON_FRAMES[0];
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let on = true;
-    setInterval(() => { on = !on; link.href = FAVICON_FRAMES[on ? 0 : 1]; }, 530);
+    setInterval(() => { if (on && stillMotion()) return; on = !on; link.href = FAVICON_FRAMES[on ? 0 : 1]; }, 530);
 }
 /** The art arrives with a random flourish (never the same one twice running; no flashes). old: the
  *  picture that was there before, for the melt. The boot shows a machine's startup screen first: the
  *  machine the opened art is from, or at startup, where there is no old picture to melt, any of them. */
 function canvasIntro(old) {
     const wrap = $('canvas-wrap');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (stillMotion()) return;
     const stored = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
     const store = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* ignore */ } };
     const pickNot = (list, last) => { const l = list.filter(k => k !== last); return l[Math.floor(Math.random() * l.length)]; };
@@ -2988,7 +2987,8 @@ function init() {
     setupFavicon();
     setupPanelSections();
     pendingRestore = readAutosave();
-    state.doc = defaultDoc();
+    state.doc = reopenLast.on && pendingRestore ? docFromJSON(pendingRestore) : defaultDoc();
+    if (reopenLast.on) pendingRestore = null;   // already on the canvas
     state.fg = START.fg;
     state.glyph = START.glyph;
     useFont(state.doc.meta.font);

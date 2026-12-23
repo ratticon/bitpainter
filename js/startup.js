@@ -1,8 +1,30 @@
-// The start: a title screen (help, title screen at startup turns it off), and the canvas that invites you to draw.
+// The start: a title screen (edit, preferences turns it off), and the canvas that invites you to draw.
 // setupStartup() is called at the end of init() in app.js.
 'use strict';
 
-const stillMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ------------------------------------------------------------------ preferences (the menu is in menu.js)
+function readPref(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function writePref(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* ignore */ } }
+
+/** Transitions, melting, blinking. Until someone chooses, the system's reduced motion setting decides. */
+const screenEffects = {
+    choice: readPref('bitpainter.effects'),
+    get on() { return this.choice ? this.choice === '1' : !matchMedia('(prefers-reduced-motion: reduce)').matches; },
+    flip() { this.choice = this.on ? '0' : '1'; writePref('bitpainter.effects', this.choice); },
+};
+const stillMotion = () => !screenEffects.on;
+
+/** Start with the last session on the canvas instead of the startup canvas? Off, unless someone turns it on. */
+const reopenLast = {
+    on: readPref('bitpainter.reopen') === '1',
+    flip() { this.on = !this.on; writePref('bitpainter.reopen', this.on ? '1' : '0'); },
+};
+
+/** Does bitpainter start with a title screen? On, unless someone turned it off here or on the old welcome screen. */
+const titleAtStart = {
+    on: readPref('bitpainter.title') === 'show' || (readPref('bitpainter.title') !== 'skip' && readPref('bitpainter.splash') !== 'skip'),
+    flip() { this.on = !this.on; writePref('bitpainter.title', this.on ? 'show' : 'skip'); },
+};
 
 // ------------------------------------------------------------------ 1. the title screen
 // One of the title screens at random (the green ones, or BitPainter DOS in one of its colors), in whole screen pixels over the entire window.
@@ -63,21 +85,6 @@ function drawTitle() {
         Object.assign(b.style, { left: (r.x - m) / L.d + 'px', top: (r.y - m) / L.d + 'px', width: (r.w + 2 * m) / L.d + 'px', height: (r.h + 2 * m) / L.d + 'px' });
     }
 }
-
-/** Does bitpainter start with a title screen? On, unless someone turned it off here or on the old welcome screen. */
-const titleAtStart = {
-    on: (() => {
-        try {
-            const v = localStorage.getItem('bitpainter.title');
-            return v === 'show' || (v !== 'skip' && localStorage.getItem('bitpainter.splash') !== 'skip');
-        } catch (e) { return true; }
-    })(),
-    flip() {
-        this.on = !this.on;
-        try { localStorage.setItem('bitpainter.title', this.on ? 'show' : 'skip'); } catch (e) { /* ignore */ }
-        toast(this.on ? 'bitpainter will start with a title screen' : 'bitpainter will start straight at the canvas', null);
-    },
-};
 
 /** Any title screen but the last one shown, also after a reload. */
 function pickTitle() {

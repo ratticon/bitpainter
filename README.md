@@ -14,7 +14,7 @@ Load it up, grab the brush, and paint, one glorious character cell at a time.
 
 The studio keeps growing. Fresh out of the box:
 
-- **INSERT COIN.** A title screen worthy of the arcade, one of fifteen, greets you at startup (help, title screen at startup turns it off), then melts away to a canvas that's begging to be scribbled on. Color in the logo, leave your tag in the box, make a mess.
+- **INSERT COIN.** A title screen worthy of the arcade, one of fifteen, greets you at startup (edit, preferences turns it off), then melts away to a canvas that's begging to be scribbled on. Color in the logo, leave your tag in the box, make a mess.
 - **Four more machines.** The Atari ST, the 8-bit Ataris, the Apple II and the ZX Spectrum join the PC, the Amiga and the Commodore 64. That makes SEVEN computers in one browser tab.
 - **Real menus.** File, edit, view and help sit in the title bar, just like the paint programs of old. Tap Esc and drive them from the keyboard.
 - **Canvas setup.** Pick a size off the rack: one screen, a tall scroller, a FILE_ID.DIZ, or the text screens of DOS, the Amiga, Commodore, Atari and friends. A machine's size brings its font along.
@@ -76,6 +76,7 @@ Can't decide? Roll the die next to the list for a random one. Shift-click any sw
 
 - **FULL STEREO-FREE SOUND.** An AT power switch, fan and hard disk spin-up and a POST beep when you start, an IBM Model M clack on every key, an IntelliMouse click on every click, hard disk chatter when you save and floppy seeks when you export. Then the machine keeps humming quietly behind the case. The whole machine is synthesized live, no samples.
 - **Your desk, your volume.** The title screen has a switch to power on with sound or silently. The speaker in the corner has the volume and mute, a click on the spinning case fan switches the hum on or off, and it all remembers your choice.
+- **Preferences.** Under edit, preferences you decide how bitpainter starts (title screen or not, a fresh canvas or your last session) and switch the screen effects, the sound and the ambience on or off.
 - **DEMOSCENE ENTRANCES.** Every picture you open arrives a different way, picked at random: glyph rain, characters rippling on a pond, a screen melt, a 2400 baud ANSI download, a fizzle fade, a mosaic that sharpens, or interlaced venetian blinds. No flashes, and reduced-motion settings skip them.
 - **A blinking block cursor in your browser tab,** so you can always find your way back to the studio.
 
@@ -87,7 +88,7 @@ Can't decide? Roll the die next to the list for a random one. Shift-click any sw
 - **`.png`** at 1–4× with razor-sharp pixels.
 - **`.txt`** in plain UTF-8, and **`.json`** to save your work in progress.
 
-Your work is autosaved as you paint. Close the tab, come back tomorrow, and "last session" in the file menu picks up where you left off.
+Your work is autosaved as you paint. Close the tab, come back tomorrow, and "last session" in the file menu picks up where you left off. Or tick "reopen last session" under edit, preferences and it's there when you start.
 
 ## Old soul, new engine
 
