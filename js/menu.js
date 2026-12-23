@@ -40,7 +40,7 @@ const MENUS = {
         ['preferences', [
             pref('start with a title screen', titleAtStart),
             pref('start with your last session', reopenLast),
-            pref('transitions and effects', screenEffects),
+            pref('animations', screenEffects),
             null,
             pref('sound', { get on() { return BP_SOUND.enabled; }, flip: flipMaster }),
             pref('ambience', { get on() { return BP_SOUND.ambience; }, flip() { BP_SOUND.ambience = !BP_SOUND.ambience; drawSoundIcon(); } }, 'fan and disk hum'),
