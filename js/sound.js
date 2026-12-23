@@ -576,15 +576,15 @@ const BP_SOUND = (() => {
         play,
         /** Fetches the announcer's takes ahead of the click, so the voice comes without a delay. */
         warmAnnouncer() { if (enabled) loadVoices(); },
-        /** "BIT PAINTERR!" Returns false, and stays silent, when the sound is off. */
-        announce() {
+        /** "BIT PAINTERR!" Returns false, and stays silent, when the sound is off. onStart runs as the voice begins. */
+        announce(onStart) {
             if (!enabled || volume === 0) return false;
             const others = loadVoices().filter(a => a !== voice);
             hushVoice();
             voice = others[Math.floor(Math.random() * others.length)];
             voice.volume = voiceLevel();
             log('sound', 'announcer', voice.src);
-            voice.play().catch(e => log('sound', 'announcer failed', String(e)));
+            voice.play().then(() => { if (onStart) onStart(); }).catch(e => log('sound', 'announcer failed', String(e)));
             return true;
         },
         /** The power-on sequence, once per page load, at the first click or key press. */

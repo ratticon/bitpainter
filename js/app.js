@@ -1738,8 +1738,8 @@ function startPanel() {
 // Header logo: the app name in a bitmap font, glyphs trimmed and set 1px apart (no DOS cell gaps).
 const LOGO = { text: 'bitpainter', font: 'IBM VGA 8x16', bold: false, gap: 1 };
 
-function drawLogo(opt = LOGO) {
-    const c = $('logo-canvas'), d = dpr(), s = Math.max(1, Math.round(d * uiZoom));   // one pixel of the zoomed UI font
+/** The logo as rows of '#' and '.', one character per pixel. */
+function logoBits(opt = LOGO) {
     const f = BP_FONTS[opt.font], bits = decodeFont(f.data), fh = f.h;
     const code = ch => { const t = charTable(opt.font); const i = t ? t.indexOf(ch) : -1; return i >= 0 ? i : ch.charCodeAt(0); };
     let y0 = fh, y1 = -1;
@@ -1750,19 +1750,66 @@ function drawLogo(opt = LOGO) {
         rows.forEach((v, y) => { for (let x = 0; x < 8; x++) if (v & (0x80 >> x)) { l = Math.min(l, x); r = Math.max(r, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } });
         return r < 0 ? { rows, l: 0, w: 3 } : { rows, l, w: r - l + 1 };
     });
-    const h = y1 - y0 + 1;
-    const W = glyphs.reduce((a, g) => a + g.w + opt.gap, -opt.gap);
+    const out = [];
+    for (let y = y0; y <= y1; y++) {
+        out.push(glyphs.map(g => { let t = ''; for (let x = 0; x < g.w; x++) t += g.rows[y] & (0x80 >> (g.l + x)) ? '#' : '.'; return t; }).join('.'.repeat(opt.gap)));
+    }
+    return out;
+}
+
+function drawLogo(opt = LOGO) {
+    stopSheen();
+    const c = $('logo-canvas'), d = dpr(), s = Math.max(1, Math.round(d * uiZoom));   // one pixel of the zoomed UI font
+    const rows = logoBits(opt), W = rows[0].length, h = rows.length;
     c.width = W * s; c.height = h * s;
     // The header is zoomed by uiZoom, so divide it back out to keep whole screen pixels.
     c.style.width = (W * s / d / uiZoom) + 'px'; c.style.height = (h * s / d / uiZoom) + 'px';
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#000';
-    let ox = 0;
-    for (const g of glyphs) {
-        for (let y = 0; y < h; y++) for (let x = 0; x < g.w; x++) if (g.rows[y0 + y] & (0x80 >> (g.l + x))) ctx.fillRect((ox + x) * s, y * s, s, s);
-        ox += g.w + opt.gap;
-    }
+    rows.forEach((r, y) => { for (let x = 0; x < W; x++) if (r[x] === '#') ctx.fillRect(x * s, y * s, s, s); });
     snapToDevicePixels(c, uiZoom);   // a canvas off the screen-pixel grid would blur
+}
+
+// The sheen on the logo (js/sheen.js), on a canvas of its own over it that is only there while it plays.
+let sheen = null, sheenRun = null;
+function stopSheen() {
+    if (!sheenRun) return;
+    cancelAnimationFrame(sheenRun.frame);
+    sheenRun.canvas.remove();
+    sheenRun = null;
+}
+function playSheen() {
+    stopSheen();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!sheen) {
+        const f = BP_FONTS[LOGO.font], bits = decodeFont(f.data), bin = v => v.toString(2).padStart(8, '0').replace(/0/g, '.').replace(/1/g, '#');
+        const noise = [1, 3, 4, 6, 15, 21, 35, 36, 38, 63, 64, 88, 157, 171, 206, 224, 232, 234, 237, 240].map(k => Array.from(bits.slice(k * f.h + 2, k * f.h + f.h), bin));
+        sheen = titleSheen(logoBits(), noise);
+    }
+    const logo = $('logo-canvas'), c = document.createElement('canvas'), d = dpr(), s = Math.max(1, Math.round(d * uiZoom)), unit = s / d / uiZoom;
+    c.id = 'logo-sheen';
+    c.width = (sheen.W + 2 * sheen.MX) * s; c.height = (sheen.H + 2 * sheen.MY) * s;
+    c.style.width = c.width / s * unit + 'px'; c.style.height = c.height / s * unit + 'px';
+    $('logo').append(c);
+    const a = logo.getBoundingClientRect(), b = c.getBoundingClientRect();   // exactly over the logo, on its pixel grid
+    c.style.left = (a.left - b.left) / uiZoom - sheen.MX * unit + 'px';
+    c.style.top = (a.top - b.top) / uiZoom - sheen.MY * unit + 'px';
+    snapToDevicePixels(c, uiZoom);
+    const ctx = c.getContext('2d'), name = sheen.next(), seed = Math.floor(Math.random() * 1000), start = performance.now();
+    const run = sheenRun = { canvas: c, frame: 0 };
+    const step = now => {
+        const px = sheen.frame(name, Math.max(0, now - start), seed);
+        if (sheenRun !== run) return;
+        if (!px) { stopSheen(); return; }
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const [at, color] of px) {
+            const [x, y] = at.split(',').map(Number);
+            ctx.fillStyle = color;
+            ctx.fillRect((x + sheen.MX) * s, (y + sheen.MY) * s, s, s);
+        }
+        run.frame = requestAnimationFrame(step);
+    };
+    run.frame = requestAnimationFrame(step);
 }
 
 /** Toolbar buttons are drawn as pixel "build tiles" (see icons.js). */
@@ -2803,10 +2850,10 @@ function setupFanIcon() {
     draw();
 }
 
-/** Clicking the logo calls the announcer. With the sound off it stays quiet, and a note says why. */
+/** Clicking the logo calls the announcer, and the logo shines along. With the sound off nothing happens, and a note says why. */
 function setupLogo() {
     const logo = $('logo');
-    const announce = () => { if (!BP_SOUND.announce()) toast('Sound is off', null); };
+    const announce = () => { if (!BP_SOUND.announce(playSheen)) toast('Sound is off', null); };
     logo.addEventListener('pointerenter', () => BP_SOUND.warmAnnouncer());
     logo.addEventListener('click', () => { announce(); logo.blur(); });   // blur: the space bar goes back to panning
     logo.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) announce(); } });
