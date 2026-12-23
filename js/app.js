@@ -1778,7 +1778,8 @@ function stopSheen() {
     sheenRun.canvas.remove();
     sheenRun = null;
 }
-function playSheen() {
+/** beats: when the announcer's syllables start (js/sound.js). */
+function playSheen(beats) {
     stopSheen();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!sheen) {
@@ -1798,7 +1799,7 @@ function playSheen() {
     const ctx = c.getContext('2d'), name = sheen.next(), seed = Math.floor(Math.random() * 1000), start = performance.now();
     const run = sheenRun = { canvas: c, frame: 0 };
     const step = now => {
-        const px = sheen.frame(name, Math.max(0, now - start), seed);
+        const px = sheen.frame(name, Math.max(0, now - start), beats, seed);
         if (sheenRun !== run) return;
         if (!px) { stopSheen(); return; }
         ctx.clearRect(0, 0, c.width, c.height);

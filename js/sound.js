@@ -552,6 +552,8 @@ const BP_SOUND = (() => {
     // The announcer: a random take on each click, never the same one twice running, and a new one cuts
     // off the last. Plain <audio> elements, because fetch() can't read files when index.html is opened from disk.
     const TAKES = [1, 2, 3, 4].map(n => `audio/announcer-${n}.mp3`);
+    // When he says bit, pain and terr in each of them, in ms: the title lights up on those beats (js/sheen.js).
+    const BEATS = [[160, 900, 1240], [140, 790, 1120], [110, 800, 1200], [140, 840, 1180]].map(([bit, pain, terr]) => ({ bit, pain, terr }));
     let voices = null, voice = null;
     const voiceLevel = () => Math.min(1, FULL * volume * LEVELS.voice);
     function loadVoices() {
@@ -576,15 +578,16 @@ const BP_SOUND = (() => {
         play,
         /** Fetches the announcer's takes ahead of the click, so the voice comes without a delay. */
         warmAnnouncer() { if (enabled) loadVoices(); },
-        /** "BIT PAINTERR!" Returns false, and stays silent, when the sound is off. onStart runs as the voice begins. */
+        /** "BIT PAINTERR!" Returns false, and stays silent, when the sound is off. onStart gets the take's BEATS as the voice begins. */
         announce(onStart) {
             if (!enabled || volume === 0) return false;
             const others = loadVoices().filter(a => a !== voice);
             hushVoice();
             voice = others[Math.floor(Math.random() * others.length)];
             voice.volume = voiceLevel();
+            const beats = BEATS[voices.indexOf(voice)];
             log('sound', 'announcer', voice.src);
-            voice.play().then(() => { if (onStart) onStart(); }).catch(e => log('sound', 'announcer failed', String(e)));
+            voice.play().then(() => { if (onStart) onStart(beats); }).catch(e => log('sound', 'announcer failed', String(e)));
             return true;
         },
         /** The power-on sequence, once per page load, at the first click or key press. */
