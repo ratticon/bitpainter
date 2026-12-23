@@ -68,7 +68,7 @@ Can't decide? Roll the die next to the list for a random one. Shift-click any sw
 - **A side panel that folds.** Click the long, thin tab with the chevrons and it shrinks to a bar about as wide as the toolbar, with your colors, the palette and the last 10 glyphs you used. Click again and it's all back.
 - **Pan like a pro.** Hold the space bar and drag the canvas wherever you want it.
 - **Fits your screen.** The editor opens at the biggest zoom that fits your monitor, with the canvas centered, so you're painting from the first second.
-- **Thirteen demo artworks.** BitPainter DOS, the title screen of an arcade game that never was, greets you at power-on in one of six color schemes. Under file, open demo there's also CRiMZ0N HEYZ, a blood-red circuit-board logo, a drippy death-metal gothic title in the Amiga's P0T-NOoDLE font, a BBS login screen, a graffiti wall, an elite NFO, an Amiga bouncing ball, a C64 cracktro with greetz and a scroller, a row of Atari ST bombs, an Atari mountain in color bands, a green Apple II dungeon, a ZX Spectrum tape loading screen and BitPainter Turbo, the C64 edition of the title screen.
+- **Thirteen demo artworks.** CRiMZ0N HEYZ, a blood-red circuit-board logo, greets you at power-on. Under file, open demo there's also a drippy death-metal gothic title in the Amiga's P0T-NOoDLE font, a BBS login screen, a graffiti wall, an elite NFO, an Amiga bouncing ball, a C64 cracktro with greetz and a scroller, a row of Atari ST bombs, an Atari mountain in color bands, a green Apple II dungeon, a ZX Spectrum tape loading screen, and the title screen of an arcade game that never was in two editions, BitPainter Turbo for the C64 and BitPainter DOS for the PC, each in one of six color schemes.
 
 ## Sights and sounds
 

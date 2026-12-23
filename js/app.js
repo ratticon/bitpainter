@@ -837,9 +837,9 @@ function demoVersion(d) {
     return pick;
 }
 
-// What a new visitor starts with: the title screen, in one of its color versions, and a brush in
-// that version's brightest paint (slot 14) so the first stroke pops.
-const START = { demo: 'BitPainter DOS', fg: 14 };
+// What a new visitor starts with: Ben's red circuit logo in its own Blood palette (VGA green was
+// too much green on startup), and a bright red brush so the first stroke pops.
+const START = { demo: 'CRiMZ0N HEYZ', fg: 13 };   // 13 = #ff1a1a in Blood
 
 function defaultDoc() {
     const demo = BP_DEMOS.find(d => d.name === START.demo) || BP_DEMOS[0];

@@ -2,11 +2,10 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.6.0 (2026-12-23)
 
 - **Changed:** the Arcade title demo is now called BitPainter Turbo. It has a cast of fifteen portraits behind the logo and comes in six color versions, a random one each time you open it.
 - **New:** a thirteenth demo, BitPainter DOS: the same title screen in the PC's own block characters.
-- **Changed:** bitpainter now starts with BitPainter DOS on the canvas. CRiMZ0N HEYZ is still under file, open demo.
 
 ## 1.5.0 (2026-12-23)
 
