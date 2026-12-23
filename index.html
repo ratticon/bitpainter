@@ -49,30 +49,15 @@
     </header>
     <canvas id="glyph-mag" hidden aria-hidden="true"></canvas>
 
-    <main>
-        <aside id="toolbar" aria-label="Tools">
-            <button class="tool" data-tool="brush" data-key="B" title="Brush (B): paint the current glyph and colors. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
-            <button class="tool" data-tool="half" data-key="H" title="Half-block (H): paint chunky pixels at 80×60 using ▀▄█. Right-click paints the background color."><span class="icon">▀</span><kbd>H</kbd></button>
-            <button class="tool" data-tool="text" data-key="T" title="Text (T): click, then type. F1–F10 insert block glyphs."><span class="icon">A</span><kbd>T</kbd></button>
-            <button class="tool" data-tool="line" data-key="L" title="Line (L)"><span class="icon">/</span><kbd>L</kbd></button>
-            <button class="tool" data-tool="rect" data-key="R" title="Rectangle (R)"><span class="icon">╔</span><kbd>R</kbd></button>
-            <button class="tool" data-tool="spray" data-key="S" title="Spraycan (S): hold to spray. Builds up shading ░▒▓█ in the foreground color, or sprays the brush glyph."><span class="icon">░</span><kbd>S</kbd></button>
-            <button class="tool" data-tool="fill" data-key="F" title="Fill (F): flood-fill matching cells, solid or with a pattern. Right-click fills with blanks."><span class="icon">▒</span><kbd>F</kbd></button>
-            <button class="tool" data-tool="pick" data-key="I" title="Pick (I): copy glyph and colors from a cell. Alt+click does this with any tool."><span class="icon">◘</span><kbd>I</kbd></button>
-            <hr>
-            <button class="tile-btn" data-action="undo" data-icon="undo" title="Undo (Ctrl+Z)"><span class="icon">←</span></button>
-            <button class="tile-btn" data-action="redo" data-icon="redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)"><span class="icon">→</span></button>
-        </aside>
-
-        <div id="tool-options" class="flyout" hidden aria-label="Tool options">
-          <div class="opts" data-for="brush">
+    <div id="tool-options" aria-label="Tool options">
+        <div class="opts" data-for="brush">
             <h2>brush</h2>
             <span class="seg" id="brush-size" role="group" aria-label="brush size">size
                 <button type="button" data-size="1" title="1×1 (key 1)">1×1</button><button type="button" data-size="2" title="2×2 (key 2)">2×2</button><button type="button" data-size="3" title="3×3 (key 3)">3×3</button>
             </span>
-          </div>
-          <div class="opts" data-for="spray">
-            <h2>spraycan</h2>
+        </div>
+        <div class="opts" data-for="spray">
+            <h2>spray</h2>
             <span class="seg" id="spray-size" role="group" aria-label="spray size">size
                 <button type="button" data-size="2" title="small (key 1)">S</button><button type="button" data-size="4" title="medium (key 2)">M</button><button type="button" data-size="7" title="large (key 3)">L</button>
             </span>
@@ -80,8 +65,8 @@
                 <button type="button" data-flow="1">low</button><button type="button" data-flow="3">mid</button><button type="button" data-flow="6">high</button>
             </span>
             <label title="Each hit darkens the cell one step: ░ ▒ ▓ █ (or . : ▒ █ in fonts without shades). Off: sprays the brush glyph."><input type="checkbox" id="spray-build" checked> build up shades</label>
-          </div>
-          <div class="opts" data-for="text">
+        </div>
+        <div class="opts" data-for="text">
             <h2>text</h2>
             <label title="big: each letter is drawn 8 cells wide and 4 tall in half blocks ▀▄█, from the IBM CGA 8×8 font">font
                 <select id="text-font">
@@ -99,11 +84,12 @@
             </label>
             <label title="Types like a BBS kid: some letters become digits, and finished words get their scene spelling (the &gt; teh, hacker &gt; haxx0r, owned &gt; pwnt)"><input type="checkbox" id="text-leet"> 1337 5p34k</label>
             <label title="Puts a copy of each letter one cell down and right, in a darker shade, on empty cells only"><input type="checkbox" id="text-shadow"> drop shadow</label>
-          </div>
-          <div class="opts" data-for="fill">
+        </div>
+        <div class="opts" data-for="fill">
             <h2>fill</h2>
             <label>pattern
-                <select id="fill-pattern">
+                <button type="button" id="pattern-button" class="gallery-button" aria-haspopup="true" aria-expanded="false" title="Choose a fill pattern"><span></span></button>
+                <select id="fill-pattern" hidden>
                     <option value="solid">solid</option>
                     <option value="hstripes">stripes ═</option>
                     <option value="vstripes">stripes ║</option>
@@ -125,12 +111,12 @@
             </span>
             <label title="Swap pattern and gaps. For shades: light where you click, dense at the far edge."><input type="checkbox" id="fill-invert"> invert</label>
             <label title="Paint the gaps between pattern cells in the background color. Off: the gaps keep what was there."><input type="checkbox" id="fill-gaps" checked> fill gaps</label>
-            <canvas id="fill-preview" width="128" height="80" title="Pattern preview, in your current glyph and colors. Rings and shades center on the cell you click."></canvas>
-          </div>
-          <div class="opts" data-for="rect">
-            <h2>rectangle</h2>
+        </div>
+        <div class="opts" data-for="rect">
+            <h2>rect</h2>
             <label>style
-                <select id="rect-style">
+                <button type="button" id="rect-button" class="gallery-button" aria-haspopup="true" aria-expanded="false" title="Choose a rectangle style"><span></span></button>
+                <select id="rect-style" hidden>
                     <option value="brush">brush glyph</option>
                     <option value="single">single line ┌─┐</option>
                     <option value="double">double line ╔═╗</option>
@@ -139,8 +125,45 @@
                 </select>
             </label>
             <label><input type="checkbox" id="rect-filled"> filled</label>
-          </div>
         </div>
+        <div class="opts" data-for="line">
+            <h2>line</h2>
+            <span class="say">drag from one end to the other</span>
+        </div>
+        <div class="opts" data-for="half">
+            <h2>half</h2>
+            <span class="say">left button: foreground · right button: background</span>
+        </div>
+        <div class="opts" data-for="pick">
+            <h2>pick</h2>
+            <span class="say">click a cell to copy its glyph and colors · Alt+click does it with any tool</span>
+        </div>
+        <div id="affects" title="Which parts of a cell the tool changes. What you untick stays as it is on the canvas.">
+            <span class="lbl">changes</span>
+            <label><input type="checkbox" id="affect-char" checked> glyph</label>
+            <label><input type="checkbox" id="affect-fg" checked> color</label>
+            <label><input type="checkbox" id="affect-bg" checked> background</label>
+            <span class="say" id="affect-say"></span>
+        </div>
+    </div>
+    <div id="pattern-list" class="gallery" hidden role="group" aria-label="fill patterns"></div>
+    <div id="rect-list" class="gallery" hidden role="group" aria-label="rectangle styles"></div>
+
+    <main>
+        <aside id="toolbar" aria-label="Tools">
+            <button class="tool" data-tool="brush" data-key="B" title="Brush (B): paint the current glyph and colors. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
+            <button class="tool" data-tool="half" data-key="H" title="Half-block (H): paint chunky pixels at 80×60 using ▀▄█. Right-click paints the background color."><span class="icon">▀</span><kbd>H</kbd></button>
+            <button class="tool" data-tool="text" data-key="T" title="Text (T): click, then type. F1–F10 insert block glyphs."><span class="icon">A</span><kbd>T</kbd></button>
+            <button class="tool" data-tool="line" data-key="L" title="Line (L)"><span class="icon">/</span><kbd>L</kbd></button>
+            <button class="tool" data-tool="rect" data-key="R" title="Rectangle (R)"><span class="icon">╔</span><kbd>R</kbd></button>
+            <button class="tool" data-tool="spray" data-key="S" title="Spraycan (S): hold to spray. Builds up shading ░▒▓█ in the foreground color, or sprays the brush glyph."><span class="icon">░</span><kbd>S</kbd></button>
+            <button class="tool" data-tool="fill" data-key="F" title="Fill (F): flood-fill matching cells, solid or with a pattern. Right-click fills with blanks."><span class="icon">▒</span><kbd>F</kbd></button>
+            <button class="tool" data-tool="pick" data-key="I" title="Pick (I): copy glyph and colors from a cell. Alt+click does this with any tool."><span class="icon">◘</span><kbd>I</kbd></button>
+            <hr>
+            <button class="tile-btn" data-action="undo" data-icon="undo" title="Undo (Ctrl+Z)"><span class="icon">←</span></button>
+            <button class="tile-btn" data-action="redo" data-icon="redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)"><span class="icon">→</span></button>
+        </aside>
+
         <section id="stage">
             <div id="canvas-wrap">
                 <canvas id="art"></canvas>
@@ -176,12 +199,6 @@
                     </div>
                     <div id="palette"></div>
                 </div>
-                <div class="checks" title="Which parts of a cell the brush, spray, line, rect and fill tools change. Untick glyph to recolor art without changing its characters.">
-                    <span class="lbl">paints</span>
-                    <label><input type="checkbox" id="affect-char" checked> glyph</label>
-                    <label><input type="checkbox" id="affect-fg" checked> fg</label>
-                    <label><input type="checkbox" id="affect-bg" checked> bg</label>
-                </div>
                 <p class="hint" id="colour-help" hidden>click: foreground · right-click: background<br>shift-click: edit the color</p>
             </section>
 
@@ -206,6 +223,7 @@
             <div id="mini-palette"></div>
             <hr>
             <div id="mini-glyphs" role="group" aria-label="recent glyphs"></div>
+            <button type="button" id="mini-more" title="Open the panel to choose from every glyph">MORE</button>
         </aside>
     </main>
     <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">

@@ -139,7 +139,7 @@ window.addEventListener('blur', closeMenu);
 document.addEventListener('keydown', e => {
     if (!current) {
         const busy = isFormField(document.activeElement) || document.querySelector('dialog[open]') || !$('sound-pop').hidden
-            || !$('pal-list').hidden || (state.tool === 'text' && state.textCursor);   // Esc has another job there
+            || !$('pal-list').hidden || document.querySelector('.gallery:not([hidden])') || (state.tool === 'text' && state.textCursor);   // Esc has another job there
         if (e.key === 'Escape' && !busy) { e.preventDefault(); e.stopImmediatePropagation(); openMenu(menus[0], true); }
         return;
     }

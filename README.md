@@ -19,6 +19,7 @@ The studio keeps growing. Fresh out of the box:
 - **Real menus.** File, edit, view and help sit in the title bar, just like the paint programs of old. Tap Esc and drive them from the keyboard.
 - **Canvas setup.** Pick a size off the rack: one screen, a tall scroller, a FILE_ID.DIZ, or the text screens of DOS, the Amiga, Commodore, Atari and friends. A machine's size brings its font along.
 - **Every glyph has a name.** Point at one in the glyph picker and read its official Unicode name, like "box drawings light vertical and left".
+- **Tool options in one bar.** They sit in a slim bar under the menus instead of popping out over your art. Fill patterns and rectangle styles open as a gallery of samples in your own glyph and colors.
 - **More room for your art.** The 1× preview starts docked, out of the way, and the side panel folds down to a slim bar with one click on the tab at its edge.
 - **Six new demos.** A bouncing ball, a cracktro, a row of bombs, a mountain, a dungeon and a tape loading screen, each in its own machine's font and colors.
 
@@ -46,7 +47,7 @@ Open an old `.ans` file and Bitpainter reads its SAUCE record and switches to th
 - **Text.** Click and type. F1–F10 drop in the classic block set ░ ▒ ▓ █ ▀ ▄ ▌ ▐ ■ ·, or the closest thing your machine has. Flip on BIG block letters for instant headlines, force UPPER, lower or eLiTE cASE, flip the 1337 5p34k switch to type like a real BBS kid (kewl warez, d00d. n0 l4m3rz.), and add a drop shadow in one click.
 - **Line and Rectangle.** Rectangles come with single ┌─┐ or double ╔═╗ borders, solid blocks, fills, and sparkling scene-style crop marks.
 - **Glyph picker.** All 256 characters on one sheet, with a magnifier that slides alongside so you can see every pixel before you pick, with the glyph's official Unicode name underneath.
-- **Flood fill and eyedropper.** Fill an area solid or with a pattern: stripes ═ ║ ╱ ╲, checker, dots, grid, crosshatch, rings, scatter, or a dithered ░▒▓ shade that fades out from where you click. A live preview shows it in your colors. Or pick up any glyph and color straight off the canvas.
+- **Flood fill and eyedropper.** Fill an area solid or with a pattern: stripes ═ ║ ╱ ╲, checker, dots, grid, crosshatch, rings, scatter, or a dithered ░▒▓ shade that fades out from where you click. A gallery shows every pattern in your own glyph and colors before you pour. Or pick up any glyph and color straight off the canvas.
 - **500 levels of undo.** Experiment fearlessly. Palette changes undo too.
 
 ## Color that pops
@@ -67,7 +68,7 @@ Can't decide? Roll the die next to the list for a random one. Shift-click any sw
 
 - **Pixel-perfect at any zoom.** Zoom from 1× to 8× and every font pixel lands on a whole screen pixel, even on scaled laptop displays. No blur, no fuzz, no moiré.
 - **1× preview window.** See your piece at actual size while you work up close. It sits docked at the top of the side panel, or floats anywhere you like. Click it to jump there.
-- **A side panel that folds.** Click the long, thin tab with the chevrons and it shrinks to a bar about as wide as the toolbar, with your colors, the palette and the last 10 glyphs you used. Click again and it's all back.
+- **A side panel that folds.** Click the long, thin tab with the chevrons and it shrinks to a bar about as wide as the toolbar, with your colors, the palette and the last 10 glyphs you used. Click MORE under them for every glyph, or the tab again, and it's all back.
 - **Pan like a pro.** Hold the space bar and drag the canvas wherever you want it.
 - **Fits your screen.** The editor opens at the biggest zoom that fits your monitor, with the canvas centered, so you're painting from the first second.
 - **Fourteen demo artworks.** Your tag here, the canvas you start on, has a logo to color in and a box to sign. Under file, open demo there's also CRiMZ0N HEYZ, a blood-red circuit-board logo, a drippy death-metal gothic title in the Amiga's P0T-NOoDLE font, a BBS login screen, a graffiti wall, an elite NFO, an Amiga bouncing ball, a C64 cracktro with greetz and a scroller, a row of Atari ST bombs, an Atari mountain in color bands, a green Apple II dungeon, a ZX Spectrum tape loading screen, and the title screen of an arcade game that never was in two editions, BitPainter Turbo for the C64 and BitPainter DOS for the PC, each in one of six color schemes. Fourteen green title screens have a menu of their own, file, open title screen.
@@ -117,7 +118,6 @@ So-called "smart phones" need not apply. Bitpainter is built for the full man-mo
 | --- | --- |
 | B H T L R S F I | brush, half-block, text, line, rect, spray, fill, pick |
 | 1 2 3 | brush or spray size, fill pattern spacing |
-| click the current tool again | fold its options out of the way |
 | Alt+click | pick glyph and colors from a cell (any tool) |
 | right-click | erase (brush/line/rect/fill), or paint the bg color (half-block) |
 | F1–F10 | select a block glyph, or type it in text mode |
@@ -127,7 +127,7 @@ So-called "smart phones" need not apply. Bitpainter is built for the full man-mo
 | P | toggle 1× preview |
 | + / - or mouse wheel over the canvas | zoom (or the - 1× + buttons in the corner; the middle one goes back to 1×) |
 | Pinch, on a touch screen | zoom; drag with two fingers to pan |
-| Space + drag, or middle-drag | pan around the canvas (there's room to slide it out from under the tool options at any zoom) |
+| Space + drag, or middle-drag | pan around the canvas (there's room to slide it around at any zoom) |
 | Ctrl+Z, Ctrl+Y | undo, redo |
 | Ctrl+S | save .json |
 | Esc | open the menus (then arrows, Enter, and Esc to go back) |

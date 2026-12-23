@@ -4,6 +4,11 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 
 ## Unreleased
 
+- **New:** the tool options have their own bar under the menus, so they no longer pop out over your art.
+- **New:** fill patterns and rectangle styles open as a gallery of samples, in your current glyph and colors.
+- **New:** a MORE button under the glyphs in the folded side panel opens the full glyph picker.
+- **Changed:** "paints glyph, fg, bg" moved from the side panel to the bar and is now "changes glyph, color, background". A few words beside it say what stays as it is.
+- **Changed:** options that do nothing right now are grayed out, such as filled for crop marks or invert for a solid fill.
 - **Fixed:** with drop shadow on, words respelled by 1337 5p34k (and letters you backspace over) no longer leave the background color behind in the shadow, or take away the shadow of the letter before.
 
 ## 1.8.0 (2026-12-23)

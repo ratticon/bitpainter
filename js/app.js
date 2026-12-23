@@ -208,7 +208,7 @@ function placeScreen(force) {
 }
 
 /** Room around the canvas, like a pasteboard, so it can always be panned out from under the
- *  tool options or the preview, even when it fits on screen. Keeps the view where it was. */
+ *  preview, even when it fits on screen. Keeps the view where it was. */
 function padStage() {
     const stage = $('stage'), wrap = $('canvas-wrap');
     const px = Math.round(stage.clientWidth * 0.6), py = Math.round(stage.clientHeight * 0.6);
@@ -232,7 +232,7 @@ function snapToDevicePixels(el, zoom = 1) {
 // Browser zoom (Ctrl +/-) or moving the window to another monitor changes devicePixelRatio.
 function watchDpr() {
     const mq = matchMedia(`(resolution: ${dpr()}dppx)`);
-    mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); applyUiZoom(); drawToolTiles(); drawLogo(); drawGlyphPicker(); placeToolOptions(); watchDpr(); }, { once: true });
+    mq.addEventListener('change', () => { sizeCanvases(); sizePreview(); updateStatus(); applyUiZoom(); drawToolTiles(); drawLogo(); drawGlyphPicker(); closeGalleries(); watchDpr(); }, { once: true });
 }
 watchDpr();
 window.addEventListener('resize', () => { snapToDevicePixels($('canvas-wrap')); snapToDevicePixels(previewCanvas); snapToDevicePixels($('logo-canvas'), uiZoom); if (window.drawSoundIcon) drawSoundIcon(); if (window.drawFanIcon) drawFanIcon(); snapUi(); document.querySelectorAll('canvas.tile').forEach(snapToDevicePixels); });
@@ -741,24 +741,31 @@ function floodFill(sx, sy, cell, secondary) {
     markDirty();
 }
 
-/** A small sample of the fill pattern in the current colors, in the tool options. */
-function drawFillPreview() {
-    const c = $('fill-preview');
-    if (!c || $('tool-options').hidden || state.tool !== 'fill') return;
-    const cols = Math.round(128 / CW), rows = Math.round(80 / CH), k = Math.ceil(dpr());
+/** A canvas of whole cells, w x h font pixels, on the screen-pixel grid of the zoomed interface, for a gallery's samples. */
+function sampleCanvas(c, w, h) {
+    const cols = Math.floor(w / CW), rows = Math.floor(h / CH), d = dpr(), k = Math.max(1, Math.round(d * uiZoom)), ctx = c.getContext('2d');
     c.width = cols * CW * k; c.height = rows * CH * k;
-    c.style.width = cols * CW + 'px'; c.style.height = rows * CH + 'px';
-    const ctx = c.getContext('2d');
+    c.style.width = c.width / d / uiZoom + 'px'; c.style.height = c.height / d / uiZoom + 'px';
     ctx.imageSmoothingEnabled = false;
-    const cells = [];
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) cells.push([x, y]);
-    const brush = { ch: state.glyph, fg: state.fg, bg: state.bg };
-    const sx = Math.floor(cols / 2), sy = Math.floor(rows / 2);
-    const base = { ch: 32, fg: state.fg, bg: docDefaults(state.doc.meta.font).bg };
-    for (const [x, y, cell] of fillPlan(cells, sx, sy, brush)) {
-        const v = cell || base;
-        drawGlyph(ctx, v.ch ?? base.ch, v.fg ?? base.fg, v.bg ?? base.bg, x * CW * k, y * CH * k, k);
-    }
+    const paper = { ch: 32, fg: state.fg, bg: docDefaults(state.doc.meta.font).bg };
+    const put = (x, y, cell) => { const v = cell || paper; drawGlyph(ctx, v.ch ?? paper.ch, v.fg ?? paper.fg, v.bg ?? paper.bg, x * CW * k, y * CH * k, k); };
+    const all = [];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { all.push([x, y]); put(x, y); }
+    return { cols, rows, all, put };
+}
+/** A fill pattern in the current glyph and colors. */
+function drawPatternSample(c, pattern) {
+    const { cols, rows, all, put } = sampleCanvas(c, 96, 64), was = state.fill;
+    state.fill = { ...was, pattern };
+    for (const [x, y, cell] of fillPlan(all, Math.floor(cols / 2), Math.floor(rows / 2), { ch: state.glyph, fg: state.fg, bg: state.bg })) put(x, y, cell);
+    state.fill = was;
+}
+/** A rectangle style in the current glyph and colors, filled or not as the tick says. */
+function drawRectSample(c, style) {
+    const { cols, rows, put } = sampleCanvas(c, 112, 80), crop = style === 'sparkle';
+    const mx = crop ? 3 : 1, my = crop ? Math.max(1, Math.floor(rows / 4)) : 1;   // the arms of the crop marks stick out
+    const cells = rectCells(mx, my, cols - 1 - mx, rows - 1 - my, style, $('rect-filled').checked, { ch: state.glyph, fg: state.fg, bg: state.bg });
+    for (const [x, y, cell] of cells) if (x >= 0 && y >= 0 && x < cols && y < rows) put(x, y, cell);
 }
 
 function pickFrom(x, y) {
@@ -1602,22 +1609,83 @@ $('color-edit').addEventListener('input', e => {
 
 // ------------------------------------------------------------------ UI: tools, palette, glyphs
 
-/** Keeps the current tool's options right next to its button. */
-function placeToolOptions() {
-    const box = $('tool-options');
-    if (box.hidden) return;
-    const r = document.querySelector(`.tool[data-tool="${state.tool}"]`).getBoundingClientRect();
-    // the flyout is zoomed, so its own px are bigger; land on whole screen pixels so its text stays sharp
-    const d = dpr(), at = v => Math.round(v * d) / d / uiZoom;
-    box.style.left = at(r.right + 8) + 'px';
-    box.style.top = at(r.top) + 'px';   // top edges line up with the tool button
+// The options bar (under the title bar) shows the current tool's options. Patterns and rectangle styles open as a
+// gallery of samples under their button, which only covers the art while you choose. The hidden list keeps the value.
+const galleries = [];
+function addGallery(name, sel, draw) {
+    const btn = $(name + '-button'), list = $(name + '-list');
+    const items = [...sel.options].map(o => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.value = o.value;
+        b.append(document.createElement('canvas'), o.text);
+        b.addEventListener('click', () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); show(false); b.blur(); });
+        return b;
+    });
+    list.append(...items);
+    const refresh = () => {
+        btn.firstElementChild.textContent = sel.selectedOptions[0].text;
+        if (list.hidden) return;
+        for (const b of items) {
+            draw(b.firstElementChild, b.dataset.value);
+            b.classList.toggle('on', b.dataset.value === sel.value);
+            b.setAttribute('aria-pressed', String(b.dataset.value === sel.value));
+        }
+    };
+    const show = on => {
+        list.hidden = !on;
+        btn.setAttribute('aria-expanded', String(on));
+        if (!on) return;
+        refresh();
+        const r = btn.getBoundingClientRect(), d = dpr(), at = v => Math.round(v * d) / d / uiZoom;
+        list.style.left = at(Math.max(4, Math.min(r.left, innerWidth - list.offsetWidth * uiZoom - 4))) + 'px';
+        list.style.top = at($('tool-options').getBoundingClientRect().bottom - 1 / d) + 'px';
+    };
+    btn.addEventListener('click', e => { e.preventDefault(); show(list.hidden); });
+    document.addEventListener('pointerdown', e => { if (!list.contains(e.target) && !btn.contains(e.target)) show(false); });
+    galleries.push({ refresh, show });
 }
-window.addEventListener('resize', placeToolOptions);
-$('rect-style').addEventListener('change', e => e.target.blur());
+addGallery('pattern', $('fill-pattern'), drawPatternSample);
+addGallery('rect', $('rect-style'), drawRectSample);
+const refreshGalleries = () => galleries.forEach(g => g.refresh());
+const closeGalleries = () => galleries.forEach(g => g.show(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGalleries(); });
+window.addEventListener('resize', closeGalleries);
+
+/** Grays out the options that do nothing right now (their ticks stay, for when they count again), and says in
+ *  words what the "changes" ticks leave alone. */
+function syncOptions() {
+    const off = (id, on, why) => {
+        const box = $(id), label = box.parentElement;
+        label.dataset.title ??= label.title;
+        box.disabled = on;
+        label.classList.toggle('off', on);
+        label.title = on ? why : label.dataset.title;
+    };
+    const style = $('rect-style').value, rect = state.tool === 'rect', crop = rect && style === 'sparkle';
+    off('rect-filled', style === 'sparkle', 'Crop marks have no inside to fill');
+    const solid = state.fill.pattern === 'solid';
+    off('fill-invert', solid, 'A solid fill has no pattern to invert');
+    off('fill-gaps', solid, 'A solid fill has no gaps');
+    // crop marks and built-up shades bring their own glyphs and colors, an empty frame its own glyphs
+    const shades = state.tool === 'spray' && state.spray.build && G.shades.length > 0;
+    const frame = rect && style !== 'brush' && !crop && !$('rect-filled').checked;
+    const why = crop ? 'Crop marks always draw their own characters in the foreground color'
+        : shades ? 'Building up shades always changes the glyph and its color, never the background'
+        : 'A frame always draws its own characters in the foreground color';
+    off('affect-char', crop || shades || frame, why);
+    off('affect-fg', crop || shades || frame, why);
+    off('affect-bg', crop || shades, why);
+    const { ch, fg, bg } = state.affect;
+    const says = { 111: '', 110: 'keeps the backgrounds', 101: 'keeps the color each glyph had', 100: 'swaps glyphs, keeps their colors',
+        '011': 'recolors, keeps the glyphs', '010': 'recolors glyphs, keeps the rest', '001': 'recolors backgrounds, keeps the glyphs', '000': 'nothing ticked, nothing changes' };
+    $('affect-say').textContent = crop || shades || frame ? '' : says[`${+ch}${+fg}${+bg}`];
+    refreshGalleries();
+}
+$('rect-style').addEventListener('change', () => { syncOptions(); drawToolTiles(); });
 function setBrushSize(n) {
     state.brushSize = n;
     document.querySelectorAll('#brush-size button').forEach(b => b.classList.toggle('on', +b.dataset.size === n));
-    if (typeof updateOptsSummary === 'function') updateOptsSummary();
     renderOverlay();
 }
 function setSpray(opts) {
@@ -1625,7 +1693,7 @@ function setSpray(opts) {
     document.querySelectorAll('#spray-size button').forEach(b => b.classList.toggle('on', +b.dataset.size === state.spray.size));
     document.querySelectorAll('#spray-flow button').forEach(b => b.classList.toggle('on', +b.dataset.flow === state.spray.flow));
     $('spray-build').checked = state.spray.build;
-    if (typeof updateOptsSummary === 'function') updateOptsSummary();
+    syncOptions();
     renderOverlay();
 }
 document.querySelectorAll('#brush-size button').forEach(b => b.addEventListener('click', () => { setBrushSize(+b.dataset.size); b.blur(); }));
@@ -1640,8 +1708,7 @@ function setFill(opts) {
     $('fill-spacing').classList.toggle('off', f.pattern === 'solid' || FILL_SHADES.includes(f.pattern));
     $('fill-invert').checked = f.invert;
     $('fill-gaps').checked = f.gaps;
-    if (typeof updateOptsSummary === 'function') updateOptsSummary();
-    drawFillPreview();
+    syncOptions();
     drawToolTiles();
 }
 $('fill-pattern').addEventListener('change', e => { setFill({ pattern: e.target.value }); e.target.blur(); });
@@ -1658,13 +1725,13 @@ $('text-font').addEventListener('change', e => {
 $('text-case').addEventListener('change', e => { state.text.case = e.target.value; e.target.blur(); });
 $('text-leet').addEventListener('change', e => { finishLeetWord(); state.text.leet = e.target.checked; e.target.blur(); });
 $('text-shadow').addEventListener('change', e => { state.text.shadow = e.target.checked; e.target.blur(); });
-$('rect-filled').addEventListener('change', e => { e.target.blur(); drawToolTiles(); });
+$('rect-filled').addEventListener('change', e => { e.target.blur(); syncOptions(); drawToolTiles(); });
 
 // The UI text uses the 8x16 VGA webfont at 16px. On a 150% display that is 1.5 screen pixels per
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#tool-options', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar'];
+const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#tool-options', '#pattern-list', '#rect-list', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
@@ -1727,6 +1794,13 @@ function togglePanel() {
     try { localStorage.setItem('bitpainter.panel', panelOpen ? '1' : '0'); } catch (e) { /* ignore */ }
 }
 $('panel-tab').addEventListener('click', togglePanel);
+/** MORE, under the folded bar's glyphs: opens the panel at the full glyph picker. */
+$('mini-more').addEventListener('click', () => {
+    togglePanel();
+    const sec = $('glyph-section');
+    if (sec.classList.contains('collapsed')) sec.querySelector('h2').click();
+    sec.scrollIntoView({ block: 'nearest' });
+});
 /** How the panel starts: the way you last left it, else open, but folded where the "screen too small"
  *  note shows (the same test as in the CSS), so a phone has room for the art. */
 function startPanel() {
@@ -1824,7 +1898,7 @@ function drawToolTiles() {
             b.replaceChildren(c);
         }
         let name = b.dataset.tool || b.dataset.icon;
-        if (name === 'rect' && $('rect-filled').checked) name = 'rectFilled';
+        if (name === 'rect' && $('rect-filled').checked && $('rect-style').value !== 'sparkle') name = 'rectFilled';
         drawToolTile(c, name, b.dataset.key, b.dataset.tool != null && b.dataset.tool === state.tool, pal()[state.fg]);
         snapToDevicePixels(c);
     });
@@ -1835,16 +1909,14 @@ function setTool(t) {
         toast(`${state.fontName} has no half-block characters: try the brush with F1-F10`, 'error');
         t = 'brush';
     }
-    if (t !== state.tool && toolOptsFolded) foldToolOptions(false);
     state.tool = t;
     if (t !== 'text') state.textCursor = null;
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
     drawToolTiles();
-    let any = false;
-    document.querySelectorAll('#tool-options .opts').forEach(o => { o.hidden = o.dataset.for !== t; any = any || !o.hidden; });
-    $('tool-options').hidden = !any;
-    placeToolOptions();
-    drawFillPreview();
+    document.querySelectorAll('#tool-options .opts').forEach(o => { o.hidden = o.dataset.for !== t; });
+    $('affects').hidden = !['brush', 'spray', 'line', 'rect', 'fill'].includes(t);   // the others have their own rules
+    closeGalleries();
+    syncOptions();
     overlay.style.cursor = t === 'text' ? 'text' : 'crosshair';
     renderOverlay();
     updateStatus();
@@ -1887,7 +1959,7 @@ function onWheelZoom(e) {
 function fitZoom() {
     const stage = $('stage'), d = dpr(), { w, h } = state.doc;
     const bar = $('zoom-bar').offsetHeight * uiZoom + 12;                  // keep clear of the zoom buttons
-    const room = { w: stage.clientWidth - 2 * 32, h: stage.clientHeight - 2 * 24 - bar };
+    const room = { w: stage.clientWidth - 2 * 32, h: stage.clientHeight - 2 * 6 - bar };
     let z = 1;
     while (z < 8 && w * CW * (z + 1) / d <= room.w && h * CH * (z + 1) / d <= room.h) z++;
     return z;
@@ -1900,7 +1972,7 @@ function centerView() {
     stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
     // a piece taller than the view starts at its top, the way you'd read it, not halfway down
     const wrap = $('canvas-wrap'), wr = wrap.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-    if (wr.height > sr.height - 2 * 24) stage.scrollTop += wr.top - sr.top - 24;
+    if (wr.height > sr.height - 2 * 6) stage.scrollTop += wr.top - sr.top - 6;
     snapToDevicePixels(wrap);
     placeScreen();
     requestAnimationFrame(followPreview);   // after the preview has taken the new piece's size
@@ -1971,7 +2043,8 @@ function drawMini() {
     bar.style.setProperty('--mini-gap', px(2) + 'px');
     const w = (TILE_W - 2) / 2, h = Math.max(CH + 4, w);   // a cell, in font pixels
     // whole rows of two; the glyphs used last are the ones that stay when there's room for fewer
-    const room = bar.clientHeight - box.offsetTop - parseFloat(getComputedStyle(bar).paddingBottom);
+    const more = $('mini-more'), room = bar.clientHeight - box.offsetTop - parseFloat(getComputedStyle(bar).paddingBottom)
+        - more.offsetHeight - parseFloat(getComputedStyle(more).marginTop);   // MORE always stays in view
     const n = 2 * Math.max(1, Math.floor((room + px(2) + 0.5) / px(h + 2)));
     const list = recentList(), shown = new Set(list.slice().sort((a, b) => b.used - a.used).slice(0, n));
     while (box.children.length < RECENT_MAX) {
@@ -2196,7 +2269,7 @@ function updateBrushUI() {
     drawGlyphPicker();
     noteGlyph(state.glyph);
     drawToolTiles();   // the brush tile's bristles show the foreground colour
-    drawFillPreview();
+    refreshGalleries();
     renderOverlay();
     updateStatus();
 }
@@ -2523,61 +2596,13 @@ document.addEventListener('drop', e => {
 
 $('file-name').addEventListener('click', () => actions.rename());
 document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => actions[b.dataset.action]()));
-document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
-    // clicking the tool you already have folds its options away (and back)
-    if (b.dataset.tool === state.tool) foldToolOptions(!toolOptsFolded);
-    else setTool(b.dataset.tool);
-}));
-// The options flyout folds to its title plus a one-line summary of the settings, so it stops hiding
-// the art. The fold lasts while you stay on that tool: picking another tool opens its options again.
-let toolOptsFolded = false;
-function foldToolOptions(on) {
-    toolOptsFolded = on;
-    $('tool-options').classList.toggle('folded', on);
-    updateOptsSummary();
-    if (!on) drawFillPreview();
-    placeToolOptions();
-}
-const optText = id => { const el = $(id); return el.options[el.selectedIndex].text; };
-function optsSummary(t) {
-    const on = id => $(id).checked;
-    const segOn = id => (document.querySelector(`#${id} button.on`) || {}).textContent;
-    switch (t) {
-        case 'brush': return [segOn('brush-size')];
-        case 'spray': return [segOn('spray-size'), segOn('spray-flow') + ' flow', on('spray-build') && 'shades'];
-        case 'text': return [$('text-font').value === 'big' ? 'BIG' : 'normal', $('text-case').value !== 'typed' && optText('text-case'),
-            on('text-leet') && '1337', on('text-shadow') && 'shadow'];
-        case 'fill': {
-            const f = state.fill, spaced = f.pattern !== 'solid' && !FILL_SHADES.includes(f.pattern);
-            return [optText('fill-pattern'), spaced && 'x' + f.spacing, f.invert && 'invert', f.pattern !== 'solid' && !f.gaps && 'no gaps'];
-        }
-        case 'rect': return [optText('rect-style').replace(/ [^a-z ]+$/i, ''), on('rect-filled') && 'filled'];
-        default: return [];
-    }
-}
-function updateOptsSummary() {
-    document.querySelectorAll('#tool-options .opts').forEach(o => {
-        // The tool tile already says which tool this is, so the title just says "options";
-        // folded, it shows the settings instead.
-        const h = o.querySelector('h2');
-        if (!h.querySelector('.sum')) h.innerHTML = '<span class="lbl">options</span><span class="sum"></span>';
-        const sum = optsSummary(o.dataset.for).filter(Boolean).join(' · ');
-        h.querySelector('.sum').textContent = sum;
-        h.classList.toggle('nosum', !sum);
-    });
-}
-$('tool-options').addEventListener('change', () => updateOptsSummary());
-$('tool-options').addEventListener('click', () => updateOptsSummary());
-document.querySelectorAll('#tool-options h2').forEach(h => {
-    h.title = 'Click to fold or open the options (or click the tool again)';
-    h.addEventListener('click', () => foldToolOptions(!toolOptsFolded));
-});
+document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
 // Keep keyboard shortcuts working after clicking a button.
 document.querySelectorAll('button').forEach(b => b.addEventListener('mouseup', () => b.blur()));
 
-$('affect-char').addEventListener('change', e => { state.affect.ch = e.target.checked; renderOverlay(); });
-$('affect-fg').addEventListener('change', e => { state.affect.fg = e.target.checked; renderOverlay(); });
-$('affect-bg').addEventListener('change', e => { state.affect.bg = e.target.checked; renderOverlay(); });
+$('affect-char').addEventListener('change', e => { state.affect.ch = e.target.checked; syncOptions(); renderOverlay(); });
+$('affect-fg').addEventListener('change', e => { state.affect.fg = e.target.checked; syncOptions(); renderOverlay(); });
+$('affect-bg').addEventListener('change', e => { state.affect.bg = e.target.checked; syncOptions(); renderOverlay(); });
 $('zoom-out').addEventListener('click', e => { setZoom(Math.max(1, state.zoom - 1)); e.currentTarget.blur(); });
 $('zoom-in').addEventListener('click', e => { setZoom(Math.min(8, state.zoom + 1)); e.currentTarget.blur(); });
 $('zoom-reset').addEventListener('click', e => { setZoom(1); e.currentTarget.blur(); });
@@ -2622,6 +2647,7 @@ function useFont(name) {
     state.doc.meta.font = name;
     fontSelect.value = name;
     setFontGlyphs();
+    syncOptions();   // some fonts have no shades to build up
     if (charsetChanged || !FKEY_GLYPHS.length) state.glyph = hasHalfBlocks() ? G.full : FKEY_GLYPHS[0];
     if (state.tool === 'half' && !hasHalfBlocks()) setTool('brush');
 }
@@ -2927,7 +2953,7 @@ function setupSmallScreen() {
         ok();
         try { sessionStorage.setItem('bitpainter.small', 'ok'); } catch (e) { /* ignore */ }
         // the editor was hidden until now, so it has to measure itself again
-        startPanel(); placeToolOptions(); drawGlyphPicker(); setZoom(fitZoom()); centerView(); renderAll();
+        startPanel(); drawGlyphPicker(); setZoom(fitZoom()); centerView(); renderAll();
         if (!$('title').hidden) { drawTitle(); $('title-coin').focus({ preventScroll: true }); }
     });
 }
@@ -3016,17 +3042,13 @@ function init() {
     setSpray({});
     setFill({});
     setTool('brush');
-    foldToolOptions(true);   // start with the brush, its options folded to a one-line summary
     setZoom(fitZoom());   // as big as fits the stage comfortably
     centerView();
     requestAnimationFrame(centerView);
     $('canvas-wrap').addEventListener('wheel', onWheelZoom, { passive: false });
     $('stage').addEventListener('scroll', () => { snapToDevicePixels($('canvas-wrap')); placeScreen(); followPreview(); });
     new ResizeObserver(() => placeScreen()).observe($('stage'));
-    $('toolbar').addEventListener('scroll', () => {
-        document.querySelectorAll('#toolbar canvas.tile').forEach(c => snapToDevicePixels(c));
-        placeToolOptions();
-    });
+    $('toolbar').addEventListener('scroll', () => document.querySelectorAll('#toolbar canvas.tile').forEach(c => snapToDevicePixels(c)));
     renderAll();
     updateBrushUI();
     setupStartup();   // the title screen, see startup.js
