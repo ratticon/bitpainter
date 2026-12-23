@@ -11,8 +11,8 @@ const BP_SOUND = (() => {
     let ctx = null, master = null;
     // Volume 0..1 scales the mix; 1 is the original level, and Ben's pick (0.8) is the default.
     const FULL = 0.6;
-    // The mix: one gain per kind of sound, times the effect's own level. Ben set boot and ambience by ear.
-    const LEVELS = { boot: 0.8, ambience: 1.21, voice: 0.75, mouse: 1, keys: 1, drives: 1, info: 1, alerts: 1 };
+    // The mix: one gain per kind of sound, times the effect's own level. Set by ear.
+    const LEVELS = { boot: 0.64, ambience: 1.69, voice: 0.75, mouse: 1, keys: 1, drives: 1, info: 0.65, alerts: 1.6 };
     // Sound starts OFF for a first visit; once you turn it on (or off) that choice sticks.
     let enabled = false, volume = 0.8, ambience = true;
     try {

@@ -2,12 +2,10 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.5.0 (2026-12-23)
 
 - **New:** a twelfth demo under file, open demo: Arcade title, the title screen of an arcade game that never was, in brush-stroke letters made of C64 graphics characters.
-
-## 1.4.1 (2026-12-23)
-
+- **Changed:** the sounds are better balanced. The startup and the info chime are quieter, the ambience is easier to hear, and warnings and errors stand out more.
 - **Fixed:** pinching the canvas and tapping the tools or palette quickly are now handled in a way iPhones can't ignore, in Safari and Chrome alike.
 - **Fixed:** a new release now loads whole, instead of mixing with files the browser saved from the last one.
 
