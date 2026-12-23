@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import re
 import gothic, bbs, graffiti, nfo, ascii3d
-import ball, cracktro, bombs, mountain, dungeon, loader
+import ball, cracktro, bombs, mountain, dungeon, loader, titlescreen
 
 # Palette each demo opens in, by name from js/palettes.js (Ben's pick for Gothic: Neon night).
 PALETTE_FOR = {'Gothic': 'Neon night'}
@@ -29,6 +29,7 @@ DEMOS = [
     ('Atari mountain', 'color bands', mountain),
     ('Apple II dungeon', 'green wireframe', dungeon),
     ('Spectrum tape', 'loading screen', loader),
+    ('Arcade title', 'no undo edition', titlescreen),
 ]
 
 out = []
