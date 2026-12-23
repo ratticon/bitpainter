@@ -2,6 +2,10 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **Fixed:** with drop shadow on, words respelled by 1337 5p34k (and letters you backspace over) no longer leave the background color behind in the shadow, or take away the shadow of the letter before.
+
 ## 1.8.0 (2026-12-23)
 
 - **New:** fourteen more title screens in green and black. The title screen is now a different one each time you see it, never the same twice running.

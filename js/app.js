@@ -1386,9 +1386,10 @@ function eraseText(x, y) {
                 return cur[k];
             });
             if (out[0] !== cur[0] || out[1] !== cur[1]) paintPixels(cx, cy, out[0], out[1], null);
-        } else if (isShadowCell(cx, cy)) {
+        } else if (dx === w && dy === h && isShadowCell(cx, cy)) {
+            // only this letter's own shadow, one down and right; it never changed the background, so leave that
             shadowCells.delete(state.doc.idx(cx, cy));
-            paint(cx, cy, { ch: 32, fg: null, bg: state.bg });
+            paint(cx, cy, { ch: 32, fg: null, bg: null });
         }
     }
 }
