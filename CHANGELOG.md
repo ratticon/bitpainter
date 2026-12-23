@@ -2,7 +2,7 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.9.0 (2026-12-23)
 
 - **New:** the tool options have their own bar under the menus, so they no longer pop out over your art.
 - **New:** fill patterns and rectangle styles open as a gallery of samples, in your current glyph and colors.
