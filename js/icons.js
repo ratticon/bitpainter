@@ -24,40 +24,24 @@ const BP_ICONS = {
         '...f.f.f.f.f....',
         '.f.f.f.f.f.f....',
         'ffffffffffff....'],
-    undo: [ // arched arrow back; the head is centred on the 2px shaft
+    select: [ // a dashed box with a move cross in it
+        '##.##.##.##.##.#',
+        '#..............#',
         '................',
+        '#..............#',
+        '#......++......#',
+        '.......++.......',
+        '#......++......#',
+        '#...++++++++...#',
+        '....++++++++....',
+        '#......++......#',
+        '#......++......#',
+        '.......++.......',
+        '#..............#',
+        '#..............#',
         '................',
-        '......####......',
-        '....########....',
-        '...###....###...',
-        '..###......###..',
-        '..##........##..',
-        '..##........##..',
-        '++++++......##..',
-        '.++++.......##..',
-        '..++........##..',
-        '............##..',
-        '............##..',
-        '................',
-        '................',
-        '................'],
-    redo: [ // arched arrow forward (mirror of undo)
-        '................',
-        '................',
-        '......####......',
-        '....########....',
-        '...###....###...',
-        '..###......###..',
-        '..##........##..',
-        '..##........##..',
-        '..##......++++++',
-        '..##.......++++.',
-        '..##........++..',
-        '..##............',
-        '..##............',
-        '................',
-        '................',
-        '................'],
+        '##.##.##.##.##.#'],
+
     half: [ // a cell split exactly in half: empty top, solid bottom
         '................',
         '.##############.',
@@ -199,7 +183,7 @@ const BP_ICONS = {
 // Pictures drawn centred on the 16x16 grid on purpose (not centred by their pixels).
 const BP_ICON_FIXED = { spray: true };
 
-const BP_ICON_LABELS = { undo: 'UNDO', redo: 'REDO', brush: 'BRUSH', half: 'HALF', text: 'TEXT', line: 'LINE', rect: 'RECT', rectFilled: 'RECT', spray: 'SPRAY', fill: 'FILL', pick: 'PICK' };
+const BP_ICON_LABELS = { select: 'SELECT', brush: 'BRUSH', half: 'HALF', text: 'TEXT', line: 'LINE', rect: 'RECT', rectFilled: 'RECT', spray: 'SPRAY', fill: 'FILL', pick: 'PICK' };
 
 // 3x5 pixel font for the labels: whole pixels only, so there is nothing to blur.
 const BP_MINI_FONT = {
@@ -224,6 +208,7 @@ const BP_MINI_FONT = {
     I: '###.#..#..#.###',
     K: '#.##.###.#.##.#',
     L: '#..#..#..#..###',
+    M: '#.########.##.#',
     N: '##.#.##.##.##.#',
     P: '##.#.###.#..#..',
     R: '##.#.###.#.##.#',
@@ -369,6 +354,22 @@ const BP_SPEAKER_MUTED = [
     '..#.#.......',
     '...##.......',
     '....#.......'];
+
+/** Undo at the end of the options bar; redo is its mirror image. */
+const BP_UNDO = [
+    '....#.........',
+    '...##.........',
+    '..###.........',
+    '.##########...',
+    '############..',
+    '.###########..',
+    '..###.....###.',
+    '...##......##.',
+    '....#......##.',
+    '..........###.',
+    '....########..',
+    '....#######...'];
+const BP_REDO = BP_UNDO.map(r => [...r].reverse().join(''));
 
 /** The random palette die. At rest it is a hand-placed picture, so its pips stay even; while it tumbles,
  *  every frame is a real cube turned in space and drawn at the same coarse pixels. */

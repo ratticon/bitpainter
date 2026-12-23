@@ -2,6 +2,12 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **New:** a select tool (M). Drag a box, then drag it to move what's inside, hold Ctrl while dragging to leave a copy, nudge it with the arrow keys, or press Delete to wipe it. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste with all the colors, between pieces too. What you move or paste doesn't eat the art it passes over, and its blank cells are see-through unless you untick that.
+- **New:** cut, copy, paste, delete, select all and deselect are under edit.
+- **Changed:** undo and redo moved from the bottom of the toolbar to the right end of the options bar, where they stay in view in small windows too. They are grayed out when there's nothing to undo or redo.
+
 ## 1.9.0 (2026-12-23)
 
 - **New:** the tool options have their own bar under the menus, so they no longer pop out over your art.

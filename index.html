@@ -22,6 +22,7 @@
     <script src="js/bootscreens.js?v=1.9.0"></script>
     <script src="js/sheen.js?v=1.9.0"></script>
     <script src="js/startup.js?v=1.9.0" defer></script>
+    <script src="js/select.js?v=1.9.0" defer></script>
     <script src="js/app.js?v=1.9.0" defer></script>
     <script src="js/menu.js?v=1.9.0" defer></script>
 </head>
@@ -49,7 +50,16 @@
     </header>
     <canvas id="glyph-mag" hidden aria-hidden="true"></canvas>
 
+    <div id="options-row">
     <div id="tool-options" aria-label="Tool options">
+        <div class="opts" data-for="select">
+            <h2>select</h2>
+            <span class="seg" role="group" aria-label="selection">
+                <button type="button" id="select-copy" title="Copy the box, colors and all (Ctrl+C)">copy</button><button type="button" id="select-cut" title="Cut: copy the box and wipe it (Ctrl+X)">cut</button><button type="button" id="select-paste" title="Paste what you copied (Ctrl+V puts it at the mouse)">paste</button><button type="button" id="select-delete" title="Wipe the box (Delete)">delete</button>
+            </span>
+            <label title="Blank cells in what you move or paste let the art under them show. Off: they cover it."><input type="checkbox" id="select-through" checked> see-through blanks</label>
+            <span class="say" id="select-say"></span>
+        </div>
         <div class="opts" data-for="brush">
             <h2>brush</h2>
             <span class="seg" id="brush-size" role="group" aria-label="brush size">size
@@ -146,11 +156,16 @@
             <span class="say" id="affect-say"></span>
         </div>
     </div>
+    <div id="undo-redo" role="group" aria-label="undo and redo">
+        <button type="button" id="undo-button" data-action="undo" aria-label="undo" title="Undo (Ctrl+Z)"><canvas aria-hidden="true"></canvas></button><button type="button" id="redo-button" data-action="redo" aria-label="redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)"><canvas aria-hidden="true"></canvas></button>
+    </div>
+    </div>
     <div id="pattern-list" class="gallery" hidden role="group" aria-label="fill patterns"></div>
     <div id="rect-list" class="gallery" hidden role="group" aria-label="rectangle styles"></div>
 
     <main>
         <aside id="toolbar" aria-label="Tools">
+            <button class="tool" data-tool="select" data-key="M" title="Select (M): drag a box, then move, copy or delete what's inside"><span class="icon">□</span><kbd>M</kbd></button>
             <button class="tool" data-tool="brush" data-key="B" title="Brush (B): paint the current glyph and colors. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
             <button class="tool" data-tool="half" data-key="H" title="Half-block (H): paint chunky pixels at 80×60 using ▀▄█. Right-click paints the background color."><span class="icon">▀</span><kbd>H</kbd></button>
             <button class="tool" data-tool="text" data-key="T" title="Text (T): click, then type. F1–F10 insert block glyphs."><span class="icon">A</span><kbd>T</kbd></button>
@@ -159,15 +174,13 @@
             <button class="tool" data-tool="spray" data-key="S" title="Spraycan (S): hold to spray. Builds up shading ░▒▓█ in the foreground color, or sprays the brush glyph."><span class="icon">░</span><kbd>S</kbd></button>
             <button class="tool" data-tool="fill" data-key="F" title="Fill (F): flood-fill matching cells, solid or with a pattern. Right-click fills with blanks."><span class="icon">▒</span><kbd>F</kbd></button>
             <button class="tool" data-tool="pick" data-key="I" title="Pick (I): copy glyph and colors from a cell. Alt+click does this with any tool."><span class="icon">◘</span><kbd>I</kbd></button>
-            <hr>
-            <button class="tile-btn" data-action="undo" data-icon="undo" title="Undo (Ctrl+Z)"><span class="icon">←</span></button>
-            <button class="tile-btn" data-action="redo" data-icon="redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)"><span class="icon">→</span></button>
         </aside>
 
         <section id="stage">
             <div id="canvas-wrap">
                 <canvas id="art"></canvas>
                 <canvas id="overlay"></canvas>
+                <div id="ants" hidden></div>
             </div>
             <div id="zoom-bar" role="group" aria-label="zoom">
                 <button type="button" id="zoom-out" title="Zoom out (-)">-</button><button type="button" id="zoom-reset" title="Back to actual size (1×)">2×</button><button type="button" id="zoom-in" title="Zoom in (+)">+</button>

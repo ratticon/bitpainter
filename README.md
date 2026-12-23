@@ -41,6 +41,7 @@ Open an old `.ans` file and Bitpainter reads its SAUCE record and switches to th
 
 ## A full toolbox, ready for action
 
+- **Select.** Drag a box around anything and move it, copy it, cut it, paste it or wipe it out. Hold Ctrl while you drag to leave a copy behind. The art underneath stays safe until you let go of the box.
 - **Brush.** Paint any glyph in 1×1, 2×2 or 3×3. Its bristles even turn your foreground color.
 - **Spraycan.** Hold it down and watch the shading build up, ░ to ▒ to ▓ to █.
 - **Half-block.** Doubles your vertical resolution to chunky 80×60 "pixels" made from ▀▄█.
@@ -116,6 +117,9 @@ So-called "smart phones" need not apply. Bitpainter is built for the full man-mo
 
 | key | action |
 | --- | --- |
+| M | select: drag a box, drag it to move, Ctrl+drag to leave a copy |
+| arrows, Delete, Esc | with a box: nudge it, wipe it, let go of it |
+| Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A | copy, cut, paste, select all |
 | B H T L R S F I | brush, half-block, text, line, rect, spray, fill, pick |
 | 1 2 3 | brush or spray size, fill pattern spacing |
 | Alt+click | pick glyph and colors from a cell (any tool) |
@@ -147,6 +151,7 @@ index.html          the app
 CHANGELOG.md        what changed in each version
 css/bitpainter.css
 js/app.js           editor: rendering, tools, input, UI
+js/select.js        the select tool: move, copy, cut, paste
 js/menu.js          the title bar menus
 js/startup.js       the title screen and the startup canvas's helping hand
 js/icons.js         the toolbar's pixel tiles and the palette die

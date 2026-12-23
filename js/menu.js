@@ -35,6 +35,13 @@ const MENUS = {
         ['undo', undo, 'Ctrl+Z'],
         ['redo', redo, 'Ctrl+Y'],
         null,
+        ['cut', cutSel, 'Ctrl+X', { off: () => !state.sel }],
+        ['copy', copySel, 'Ctrl+C', { off: () => !state.sel }],
+        ['paste', () => pasteBlock(), 'Ctrl+V', { off: () => !state.clip }],
+        ['delete', deleteSel, 'Del', { off: () => !state.sel }],
+        ['select all', selectAll, 'Ctrl+A'],
+        ['deselect', () => setSel(null), 'Esc', { off: () => !state.sel }],
+        null,
         ['swap colors', swapColours, 'X'],
         null,
         ['preferences', [
@@ -139,7 +146,7 @@ window.addEventListener('blur', closeMenu);
 document.addEventListener('keydown', e => {
     if (!current) {
         const busy = isFormField(document.activeElement) || document.querySelector('dialog[open]') || !$('sound-pop').hidden
-            || !$('pal-list').hidden || document.querySelector('.gallery:not([hidden])') || (state.tool === 'text' && state.textCursor);   // Esc has another job there
+            || !$('pal-list').hidden || document.querySelector('.gallery:not([hidden])') || (state.tool === 'text' && state.textCursor) || state.sel;   // Esc has another job there
         if (e.key === 'Escape' && !busy) { e.preventDefault(); e.stopImmediatePropagation(); openMenu(menus[0], true); }
         return;
     }

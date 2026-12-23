@@ -120,7 +120,6 @@ main {
 #toolbar button:hover { border-color: var(--green); }
 #toolbar button.active { background: var(--green); color: #000; }
 #toolbar button.active kbd { color: #000; }
-#toolbar hr { width: 100%; border: 0; border-top: 1px solid #333; margin: 14px 0; }
 
 #stage {
     background: var(--stage);
@@ -314,7 +313,7 @@ dialog button:hover { background: red; }
 #color-edit { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
 body > header { grid-row: 1; }
-body > #tool-options { grid-row: 2; }
+body > #options-row { grid-row: 2; }
 body > main { grid-row: 3; }
 body > footer { grid-row: 4; }
 #confirm-message { white-space: pre-line; }
@@ -361,9 +360,9 @@ body > footer { grid-row: 4; }
 #pal-die:focus-visible { outline: 1px solid var(--green); }
 
 /* tool options: one bar under the title bar, always the same height, so the art never moves */
+#options-row { display: flex; height: 36px; min-width: 0; background: #000; border-bottom: 1px solid #333; }
 #tool-options {
-    display: flex; align-items: center; gap: 20px; height: 36px; padding: 0 12px; min-width: 0;
-    background: #000; border-bottom: 1px solid #333; white-space: nowrap;
+    display: flex; flex: 1; align-items: center; gap: 20px; padding: 0 12px; min-width: 0; white-space: nowrap;
     overflow-x: auto; overflow-y: hidden; scrollbar-width: none;      /* narrow windows: it scrolls sideways */
 }
 #tool-options > * { flex: none; }
@@ -379,10 +378,32 @@ body > footer { grid-row: 4; }
 #tool-options .seg button:first-of-type { margin-left: 8px; }
 #tool-options .seg button.on { background: var(--green); color: #000; border-color: var(--green); }
 #tool-options select:hover, #tool-options button:hover { border-color: var(--green); position: relative; }
-#tool-options .off { opacity: .4; }
+#tool-options .off, #tool-options button:disabled { opacity: .4; }
+#tool-options button:disabled { border-color: #444; cursor: default; }
 #tool-options .say, #affects .lbl { color: var(--dim); }
 #tool-options #affects { flex: 1 0 auto; gap: 12px; height: 24px; padding-left: 20px; border-left: 1px solid #333; }
 #affect-say { flex: 1 1 0; width: 0; overflow: hidden; text-overflow: ellipsis; }   /* only takes the room that is left */
+
+/* undo and redo stay put at the end of the bar, whatever the tool and however narrow the window */
+#undo-redo { display: flex; flex: none; border-left: 1px solid #333; }
+#undo-redo button { display: flex; align-items: center; justify-content: center; width: 40px; padding: 0; border: 0; }
+#undo-redo canvas { display: block; image-rendering: pixelated; }
+#undo-redo button:hover, #undo-redo button:focus-visible { background: #0c1f0c; outline: none; }
+#undo-redo button:disabled { background: none; cursor: default; }
+#undo-redo button:disabled canvas { opacity: .35; }
+
+/* the select tool's box: marching ants, --u thick (whole screen pixels, see placeAnts) */
+#ants {
+    position: absolute; pointer-events: none;
+    background-image: linear-gradient(90deg, #fff 50%, #000 50%), linear-gradient(90deg, #fff 50%, #000 50%), linear-gradient(#fff 50%, #000 50%), linear-gradient(#fff 50%, #000 50%);
+    background-size: calc(8 * var(--u)) var(--u), calc(8 * var(--u)) var(--u), var(--u) calc(8 * var(--u)), var(--u) calc(8 * var(--u));
+    background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+    background-position: 0 0, 0 100%, 0 0, 100% 0;
+    animation: bp-ants .8s steps(8) infinite;
+}
+#ants[hidden] { display: none; }
+#ants.still { animation: none; }
+@keyframes bp-ants { to { background-position: calc(8 * var(--u)) 0, calc(-8 * var(--u)) 100%, 0 calc(-8 * var(--u)), 100% calc(8 * var(--u)); } }
 
 /* fill patterns and rectangle styles: samples under their button */
 .gallery-button { display: flex; align-items: center; gap: 8px; width: 160px; }
@@ -399,9 +420,9 @@ body > footer { grid-row: 4; }
 .gallery canvas { display: block; image-rendering: pixelated; }
 
 /* pixel build tiles in the toolbar */
-#toolbar button.tool, #toolbar button.tile-btn { width: auto; padding: 0; border: 0; background: none; display: block; align-self: center; }
+#toolbar button.tool { width: auto; padding: 0; border: 0; background: none; display: block; align-self: center; }
 #toolbar button.tool.active { background: none; }
-#toolbar button.tool:hover canvas, #toolbar button.tile-btn:hover canvas { filter: brightness(1.35); }
+#toolbar button.tool:hover canvas { filter: brightness(1.35); }
 #toolbar canvas.tile { display: block; image-rendering: pixelated; }
 
 /* a closed floating preview leaves this bar at the top of the panel (looks like the folded docked one) */

@@ -53,6 +53,8 @@ const state = {
     spray: { size: 4, flow: 3, build: true },
     text: { font: 'normal', case: 'typed', shadow: false, leet: false },
     fill: { pattern: 'solid', spacing: 3, invert: false, gaps: true },
+    sel: null,           // the select tool's box, see select.js
+    clip: null,          // what it copied
     undo: [],
     redo: [],
 };
@@ -164,6 +166,7 @@ function sizeCanvases() {
     $('canvas-wrap').style.height = sh / d + 'px';
     padStage();
     snapToDevicePixels($('canvas-wrap'));
+    placeAnts();
     placeScreen(true);
 }
 
@@ -459,7 +462,7 @@ function renderOverlay() {
     }
     // Hover marker
     const hv = state.hover;
-    if (hv && state.tool !== 'text') {
+    if (hv && state.tool !== 'text' && !(state.tool === 'select' && (state.drag || inBox(state.sel, hv.x, hv.y)))) {
         ovCtx.strokeStyle = state.drag ? '#ffffff' : 'rgb(4, 236, 4)';
         ovCtx.lineWidth = 1;
         if (state.tool === 'half') {
@@ -776,33 +779,51 @@ function pickFrom(x, y) {
 
 // ------------------------------------------------------------------ undo / redo
 
+/** An undo step: the art as it is, and the select tool's box on it. */
+const stepNow = () => Object.assign(state.doc.snapshot(), { sel: state.sel });
+
+/** Grays out the undo and redo buttons when there is nothing to undo or redo. */
+function syncUndo() {
+    $('undo-button').disabled = !state.undo.length;
+    $('redo-button').disabled = !state.redo.length;
+}
+
 function pushUndo() {
-    state.undo.push(state.doc.snapshot());
+    state.undo.push(stepNow());
     if (state.undo.length > UNDO_LIMIT) state.undo.shift();
     state.redo = [];
+    syncUndo();
 }
 
 /** Drops the last undo step if nothing actually changed since it was taken. */
 function settleUndo() {
     const last = state.undo[state.undo.length - 1];
-    if (last && state.doc.sameAs(last)) state.undo.pop();
+    if (last && state.doc.sameAs(last)) { state.undo.pop(); syncUndo(); }
 }
 
 function undo() {
+    if (state.drag && state.drag.select) return;   // the box is still in your hand
     if (!state.undo.length) return toast('nothing to undo', 'warning');
-    state.redo.push(state.doc.snapshot());
-    state.doc.restore(state.undo.pop());
-    afterDocReplaced();
+    state.redo.push(stepNow());
+    restoreStep(state.undo.pop());
 }
 
 function redo() {
+    if (state.drag && state.drag.select) return;
     if (!state.redo.length) return toast('nothing to redo', 'warning');
-    state.undo.push(state.doc.snapshot());
-    state.doc.restore(state.redo.pop());
+    state.undo.push(stepNow());
+    restoreStep(state.redo.pop());
+}
+
+function restoreStep(step) {
+    state.doc.restore(step);
     afterDocReplaced();
+    if (state.tool === 'select') setSel(step.sel);
 }
 
 function afterDocReplaced() {
+    state.sel = null;   // its box was on the old art
+    syncSelect();
     syncFormFromMeta();
     useFont(state.doc.meta.font);
     applyPalette(false);
@@ -816,6 +837,7 @@ function afterDocReplaced() {
 let saveTimer = null;
 function markDirty() {
     updateStatus();
+    syncUndo();
     editedThisVisit = true;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
@@ -898,6 +920,7 @@ function startTool(e, p) {
         renderOverlay();
         return;
     }
+    if (state.tool === 'select') { startSelect(e, p, secondary); renderOverlay(); return; }
     const redo = state.redo;
     pushUndo();
     const cell = secondary ? eraseCell() : brushCell();
@@ -923,8 +946,11 @@ overlay.addEventListener('pointermove', e => {
     const prev = state.hover;
     state.hover = p.inside ? p : null;
     const dr = state.drag;
+    if (state.tool === 'select') overlay.style.cursor = (dr ? dr.select === 'move' : inBox(state.sel, p.x, p.y)) ? 'move' : 'crosshair';
     if (dr) {
-        if (state.tool === 'brush') {
+        if (dr.select) {
+            dragSelect(p);
+        } else if (state.tool === 'brush') {
             // Interpolate so fast strokes don't leave gaps.
             for (const [x, y] of lineCells(dr.last.x, dr.last.y, p.x, p.y)) stamp(x, y, dr.cell);
         } else if (state.tool === 'half') {
@@ -956,6 +982,7 @@ function endDrag() {
     clearInterval(sprayTimer); sprayTimer = null;
     const dr = state.drag;
     if (!dr) return;
+    if (dr.select) { endSelect(); renderOverlay(); return; }
     if (dr.preview) for (const [x, y, c] of dr.preview) paint(x, y, c);
     state.drag = null;
     settleUndo();
@@ -967,6 +994,7 @@ function cancelDrag() {
     clearInterval(sprayTimer); sprayTimer = null;
     const dr = state.drag;
     if (!dr) return;
+    if (dr.select) { cancelSelect(); return; }
     state.drag = null;
     state.doc.restore(state.undo.pop());
     state.redo = dr.redo;
@@ -1463,9 +1491,10 @@ document.addEventListener('keydown', e => {
         }
         return;
     }
+    if ((ctrl || state.tool === 'select') && selectKey(k, ctrl, e.altKey)) { e.preventDefault(); return; }
     if (ctrl || e.altKey) return;
 
-    const toolKeys = { b: 'brush', h: 'half', t: 'text', l: 'line', r: 'rect', s: 'spray', f: 'fill', i: 'pick' };
+    const toolKeys = { m: 'select', b: 'brush', h: 'half', t: 'text', l: 'line', r: 'rect', s: 'spray', f: 'fill', i: 'pick' };
     if (['1', '2', '3'].includes(k) && ['brush', 'spray', 'fill'].includes(state.tool)) {
         const i = +k - 1;
         if (state.tool === 'brush') setBrushSize(i + 1);
@@ -1491,6 +1520,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('paste', e => {
     if (isFormField(document.activeElement)) return;
     const text = e.clipboardData.getData('text');
+    if (isOurBlock(text)) { e.preventDefault(); pasteBlock(state.hover); return; }
     if (!text) return;
     e.preventDefault();
     if (state.tool !== 'text' || !state.textCursor) {
@@ -1731,7 +1761,7 @@ $('rect-filled').addEventListener('change', e => { e.target.blur(); syncOptions(
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#tool-options', '#pattern-list', '#rect-list', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar'];
+const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#options-row', '#pattern-list', '#rect-list', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
@@ -1742,6 +1772,8 @@ function applyUiZoom() {
     if (window.drawSoundIcon) drawSoundIcon();
     if (window.drawFanIcon) drawFanIcon();
     BP_DIE.attach($('pal-die').firstElementChild, uiZoom);
+    drawPixelIcon($('undo-button').firstElementChild, BP_UNDO, 'rgb(4, 236, 4)', uiZoom);
+    drawPixelIcon($('redo-button').firstElementChild, BP_REDO, 'rgb(4, 236, 4)', uiZoom);
 }
 /** Puts the zoomed text areas on whole screen pixels, so their text lands on the pixel grid. */
 function snapUi() {
@@ -1890,16 +1922,16 @@ function playSheen(beats) {
 
 /** Toolbar buttons are drawn as pixel "build tiles" (see icons.js). */
 function drawToolTiles() {
-    document.querySelectorAll('.tool, .tile-btn').forEach(b => {
+    document.querySelectorAll('.tool').forEach(b => {
         let c = b.querySelector('canvas.tile');
         if (!c) {
             c = document.createElement('canvas');
             c.className = 'tile';
             b.replaceChildren(c);
         }
-        let name = b.dataset.tool || b.dataset.icon;
+        let name = b.dataset.tool;
         if (name === 'rect' && $('rect-filled').checked && $('rect-style').value !== 'sparkle') name = 'rectFilled';
-        drawToolTile(c, name, b.dataset.key, b.dataset.tool != null && b.dataset.tool === state.tool, pal()[state.fg]);
+        drawToolTile(c, name, b.dataset.key, b.dataset.tool === state.tool, pal()[state.fg]);
         snapToDevicePixels(c);
     });
 }
@@ -1909,7 +1941,9 @@ function setTool(t) {
         toast(`${state.fontName} has no half-block characters: try the brush with F1-F10`, 'error');
         t = 'brush';
     }
+    if (state.drag && state.drag.select) endDrag();
     state.tool = t;
+    if (t !== 'select' && state.sel) setSel(null);   // what floated stays where it is
     if (t !== 'text') state.textCursor = null;
     document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
     drawToolTiles();
@@ -3013,6 +3047,8 @@ function init() {
     setupSmallScreen();
     setupFavicon();
     setupPanelSections();
+    setupSelect();
+    syncUndo();
     pendingRestore = readAutosave();
     state.doc = reopenLast.on && pendingRestore ? docFromJSON(pendingRestore) : defaultDoc();
     if (reopenLast.on) pendingRestore = null;   // already on the canvas
