@@ -5,10 +5,10 @@
 const stillMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ------------------------------------------------------------------ 1. the title screen
-// BitPainter DOS, in one of its six color versions, in whole screen pixels over the entire window.
+// One of the title screens at random (the green ones, or BitPainter DOS in one of its colors), in whole screen pixels over the entire window.
 // INSERT COIN (or a click anywhere, or any key) starts; that click is also what browsers want before
 // they allow sound. The switch in the bottom line chooses sound or silence.
-const title = { art: null, colors: null, sound: true, credit: 0, blink: 0, hover: '', timer: 0 };
+const title = { art: null, colors: null, sound: true, credit: 0, blink: 0, hover: '', timer: 0, last: '' };
 
 /** A piece as a canvas, one art pixel per pixel, without the lines in skip. */
 function pieceCanvas(doc, skip = []) {
@@ -64,8 +64,19 @@ function drawTitle() {
     }
 }
 
+/** Any title screen but the last one shown, also after a reload. */
+function pickTitle() {
+    const KEY = 'bitpainter.lastTitle', all = BP_DEMOS.filter(d => d.title || d.name === 'BitPainter DOS');
+    let last = title.last;
+    try { last = localStorage.getItem(KEY) || last; } catch (e) { /* ignore */ }
+    const rest = all.filter(d => d.name !== last), pick = rest[Math.floor(Math.random() * rest.length)];
+    title.last = pick.name;
+    try { localStorage.setItem(KEY, pick.name); } catch (e) { /* ignore */ }
+    return pick;
+}
+
 function showTitle() {
-    const demo = BP_DEMOS.find(d => d.name === 'BitPainter DOS'), doc = docFromJSON(JSON.stringify(demoVersion(demo)));
+    const demo = pickTitle(), doc = docFromJSON(JSON.stringify(demoVersion(demo)));
     let heard = null;
     try { heard = localStorage.getItem('bitpainter.sound'); } catch (e) { /* ignore */ }
     Object.assign(title, { art: pieceCanvas(doc, [46, 47, 48, 49]), colors: doc.meta.palette, sound: heard !== '0', credit: 0, blink: 0, hover: '' });

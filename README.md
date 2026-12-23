@@ -14,7 +14,7 @@ Load it up, grab the brush, and paint, one glorious character cell at a time.
 
 The studio keeps growing. Fresh out of the box:
 
-- **INSERT COIN.** A title screen worthy of the arcade greets you on your first visit, then melts away to a canvas that's begging to be scribbled on. Color in the logo, leave your tag in the box, make a mess.
+- **INSERT COIN.** A title screen worthy of the arcade, one of fifteen, greets you on your first visit, then melts away to a canvas that's begging to be scribbled on. Color in the logo, leave your tag in the box, make a mess.
 - **Four more machines.** The Atari ST, the 8-bit Ataris, the Apple II and the ZX Spectrum join the PC, the Amiga and the Commodore 64. That makes SEVEN computers in one browser tab.
 - **Real menus.** File, edit, view and help sit in the title bar, just like the paint programs of old. Tap Esc and drive them from the keyboard.
 - **Canvas setup.** Pick a size off the rack: one screen, a tall scroller, a FILE_ID.DIZ, or the text screens of DOS, the Amiga, Commodore, Atari and friends. A machine's size brings its font along.
@@ -70,7 +70,7 @@ Can't decide? Roll the die next to the list for a random one. Shift-click any sw
 - **A side panel that folds.** Click the long, thin tab with the chevrons and it shrinks to a bar about as wide as the toolbar, with your colors, the palette and the last 10 glyphs you used. Click again and it's all back.
 - **Pan like a pro.** Hold the space bar and drag the canvas wherever you want it.
 - **Fits your screen.** The editor opens at the biggest zoom that fits your monitor, with the canvas centered, so you're painting from the first second.
-- **Fourteen demo artworks.** Your tag here, the canvas you start on, has a logo to color in and a box to sign. Under file, open demo there's also CRiMZ0N HEYZ, a blood-red circuit-board logo, a drippy death-metal gothic title in the Amiga's P0T-NOoDLE font, a BBS login screen, a graffiti wall, an elite NFO, an Amiga bouncing ball, a C64 cracktro with greetz and a scroller, a row of Atari ST bombs, an Atari mountain in color bands, a green Apple II dungeon, a ZX Spectrum tape loading screen, and the title screen of an arcade game that never was in two editions, BitPainter Turbo for the C64 and BitPainter DOS for the PC, each in one of six color schemes.
+- **Fourteen demo artworks.** Your tag here, the canvas you start on, has a logo to color in and a box to sign. Under file, open demo there's also CRiMZ0N HEYZ, a blood-red circuit-board logo, a drippy death-metal gothic title in the Amiga's P0T-NOoDLE font, a BBS login screen, a graffiti wall, an elite NFO, an Amiga bouncing ball, a C64 cracktro with greetz and a scroller, a row of Atari ST bombs, an Atari mountain in color bands, a green Apple II dungeon, a ZX Spectrum tape loading screen, and the title screen of an arcade game that never was in two editions, BitPainter Turbo for the C64 and BitPainter DOS for the PC, each in one of six color schemes. Fourteen green title screens have a menu of their own, file, open title screen.
 
 ## Sights and sounds
 

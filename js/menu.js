@@ -7,7 +7,8 @@ const MENUS = {
     file: [
         ['new', actions.new],
         ['open...', actions.open],
-        ['open demo', BP_DEMOS.map(d => [d.name, () => loadDemo(d)])],
+        ['open demo', BP_DEMOS.filter(d => !d.title).map(d => [d.name, () => loadDemo(d)])],
+        ['open title screen', BP_DEMOS.filter(d => d.title).map(d => [d.name, () => loadDemo(d)])],
         ['last session', actions.restore, '', { off: () => !pendingRestore }],
         null,
         ['save .json', actions.save, 'Ctrl+S'],
@@ -67,7 +68,10 @@ function buildDrop(items) {
             b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
             b.openSub = focusFirst => {
                 closeSubs(drop);
-                sub.hidden = false; b.setAttribute('aria-expanded', 'true');
+                sub.hidden = false; sub.style.top = '';
+                const r = sub.getBoundingClientRect(), over = Math.min(r.bottom - innerHeight + 4, r.top - 4);   // a long one moves up to fit
+                if (over > 0) sub.style.top = `calc(-5px - ${over / (r.height / sub.offsetHeight)}px)`;
+                b.setAttribute('aria-expanded', 'true');
                 refresh(sub);
                 if (focusFirst) sub.querySelector('button').focus();
             };
