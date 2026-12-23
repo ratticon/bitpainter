@@ -3028,7 +3028,7 @@ function init() {
     });
     renderAll();
     updateBrushUI();
-    setupStartup();   // the title screen on a first visit, see startup.js
+    setupStartup();   // the title screen, see startup.js
 }
 
 init();

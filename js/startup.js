@@ -1,4 +1,4 @@
-// The start: a title screen on the first visit (and under help), and the canvas that invites you to draw.
+// The start: a title screen (help, title screen at startup turns it off), and the canvas that invites you to draw.
 // setupStartup() is called at the end of init() in app.js.
 'use strict';
 
@@ -64,6 +64,21 @@ function drawTitle() {
     }
 }
 
+/** Does bitpainter start with a title screen? On, unless someone turned it off here or on the old welcome screen. */
+const titleAtStart = {
+    on: (() => {
+        try {
+            const v = localStorage.getItem('bitpainter.title');
+            return v === 'show' || (v !== 'skip' && localStorage.getItem('bitpainter.splash') !== 'skip');
+        } catch (e) { return true; }
+    })(),
+    flip() {
+        this.on = !this.on;
+        try { localStorage.setItem('bitpainter.title', this.on ? 'show' : 'skip'); } catch (e) { /* ignore */ }
+        toast(this.on ? 'bitpainter will start with a title screen' : 'bitpainter will start straight at the canvas', null);
+    },
+};
+
 /** Any title screen but the last one shown, also after a reload. */
 function pickTitle() {
     const KEY = 'bitpainter.lastTitle', all = BP_DEMOS.filter(d => d.title || d.name === 'BitPainter DOS');
@@ -103,7 +118,6 @@ function insertCoin() {
     const box = $('title');
     if (box.hidden || title.credit) return;
     title.credit = 1;
-    try { localStorage.setItem('bitpainter.title', 'seen'); } catch (e) { /* ignore */ }
     clearInterval(title.timer);
     BP_SOUND.enabled = title.sound;
     if (window.drawSoundIcon) drawSoundIcon();
@@ -204,10 +218,7 @@ function setupStartup() {
     overlay.addEventListener('pointerenter', stopGhost);
     overlay.addEventListener('pointerdown', stopGhost);
     window.addEventListener('keydown', () => { if (box.hidden) stopGhost(); });
-    // Someone who has been here before goes straight to the canvas, with the usual short intro.
-    // So does anyone who told the old welcome screen not to come back.
-    let seen = false;
-    try { seen = localStorage.getItem('bitpainter.title') === 'seen' || localStorage.getItem('bitpainter.splash') === 'skip'; } catch (e) { /* ignore */ }
-    if (!seen) showTitle();
+    // Without the title screen: straight to the canvas, with the usual short intro.
+    if (titleAtStart.on) showTitle();
     else requestAnimationFrame(() => { canvasIntro(); setTimeout(startGhost, stillMotion() ? 0 : 1700); });
 }

@@ -43,6 +43,7 @@ const MENUS = {
     help: [
         ['manual', () => $('manual-link').click(), 'GitHub'],
         ['title screen', () => showTitle()],
+        ['title screen at startup', () => titleAtStart.flip(), '', { on: () => titleAtStart.on }],
         ['about', () => $('about').showModal()],
     ],
 };

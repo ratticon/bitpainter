@@ -14,7 +14,7 @@ Load it up, grab the brush, and paint, one glorious character cell at a time.
 
 The studio keeps growing. Fresh out of the box:
 
-- **INSERT COIN.** A title screen worthy of the arcade, one of fifteen, greets you on your first visit, then melts away to a canvas that's begging to be scribbled on. Color in the logo, leave your tag in the box, make a mess.
+- **INSERT COIN.** A title screen worthy of the arcade, one of fifteen, greets you at startup (help, title screen at startup turns it off), then melts away to a canvas that's begging to be scribbled on. Color in the logo, leave your tag in the box, make a mess.
 - **Four more machines.** The Atari ST, the 8-bit Ataris, the Apple II and the ZX Spectrum join the PC, the Amiga and the Commodore 64. That makes SEVEN computers in one browser tab.
 - **Real menus.** File, edit, view and help sit in the title bar, just like the paint programs of old. Tap Esc and drive them from the keyboard.
 - **Canvas setup.** Pick a size off the rack: one screen, a tall scroller, a FILE_ID.DIZ, or the text screens of DOS, the Amiga, Commodore, Atari and friends. A machine's size brings its font along.
