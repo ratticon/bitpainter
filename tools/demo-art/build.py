@@ -29,7 +29,7 @@ DEMOS = [
     ('Atari mountain', 'color bands', mountain),
     ('Apple II dungeon', 'green wireframe', dungeon),
     ('Spectrum tape', 'loading screen', loader),
-    ('Arcade title', 'turbo, 66 MHz', titlescreen),
+    ('BitPainter Turbo', 'arcade title screen, in six color versions', titlescreen),
 ]
 
 out = []
@@ -39,6 +39,14 @@ for name, title, mod in DEMOS:
         doc['meta'].pop('fileName', None)
         doc['meta']['title'] = name
         out.append({'name': name, 'doc': doc})
+        continue
+    if hasattr(mod, 'variants'):   # color versions: the app opens one at random
+        arts = mod.variants()
+        docs = [a.to_bitpainter(name) for a in arts]
+        out.append({'name': name, 'doc': docs[0], 'variants': docs[1:]})
+        if '--png' in sys.argv:
+            for i, a in enumerate(arts, 1):
+                a.render(os.path.join(HERE, f'{mod.__name__}-{i}.png'))
         continue
     art = mod.build()
     assert not art.uses_ice(), name + ' uses iCE colours'

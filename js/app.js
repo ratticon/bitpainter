@@ -2534,8 +2534,17 @@ window.addEventListener('resize', placeZoomBar);
 ['meta-title', 'meta-author', 'meta-group'].forEach(id => $(id).addEventListener('input', () => { syncMetaFromForm(); markDirty(); }));
 
 // Export menu: one button that drops down the formats.
+// A demo with color versions opens in a random one, never the same one twice running.
+const lastVersion = new Map();
+function demoVersion(d) {
+    const all = [d.doc, ...(d.variants || [])];
+    const rest = all.filter(v => all.length === 1 || v !== lastVersion.get(d));
+    const pick = rest[Math.floor(Math.random() * rest.length)];
+    lastVersion.set(d, pick);
+    return pick;
+}
 function loadDemo(d) {
-    const doc = docFromJSON(JSON.stringify(d.doc));
+    const doc = docFromJSON(JSON.stringify(demoVersion(d)));
     doc.meta.fileName = `${d.name} (demo)`;
     openDoc(doc);
     BP_SOUND.play('disk');

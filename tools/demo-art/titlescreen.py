@@ -1,11 +1,14 @@
 """C64 glyphs in PC colors: the title screen of an arcade game that never was. All our own lettering:
-every letter is a few pulls of a wide, half-dry decorator's brush, drawn as pixels and matched to PETSCII."""
+every letter is a few pulls of a wide, half-dry decorator's brush, drawn as pixels and matched to PETSCII.
+Behind it are the portraits. The same drawing comes in six color versions, and the app opens one at random."""
 import math
 import random
 from PIL import Image, ImageDraw
+import portraits
 from machine import Screen
 
-SHADOW, GREEN, RED, BROWN, GRAY, DGRAY, LGREEN, YELLOW, WHITE = 1, 2, 4, 6, 7, 8, 10, 14, 15
+# The logo's palette slots: the letters from top to bottom, their shadow, the paint band, the wet paint and the handle.
+TOP, MIDDLE, BOTTOM, SHADOW, BAND, WET, WOOD, GRAY = 15, 10, 2, 1, 8, 14, 6, 7
 # PETSCII's graphics, plain and reversed: its thin bars and corner triangles suit slanted strokes.
 _PLAIN = [32, 95, 97, 98, 99, 100, 101, 103, 105, 106, 108, 111, 116, 117, 118, 119, 120, 121, 123, 124, 126, 127, 77, 78]
 SHAPES = [g ^ r for r in (0, 128) for g in _PLAIN]
@@ -88,17 +91,17 @@ def word(im, rnd, text, x, y, size, w, slope=0.05, lean=0.14, gap=6, rag=20, fad
                 out[i + 8, j + 8] = SHADOW
         for i, j in spots:
             t = (j - y + i * slope + hair[(i + j // 4) // 4]) / size
-            out[i, j] = WHITE if t < 0.3 or not fade else LGREEN if t < 0.68 else GREEN
+            out[i, j] = TOP if t < 0.3 or not fade else MIDDLE if t < 0.68 else BOTTOM
 
 
-def build():
+def logo():
     s = Screen(80, 50, 'C64 PETSCII unshifted', 'VGA (default)', GRAY, 0)
     im = s.pixels()
     rnd = random.Random(16)
     word(im, rnd, 'BIT', 96, 23, 102, 21, gap=14, rag=13)
     word(im, rnd, 'PAINTER', 22, 137, 114, 21, gap=10, rag=13)
     # One wide pull under the name, loaded with paint, and its drips. First the shadow, then the paint.
-    for off, color in ((8, SHADOW), (0, GREEN)):
+    for off, color in ((8, SHADOW), (0, BAND)):
         d, rnd = ImageDraw.Draw(im), random.Random(4)
         pull(d, rnd, [(x + off, y + off) for x, y in ((470, 275), (240, 288), (40, 297))], 46, 26, 0, color)
         for x, n in ((88, 14), (136, 30), (152, 12), (232, 22), (312, 34), (328, 16), (400, 24)):
@@ -109,30 +112,64 @@ def build():
     # The decorator's brush from the toolbar, at the end of its pull: bristles, collar, handle with a hole.
     at = lambda u, v: (448 + u + v * 0.05, 276 - u * 0.05 + v)      # along and across the brush
     part = lambda color, *uv: d.polygon([at(*q) for q in uv], fill=color)
-    part(LGREEN, (-14, -20), (4, -28), (48, -26), (48, 26), (6, 30), (-22, 22), (-4, 12), (-18, 2), (-2, -8))
+    part(WET, (-14, -20), (4, -28), (48, -26), (48, 26), (6, 30), (-22, 22), (-4, 12), (-18, 2), (-2, -8))
     for v in (-16, -4, 8, 18):
-        part(GREEN, (2, v), (44, v - 1), (44, v + 2), (2, v + 3))
+        part(BAND, (2, v), (44, v - 1), (44, v + 2), (2, v + 3))
     part(GRAY, (48, -28), (72, -28), (72, 28), (48, 28))
-    part(WHITE, (48, -28), (72, -28), (72, -20), (48, -20))
-    part(DGRAY, (48, 20), (72, 20), (72, 28), (48, 28))
-    part(BROWN, (72, -22), (84, -20), (98, -9), (160, -11), (168, -6), (168, 6), (160, 11), (98, 9), (84, 20), (72, 22))
-    part(YELLOW, (72, -22), (84, -20), (98, -9), (160, -11), (160, -7), (98, -5), (84, -14), (72, -16))
+    part(TOP, (48, -28), (72, -28), (72, -20), (48, -20))
+    part(WOOD, (48, 20), (72, 20), (72, 28), (48, 28))
+    part(WOOD, (72, -22), (84, -20), (98, -9), (160, -11), (168, -6), (168, 6), (160, 11), (98, 9), (84, 20), (72, 22))
+    part(WET, (72, -22), (84, -20), (98, -9), (160, -11), (160, -7), (98, -5), (84, -14), (72, -16))
     part(0, (150, -3), (160, -3), (160, 4), (150, 4))
     s.match(im, SHAPES)
     for x, y, c in ((51, 40, 81), (54, 41, 46), (56, 39, 81), (58, 41, 81), (59, 39, 46), (61, 40, 46), (50, 42, 46)):
-        s.put(x, y, c, LGREEN)                               # paint sloshing off it
-    # The character select screen: sixteen fighters, one per color.
-    s.ctext(43, 'SELECT YOUR COLOR', WHITE)
-    for c in range(16):
-        x = 17 + c * 3
-        for y in (45, 46):
-            for i in (0, 1):
-                s.put(x + i, y, 102 if c == 0 else 160, DGRAY if c == 0 else c)
-    for x in (47, 48):                                       # player one's cursor, on light green
-        s.put(x, 44, 100, WHITE)
-        s.put(x, 47, 99, WHITE)
-    s.text(47, 48, '1P', WHITE)
-    s.text(2, 48, '(C) 1993 X0PTIS', GRAY)
-    s.put(69, 48, 160, RED + 8)                              # the light by the turbo button
-    s.text(71, 48, '66 MHZ', GRAY)
+        s.put(x, y, c, WET)                               # paint sloshing off it
     return s
+
+
+SKIN = {3: '#6b452f', 4: '#3e2219', 13: '#686872'}
+# The logo's colors in the order above (without the gray), the dimmed portrait colors, and the slot
+# behind every portrait (None: each has its own).
+VERSIONS = {
+    'fire on blue': (('#ffffff', '#ff9a1c', '#d01c18', '#0c1c6c', '#1c4cd0', '#ffd848', '#a05010'),
+                     {**SKIN, 5: '#661822', 9: '#182c5e', 11: '#1c4a52', 12: '#6a501a'}, 9),
+    'gold on red': (('#fff8d0', '#ffc41c', '#b85800', '#5c0810', '#b80c20', '#ff8038', '#8c4c14'),
+                    {**SKIN, 5: '#4e0e16', 9: '#1c2844', 11: '#1a423e', 12: '#6a501a'}, 5),
+    'ice on ember': (('#ffffff', '#58ccff', '#1c5ce0', '#5c0c0c', '#e03c10', '#ffc830', '#905018'),
+                     {**SKIN, 5: '#641a14', 9: '#1c2a4c', 11: '#1c444c', 12: '#5c3a10'}, 12),
+    'steel and blood': (('#ffffff', '#b4c4dc', '#566a94', '#840c14', '#c81018', '#ffb428', '#80481c'),
+                        {3: '#4c5058', 4: '#2a2d34', 5: '#363a42', 9: '#1a1d26', 11: '#30343c', 12: '#464a52', 13: '#5e626c'}, None),
+    'crimson and gold': (('#ffe4b8', '#ff5030', '#a00c28', '#0c3844', '#a45a08', '#fff070', '#7c4014'),
+                         {3: '#5c4a34', 4: '#30261a', 5: '#40321f', 9: '#1f1912', 11: '#393022', 12: '#524228', 13: '#6a5c44'}, None),
+    'green and orange': (('#ffffff', '#6cf03c', '#109028', '#101c70', '#f06810', '#ffd840', '#985010'),
+                         {**SKIN, 5: '#661822', 9: '#1a2858', 11: '#17403c', 12: '#64501a'}, 9),
+}
+
+
+def variants():
+    """Every color version, as a screen of its own."""
+    front, out = logo(), []
+    solid = {(x, y) for y in range(43) for x in range(80) if front.ch[y][x] != 32 or front.bg[y][x]}
+    # Small gaps in and around the letters go black, so no face peeks through them.
+    gaps = {(x, y) for y in range(43) for x in range(80) if (x, y) not in solid
+            and sum((x + i, y + j) in solid for i in (-1, 0, 1) for j in (-1, 0, 1)) >= 5}
+    walls = {}
+    for colors, dims, wall in VERSIONS.values():
+        s = Screen(80, 50, front.font, 'VGA (default)', GRAY, 0)
+        if wall not in walls:
+            im = s.pixels()
+            im.paste(portraits.sheet(wall), (0, 0))
+            s.match(im, SHAPES)
+            walls[wall] = [[row[:] for row in part] for part in (s.ch, s.fg, s.bg)]
+        s.ch, s.fg, s.bg = ([row[:] for row in part] for part in walls[wall])
+        for x, y in solid:
+            s.put(x, y, front.ch[y][x], front.fg[y][x], front.bg[y][x])
+        for x, y in gaps:
+            s.put(x, y, 32, GRAY, 0)
+        s.ctext(46, 'INSERT COIN', WET)
+        s.text(2, 48, '(C) 1993 X0PTIS', GRAY)
+        s.text(69, 48, 'CREDIT 00', GRAY)
+        use = {**dims, **dict(zip((TOP, MIDDLE, BOTTOM, SHADOW, BAND, WET, WOOD), colors))}
+        s.palette, s.palette_name = [use.get(i, c) for i, c in enumerate(s.palette)], 'custom'
+        out.append(s)
+    return out
