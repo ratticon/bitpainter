@@ -1,4 +1,5 @@
-// Bitpainter sound: a 1990s desk, synthesized live with the Web Audio API (no sample files).
+// Bitpainter sound: a 1990s desk, synthesized live with the Web Audio API. The only sample files are
+// the announcer's (audio/), heard when you click the logo.
 // The boot sequence (AT power switch, PSU fan, HDD spin-up, POST beep, floppy check, IDE chatter),
 // the Model M key and space bar, the IntelliMouse click, the hard disk write and the info/warning/error chimes
 // were designed by ratticon; the floppy write and disk read are built from the same parts.
@@ -540,6 +541,17 @@ const BP_SOUND = (() => {
         if (document.hidden) ctx.suspend(); else if (enabled) ctx.resume();
     });
 
+    // The announcer: a random take on each click, never the same one twice running, and a new one cuts
+    // off the last. Plain <audio> elements, because fetch() can't read files when index.html is opened from disk.
+    const ANNOUNCER = { takes: [1, 2, 3, 4].map(n => `audio/announcer-${n}.mp3`), level: 1.5 };   // level: the takes are mixed quieter than the machine
+    let voices = null, voice = null;
+    const voiceLevel = () => Math.min(1, FULL * volume * ANNOUNCER.level);
+    function loadVoices() {
+        if (!voices) voices = ANNOUNCER.takes.map(src => { const a = new Audio(src); a.preload = 'auto'; return a; });
+        return voices;
+    }
+    function hushVoice() { if (voice) { voice.pause(); voice.currentTime = 0; } }
+
     let booted = false, last = {};
     function play(name) {
         if (!enabled || !fx[name]) return;
@@ -554,6 +566,19 @@ const BP_SOUND = (() => {
 
     return {
         play,
+        /** Fetches the announcer's takes ahead of the click, so the voice comes without a delay. */
+        warmAnnouncer() { if (enabled) loadVoices(); },
+        /** "BIT PAINTERR!" Returns false, and stays silent, when the sound is off. */
+        announce() {
+            if (!enabled || volume === 0) return false;
+            const others = loadVoices().filter(a => a !== voice);
+            hushVoice();
+            voice = others[Math.floor(Math.random() * others.length)];
+            voice.volume = voiceLevel();
+            log('sound', 'announcer', voice.src);
+            voice.play().catch(e => log('sound', 'announcer failed', String(e)));
+            return true;
+        },
         /** The power-on sequence, once per page load, at the first click or key press. */
         boot() {
             log('sound', 'boot');
@@ -587,12 +612,13 @@ const BP_SOUND = (() => {
             volume = Math.max(0, Math.min(1, v));
             try { localStorage.setItem('bitpainter.volume', String(volume)); } catch (e) { /* ignore */ }
             if (master) master.gain.setTargetAtTime(FULL * volume, ctx.currentTime, 0.02);
+            if (voice) voice.volume = voiceLevel();
         },
         get enabled() { return enabled; },
         set enabled(on) {
             enabled = on;
             try { localStorage.setItem('bitpainter.sound', on ? '1' : '0'); } catch (e) { /* ignore */ }
-            if (!on) { if (ctx) { stopAmbience(); ctx.suspend(); } return; }
+            if (!on) { hushVoice(); if (ctx) { stopAmbience(); ctx.suspend(); } return; }
             if (ctx) ctx.resume();
             if (!booted) this.boot();          // the first time you switch it on, the machine powers up
             else startAmbience();

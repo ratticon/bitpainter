@@ -2793,6 +2793,15 @@ function setupFanIcon() {
     draw();
 }
 
+/** Clicking the logo calls the announcer. With the sound off it stays quiet, and a note says why. */
+function setupLogo() {
+    const logo = $('logo');
+    const announce = () => { if (!BP_SOUND.announce()) toast('Sound is off', null); };
+    logo.addEventListener('pointerenter', () => BP_SOUND.warmAnnouncer());
+    logo.addEventListener('click', () => { announce(); logo.blur(); });   // blur: the space bar goes back to panning
+    logo.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) announce(); } });
+}
+
 // Sound: a real mouse clicks wherever you click, a Model M clacks on every key, and the first
 // click or key press powers the machine on (browsers allow no audio before that).
 function setupSound() {
@@ -2961,6 +2970,7 @@ function canvasFocus() { if (document.activeElement && document.activeElement.bl
 
 function init() {
     setupSound();
+    setupLogo();
     setupSmallScreen();
     setupSplash();
     setupFavicon();

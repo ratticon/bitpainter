@@ -43,7 +43,9 @@ header {
     padding: 0 12px;
     min-height: 28px;
 }
-#logo { display: inline-flex; align-items: center; }
+#logo { display: inline-flex; align-items: center; align-self: stretch; cursor: pointer; }
+#logo:focus { outline: none; }
+#logo:focus-visible { outline: 1px solid #000; }
 #logo-canvas { display: block; image-rendering: pixelated; }
 #bar-left, #bar-right { display: flex; align-items: center; gap: 12px; }
 #bar-right { justify-content: flex-end; gap: 4px; }
