@@ -2,7 +2,7 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.11.0 (2026-12-25)
 
 - **New:** set your own author and group under edit, preferences, and every new piece starts signed with them.
 - **Changed:** new pieces and the startup canvas are no longer credited to ratticon / X0PTIS. They're unsigned until you fill in your own name. The demos keep their credits.
