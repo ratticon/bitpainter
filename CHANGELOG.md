@@ -6,7 +6,8 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 
 - **New:** set your own author and group under edit, preferences, and every new piece starts signed with them.
 - **Changed:** new pieces and the startup canvas are no longer credited to ratticon / X0PTIS. They're unsigned until you fill in your own name. The demos keep their credits.
-- **Changed:** edit, preferences is now a config screen instead of a side menu. Every change counts at once, and an underlined letter flips its switch.
+- **Changed:** edit, preferences is now a config screen instead of a side menu. Every change counts at once, and an underlined letter flips its switch. Drag it by its title bar to see what's under it.
+- **Changed:** checkboxes everywhere are small beveled boxes with a proper pixel tick.
 
 ## 1.10.0 (2026-12-25)
 

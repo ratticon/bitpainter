@@ -69,11 +69,32 @@ function showPreferences() {
     for (const k of ['author', 'group']) $('pref-' + k).value = signature[k];
     dlg.onclose = () => { if (signature.author !== old.author || signature.group !== old.group) resignPiece(old); };
     dlg.showModal();
+    if (prefsAt) placePrefs(prefsAt.x, prefsAt.y);   // where you left it, if it still fits there
     dlg.focus();   // not a text box, so the underlined letters work right away
 }
 
+let prefsAt = null;   // where the window was dragged to, in page pixels; until then it sits in the middle
+/** Puts the window there, on whole screen pixels and never past the edges. */
+function placePrefs(x, y) {
+    const dlg = $('prefs-dlg'), r = dlg.getBoundingClientRect(), d = dpr();
+    const fit = (v, room) => Math.max(0, Math.min(Math.floor(room * d), Math.round(v * d))) / d;
+    prefsAt = { x: fit(x, innerWidth - r.width), y: fit(y, innerHeight - r.height) };
+    Object.assign(dlg.style, { margin: 0, left: prefsAt.x / uiZoom + 'px', top: prefsAt.y / uiZoom + 'px' });
+}
+
 function setupPreferences() {
-    const dlg = $('prefs-dlg');
+    const dlg = $('prefs-dlg'), bar = dlg.querySelector('.dlg-bar');
+    // the title bar drags the window
+    let grab = null;
+    bar.addEventListener('pointerdown', e => {
+        if (e.button || e.target.closest('button')) return;
+        const r = dlg.getBoundingClientRect();
+        grab = { x: e.clientX - r.left, y: e.clientY - r.top };
+        bar.setPointerCapture(e.pointerId);
+    });
+    bar.addEventListener('pointermove', e => { if (grab) placePrefs(e.clientX - grab.x, e.clientY - grab.y); });
+    bar.addEventListener('lostpointercapture', () => { grab = null; });
+    window.addEventListener('resize', () => { if (dlg.offsetWidth && prefsAt) placePrefs(prefsAt.x, prefsAt.y); });
     for (const [id, p] of Object.entries(PREF_SWITCHES)) $(id).addEventListener('change', () => { p.flip(); $(id).checked = p.on; });
     for (const k of ['author', 'group']) {
         $('pref-' + k).addEventListener('input', e => { signature[k] = e.target.value.trim(); writePref('bitpainter.' + k, signature[k]); });
