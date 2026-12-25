@@ -123,7 +123,8 @@ So-called "smart phones" need not apply. Bitpainter is built for the full man-mo
 | B H T L R S F I | brush, half-block, text, line, rect, spray, fill, pick |
 | 1 2 3 | brush or spray size, fill pattern spacing |
 | Alt+click | pick glyph and colors from a cell (any tool) |
-| right-click | erase (brush/line/rect/fill), or paint the bg color (half-block) |
+| right-click | paint the bg color (brush, half-block, line, rect, spray, fill) |
+| Shift + right-click | erase, with the same tools |
 | F1–F10 | select a block glyph, or type it in text mode |
 | X | swap fg/bg |
 | `[` `]` / `{` `}` | previous/next fg / bg color |

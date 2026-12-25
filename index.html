@@ -143,7 +143,7 @@
         </div>
         <div class="opts" data-for="half">
             <h2>half</h2>
-            <span class="say">left button: foreground · right button: background</span>
+            <span class="say">left button: foreground · right button: background · Shift+right: erase</span>
         </div>
         <div class="opts" data-for="pick">
             <h2>pick</h2>
@@ -167,13 +167,13 @@
     <main>
         <aside id="toolbar" aria-label="Tools">
             <button class="tool" data-tool="select" data-key="M" title="Select (M): drag a box, then move, copy or delete what's inside"><span class="icon">□</span><kbd>M</kbd></button>
-            <button class="tool" data-tool="brush" data-key="B" title="Brush (B): paint the current glyph and colors. Right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
-            <button class="tool" data-tool="half" data-key="H" title="Half-block (H): paint chunky pixels at 80×60 using ▀▄█. Right-click paints the background color."><span class="icon">▀</span><kbd>H</kbd></button>
+            <button class="tool" data-tool="brush" data-key="B" title="Brush (B): paint the current glyph and colors. Right-click paints the background color, Shift+right-click erases."><span class="icon">▓</span><kbd>B</kbd></button>
+            <button class="tool" data-tool="half" data-key="H" title="Half-block (H): paint chunky pixels at 80×60 using ▀▄█. Right-click paints the background color, Shift+right-click erases."><span class="icon">▀</span><kbd>H</kbd></button>
             <button class="tool" data-tool="text" data-key="T" title="Text (T): click, then type. F1–F10 insert block glyphs."><span class="icon">A</span><kbd>T</kbd></button>
-            <button class="tool" data-tool="line" data-key="L" title="Line (L)"><span class="icon">/</span><kbd>L</kbd></button>
-            <button class="tool" data-tool="rect" data-key="R" title="Rectangle (R)"><span class="icon">╔</span><kbd>R</kbd></button>
-            <button class="tool" data-tool="spray" data-key="S" title="Spraycan (S): hold to spray. Builds up shading ░▒▓█ in the foreground color, or sprays the brush glyph."><span class="icon">░</span><kbd>S</kbd></button>
-            <button class="tool" data-tool="fill" data-key="F" title="Fill (F): flood-fill matching cells, solid or with a pattern. Right-click fills with blanks."><span class="icon">▒</span><kbd>F</kbd></button>
+            <button class="tool" data-tool="line" data-key="L" title="Line (L): drag from one end to the other. Right-click paints the background color, Shift+right-click erases."><span class="icon">/</span><kbd>L</kbd></button>
+            <button class="tool" data-tool="rect" data-key="R" title="Rectangle (R): drag from corner to corner. Right-click paints the background color, Shift+right-click erases."><span class="icon">╔</span><kbd>R</kbd></button>
+            <button class="tool" data-tool="spray" data-key="S" title="Spraycan (S): hold to spray. Builds up shading ░▒▓█ in the foreground color, or sprays the brush glyph. Right-click paints the background color, Shift+right-click erases."><span class="icon">░</span><kbd>S</kbd></button>
+            <button class="tool" data-tool="fill" data-key="F" title="Fill (F): flood-fill matching cells, solid or with a pattern. Right-click fills with the background color, Shift+right-click erases."><span class="icon">▒</span><kbd>F</kbd></button>
             <button class="tool" data-tool="pick" data-key="I" title="Pick (I): copy glyph and colors from a cell. Alt+click does this with any tool."><span class="icon">◘</span><kbd>I</kbd></button>
         </aside>
 

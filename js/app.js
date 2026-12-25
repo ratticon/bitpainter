@@ -532,15 +532,16 @@ function brushCells(x, y) {
 }
 function stamp(x, y, cell) { for (const [cx, cy] of brushCells(x, y)) paint(cx, cy, cell); }
 
-/** One puff of the spraycan: a few random cells inside a circle (on screen) around x, y. */
-function sprayPuff(x, y, secondary) {
+/** One puff of the spraycan: a few random cells inside a circle (on screen) around x, y.
+ *  The right button passes the cell to scatter; otherwise it sprays shades or the brush. */
+function sprayPuff(x, y, cell = null) {
     const s = state.spray, rx = s.size + 0.5, ry = (s.size + 0.5) * CW / CH;
     for (let n = 0; n < s.flow; n++) {
         let dx, dy;
         do { dx = Math.random() * 2 - 1; dy = Math.random() * 2 - 1; } while (dx * dx + dy * dy > 1);
         const cx = Math.round(x + dx * rx), cy = Math.round(y + dy * ry);
         if (!state.doc.inBounds(cx, cy)) continue;
-        if (secondary) { paint(cx, cy, eraseCell()); continue; }
+        if (cell) { paint(cx, cy, cell); continue; }
         if (s.build && G.shades.length) {
             const cur = state.doc.get(cx, cy), k = G.shades.indexOf(cur.ch);
             // Spraying a different colour over shading starts that cell's ramp again.
@@ -561,7 +562,18 @@ function brushCell() {
     };
 }
 
+/** Shift + right button: a cell as it is on an empty canvas, whatever the toggles say. */
 const eraseCell = () => ({ ch: 32, ...docDefaults(state.doc.meta.font) });
+
+/** Right button: a blank in the background color, honouring the toggles (grayed-out ones count as on).
+ *  With the glyph kept it recolors the background, or the glyph itself if only "color" is ticked. */
+function backCell() {
+    const on = (part, id) => state.affect[part] || $(id).disabled;
+    const ch = on('ch', 'affect-char'), fg = on('fg', 'affect-fg'), bg = on('bg', 'affect-bg') ? state.bg : null;
+    // A blank gets the default foreground, so blanks that look the same also fill the same.
+    if (ch) return { ch: 32, fg: fg ? eraseCell().fg : null, bg };
+    return { ch: null, fg: fg && bg == null ? state.bg : null, bg };
+}
 
 /** Half-block painting: each cell holds a top and bottom "pixel". */
 function cellHalves(x, y) {
@@ -586,6 +598,19 @@ function paintHalf(x, y, half, color) {
     else if (bot > 7 && top <= 7) cell = { ch: G.lower, fg: bot, bg: top };
     else cell = { ch: G.upper, fg: top, bg: bot };
     paint(x, y, cell);
+}
+
+/** Rubs out one half of a cell; a cell with nothing left in it goes back to a plain blank. */
+function eraseHalf(x, y, half) {
+    if (!state.doc.inBounds(x, y)) return;
+    const blank = eraseCell();
+    paintHalf(x, y, half, blank.bg);
+    if (cellHalves(x, y).every(c => c === blank.bg)) paint(x, y, blank);
+}
+/** The half-block tool's stroke, by button: foreground, background or erase. */
+function dabHalf(x, y, half, dr) {
+    if (dr.erase) eraseHalf(x, y, half);
+    else paintHalf(x, y, half, dr.secondary ? state.bg : state.fg);
 }
 
 function lineCells(x0, y0, x1, y1) {
@@ -912,7 +937,7 @@ overlay.addEventListener('pointerdown', e => {
 });
 
 function startTool(e, p) {
-    const secondary = e.button === 2;
+    const secondary = e.button === 2, erase = secondary && e.shiftKey;
     if (e.altKey || state.tool === 'pick') { pickFrom(p.x, p.y); return; }
 
     if (state.tool === 'text') {
@@ -924,17 +949,17 @@ function startTool(e, p) {
     if (state.tool === 'select') { startSelect(e, p, secondary); renderOverlay(); return; }
     const redo = state.redo;
     pushUndo();
-    const cell = secondary ? eraseCell() : brushCell();
-    state.drag = { start: p, last: p, secondary, cell, redo, time: performance.now() };
+    const cell = erase ? eraseCell() : secondary ? backCell() : brushCell();
+    state.drag = { start: p, last: p, secondary, erase, cell, redo, time: performance.now() };
     switch (state.tool) {
         case 'brush': stamp(p.x, p.y, cell); break;
         case 'spray':
-            sprayPuff(p.x, p.y, secondary);
+            sprayPuff(p.x, p.y, secondary ? cell : null);
             clearInterval(sprayTimer);
             // Keep spraying while the button is held, even without moving.
-            sprayTimer = setInterval(() => { const d = state.drag; if (d) sprayPuff(d.last.x, d.last.y, d.secondary); }, 40);
+            sprayTimer = setInterval(() => { const d = state.drag; if (d) sprayPuff(d.last.x, d.last.y, d.secondary ? d.cell : null); }, 40);
             break;
-        case 'half': paintHalf(p.x, p.y, p.half, secondary ? state.bg : state.fg); break;
+        case 'half': dabHalf(p.x, p.y, p.half, state.drag); break;
         case 'fill': floodFill(p.x, p.y, cell, secondary); state.drag = null; settleUndo(); break;
         case 'line': case 'rect': updateShapePreview(p); break;
     }
@@ -955,9 +980,8 @@ overlay.addEventListener('pointermove', e => {
             // Interpolate so fast strokes don't leave gaps.
             for (const [x, y] of lineCells(dr.last.x, dr.last.y, p.x, p.y)) stamp(x, y, dr.cell);
         } else if (state.tool === 'half') {
-            const color = dr.secondary ? state.bg : state.fg;
             const a = [dr.last.x, dr.last.y * 2 + dr.last.half], b = [p.x, p.y * 2 + p.half];
-            for (const [x, hy] of lineCells(a[0], a[1], b[0], b[1])) paintHalf(x, hy >> 1, hy & 1, color);
+            for (const [x, hy] of lineCells(a[0], a[1], b[0], b[1])) dabHalf(x, hy >> 1, hy & 1, dr);
         } else if (state.tool === 'line' || state.tool === 'rect') {
             updateShapePreview(p);
         }
