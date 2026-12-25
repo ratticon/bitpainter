@@ -53,7 +53,7 @@ def build():
     a.text(x0 + 2, y0, '[ ', TEAL); a.text(x0 + 4, y0, 'your tag here', WHITE); a.text(x0 + 17, y0, ' ]', TEAL)
 
     a.text(55, 11, '─[ ', TEAL); a.text(58, 11, 'how 2 paint', WHITE); a.text(69, 11, ' ]' + '─' * 8, TEAL)
-    keys = [('click + drag', 'paint'), ('right-click', 'erase'), ('F1 - F10', '░▒▓█▀▄▌▐■·'), ('T', 'type'), ('F', 'fill'), ('ctrl + Z', 'undo')]
+    keys = [('click + drag', 'paint'), ('right-click', 'background'), ('F1 - F10', '░▒▓█▀▄▌▐■·'), ('T', 'type'), ('F', 'fill'), ('ctrl + Z', 'undo')]
     for i, (k, v) in enumerate(keys):
         a.text(55, 13 + i, k + ' ' + '.' * (22 - len(k) - len(v)) + ' ' + v, DIM)
         a.text(55, 13 + i, k, GRAY); a.text(79 - len(v), 13 + i, v, WHITE)

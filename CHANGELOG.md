@@ -2,6 +2,10 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **Fixed:** the "how 2 paint" list on the startup canvas said right-click erases. It now says background, which is what it paints since 1.11.0.
+
 ## 1.11.0 (2026-12-25)
 
 - **New:** set your own author and group under edit, preferences, and every new piece starts signed with them.
