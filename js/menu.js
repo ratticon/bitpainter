@@ -1,16 +1,8 @@
 // The menu bar: file, edit, view and help at the left of the title bar, the way the old paint
-// programs did it. Each command is [name, action, key or note, { on: ticked?, off: grayed out?, stay: keep the menu open }],
+// programs did it. Each command is [name, action, key or note, { on: ticked?, off: grayed out? }],
 // a list instead of an action opens a side menu, and null draws a line.
 {
 const png = scale => [`.png ${scale}×`, () => actions['export-png'](scale)];
-/** A switch: the menu stays open, so you can see the tick change and flip a few at once. */
-const pref = (name, p, note = '') => [name, () => p.flip(), note, { on: () => p.on, stay: true }];
-function flipMaster() {                       // the same switch as mute in the speaker's box
-    const booted = BP_SOUND.booted;
-    BP_SOUND.enabled = !BP_SOUND.enabled;
-    drawSoundIcon();
-    if (BP_SOUND.enabled && booted) BP_SOUND.play('info');
-}
 const MENUS = {
     file: [
         ['new', actions.new],
@@ -44,14 +36,7 @@ const MENUS = {
         null,
         ['swap colors', swapColours, 'X'],
         null,
-        ['preferences', [
-            pref('start with a title screen', titleAtStart),
-            pref('start with your last session', reopenLast),
-            pref('animations', screenEffects),
-            null,
-            pref('sound', { get on() { return BP_SOUND.enabled; }, flip: flipMaster }),
-            pref('ambience', { get on() { return BP_SOUND.ambience; }, flip() { BP_SOUND.ambience = !BP_SOUND.ambience; drawSoundIcon(); } }, 'fan and disk hum'),
-        ]],
+        ['preferences...', showPreferences],
     ],
     view: [
         ['zoom in', () => setZoom(Math.min(8, state.zoom + 1)), '+'],
@@ -82,10 +67,10 @@ function buildDrop(items) {
     for (const item of items) {
         if (!item) { drop.append(make('hr')); continue; }
         const [name, act, note = '', opt = {}] = item, sub = Array.isArray(act) && buildDrop(act);
-        const b = make('button', { type: 'button' }, make('span', { className: opt.stay ? 'tick box' : 'tick' }), name, make('span', { className: 'key' }, sub ? '►' : note));
+        const b = make('button', { type: 'button' }, make('span', { className: 'tick' }), name, make('span', { className: 'key' }, sub ? '►' : note));
         b.setAttribute('role', opt.on ? 'menuitemcheckbox' : 'menuitem');
         b.refresh = () => {
-            if (opt.on) { const t = opt.on() ? '√' : ''; b.firstChild.textContent = opt.stay ? `[${t || ' '}]` : t; b.setAttribute('aria-checked', !!opt.on()); }
+            if (opt.on) { b.firstChild.textContent = opt.on() ? '√' : ''; b.setAttribute('aria-checked', !!opt.on()); }
             b.disabled = !!(opt.off && opt.off());
         };
         if (sub) {
@@ -105,7 +90,7 @@ function buildDrop(items) {
             b.addEventListener('pointerenter', () => { b.focus(); b.openSub(); });
             drop.append(make('div', { className: 'sub' }, b, sub));
         } else {
-            b.addEventListener('click', () => { if (opt.stay) { act(); refresh(drop); } else { closeMenu(); act(); } });
+            b.addEventListener('click', () => { closeMenu(); act(); });
             b.addEventListener('pointerenter', () => { closeSubs(drop); b.focus(); });
             drop.append(b);
         }

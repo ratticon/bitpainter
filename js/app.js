@@ -874,6 +874,7 @@ function defaultDoc() {
     const demo = BP_DEMOS.find(d => d.name === START.demo) || BP_DEMOS[0];
     const doc = docFromJSON(JSON.stringify(demoVersion(demo)));
     doc.meta.fileName = `${demo.name} (demo)`;
+    signPiece(doc.meta);   // it's yours to draw on
     return doc;
 }
 
@@ -1761,7 +1762,7 @@ $('rect-filled').addEventListener('change', e => { e.target.blur(); syncOptions(
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#options-row', '#pattern-list', '#rect-list', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#about', '#zoom-bar'];
+const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#options-row', '#pattern-list', '#rect-list', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#prefs-dlg', '#about', '#zoom-bar'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
@@ -2528,6 +2529,7 @@ const actions = {
         if (!(await confirmBox('Clear the canvas? (You can still undo.)'))) return;
         pushUndo();
         const meta = { ...state.doc.meta, title: '', fileName: 'untitled' };
+        signPiece(meta);
         state.doc.meta = meta;
         titleAsked.delete(state.doc);   // a fresh piece: ask for its name when it's saved
         state.doc.clear();
@@ -2655,6 +2657,7 @@ window.addEventListener('resize', placeZoomBar);
 function loadDemo(d) {
     const doc = docFromJSON(JSON.stringify(demoVersion(d)));
     doc.meta.fileName = `${d.name} (demo)`;
+    if (d.name === START.demo) signPiece(doc.meta);
     openDoc(doc);
     BP_SOUND.play('disk');
     toast(`loaded the ${d.name} demo (undo to go back)`, null);
@@ -3042,6 +3045,7 @@ function snapshotScreen() {
 function canvasFocus() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
 
 function init() {
+    setupPreferences();
     setupSound();
     setupLogo();
     setupSmallScreen();

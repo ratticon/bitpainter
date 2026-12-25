@@ -78,7 +78,7 @@ Can't decide? Roll the die next to the list for a random one. Shift-click any sw
 
 - **FULL STEREO-FREE SOUND.** An AT power switch, fan and hard disk spin-up and a POST beep when you start, an IBM Model M clack on every key, an IntelliMouse click on every click, hard disk chatter when you save and floppy seeks when you export. Then the machine keeps humming quietly behind the case. The whole machine is synthesized live, no samples.
 - **Your desk, your volume.** The title screen has a switch to power on with sound or silently. The speaker in the corner has the volume and mute, a click on the spinning case fan switches the hum on or off, and it all remembers your choice.
-- **Preferences.** Under edit, preferences you decide how bitpainter starts (title screen or not, a fresh canvas or your last session) and switch the animations, the sound and the ambience on or off.
+- **Preferences.** Edit, preferences opens a config screen like the DOS programs had. Fill in your handle and your group once, and every new piece is signed with them. You also decide how bitpainter starts (title screen or not, a fresh canvas or your last session) and switch the animations, the sound and the ambience on or off.
 - **DEMOSCENE ENTRANCES.** Every picture you open arrives a different way, picked at random: glyph rain, characters rippling on a pond, a screen melt, a 2400 baud ANSI download, a fizzle fade, a mosaic that sharpens, or interlaced venetian blinds. No flashes, and reduced-motion settings skip them.
 - **A blinking block cursor in your browser tab,** so you can always find your way back to the studio.
 
@@ -153,6 +153,7 @@ css/bitpainter.css
 js/app.js           editor: rendering, tools, input, UI
 js/select.js        the select tool: move, copy, cut, paste
 js/menu.js          the title bar menus
+js/preferences.js   the preferences and their dialog
 js/startup.js       the title screen and the startup canvas's helping hand
 js/icons.js         the toolbar's pixel tiles and the palette die
 js/sound.js         the sound card: the machine's sounds, synthesized live with Web Audio

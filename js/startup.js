@@ -2,30 +2,6 @@
 // setupStartup() is called at the end of init() in app.js.
 'use strict';
 
-// ------------------------------------------------------------------ preferences (the menu is in menu.js)
-function readPref(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
-function writePref(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* ignore */ } }
-
-/** Transitions, melting, blinking. Until someone chooses, the system's reduced motion setting decides. */
-const screenEffects = {
-    choice: readPref('bitpainter.effects'),
-    get on() { return this.choice ? this.choice === '1' : !matchMedia('(prefers-reduced-motion: reduce)').matches; },
-    flip() { this.choice = this.on ? '0' : '1'; writePref('bitpainter.effects', this.choice); },
-};
-const stillMotion = () => !screenEffects.on;
-
-/** Start with the last session on the canvas instead of the startup canvas? Off, unless someone turns it on. */
-const reopenLast = {
-    on: readPref('bitpainter.reopen') === '1',
-    flip() { this.on = !this.on; writePref('bitpainter.reopen', this.on ? '1' : '0'); },
-};
-
-/** Does bitpainter start with a title screen? On, unless someone turned it off here or on the old welcome screen. */
-const titleAtStart = {
-    on: readPref('bitpainter.title') === 'show' || (readPref('bitpainter.title') !== 'skip' && readPref('bitpainter.splash') !== 'skip'),
-    flip() { this.on = !this.on; writePref('bitpainter.title', this.on ? 'show' : 'skip'); },
-};
-
 // ------------------------------------------------------------------ 1. the title screen
 // One of the title screens at random (the green ones, or BitPainter DOS in one of its colors), in whole screen pixels over the entire window.
 // INSERT COIN (or a click anywhere, or any key) starts; that click is also what browsers want before

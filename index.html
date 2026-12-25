@@ -21,6 +21,7 @@
     <script src="js/transitions.js?v=1.10.0"></script>
     <script src="js/bootscreens.js?v=1.10.0"></script>
     <script src="js/sheen.js?v=1.10.0"></script>
+    <script src="js/preferences.js?v=1.10.0" defer></script>
     <script src="js/startup.js?v=1.10.0" defer></script>
     <script src="js/select.js?v=1.10.0" defer></script>
     <script src="js/app.js?v=1.10.0" defer></script>
@@ -273,6 +274,21 @@
                 <button value="ok">ok</button>
                 <button value="cancel" formnovalidate>cancel</button>
             </div>
+        </form>
+    </dialog>
+    <dialog id="prefs-dlg" class="form-dlg" aria-labelledby="prefs-head" tabindex="-1">
+        <form method="dialog">
+            <div class="dlg-bar"><h2 id="prefs-head">preferences</h2><button aria-label="close" title="Close (Esc)">x</button></div>
+            <h3>sign new pieces with</h3>
+            <label><span><u>a</u>uthor</span> <input type="text" id="pref-author" maxlength="20" autocomplete="off" spellcheck="false"></label>
+            <label><span><u>g</u>roup</span> <input type="text" id="pref-group" maxlength="20" autocomplete="off" spellcheck="false"></label>
+            <h3>at startup</h3>
+            <label class="switch"><input type="checkbox" id="pref-title"> <span>start with a <u>t</u>itle screen</span></label>
+            <label class="switch"><input type="checkbox" id="pref-reopen"> <span>start with your <u>l</u>ast session</span></label>
+            <h3>sight and sound</h3>
+            <label class="switch"><input type="checkbox" id="pref-animations"> <span>a<u>n</u>imations</span></label>
+            <label class="switch"><input type="checkbox" id="pref-sound"> <span><u>s</u>ound</span></label>
+            <label class="switch"><input type="checkbox" id="pref-ambience"> <span>a<u>m</u>bience <small>fan and disk hum</small></span></label>
         </form>
     </dialog>
     <dialog id="name-dlg" class="form-dlg" aria-labelledby="name-head">

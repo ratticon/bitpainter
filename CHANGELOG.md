@@ -2,6 +2,12 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **New:** set your own author and group under edit, preferences, and every new piece starts signed with them.
+- **Changed:** new pieces and the startup canvas are no longer credited to ratticon / X0PTIS. They're unsigned until you fill in your own name. The demos keep their credits.
+- **Changed:** edit, preferences is now a config screen instead of a side menu. Every change counts at once, and an underlined letter flips its switch.
+
 ## 1.10.0 (2026-12-25)
 
 - **New:** a select tool (M). Drag a box, then drag it to move what's inside, hold Ctrl while dragging to leave a copy, nudge it with the arrow keys, or press Delete to wipe it. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste with all the colors, between pieces too. What you move or paste doesn't eat the art it passes over, and its blank cells are see-through unless you untick that.
