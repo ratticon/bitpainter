@@ -2,6 +2,10 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **New:** a proper icon and name when you add bitpainter to your phone's home screen. It used to get a plain letter.
+
 ## 1.12.0 (2026-12-26)
 
 - **New:** help, show me what you made opens a page on GitHub where you can post your art and see what others painted. It's a plain link: bitpainter still doesn't track anyone.
