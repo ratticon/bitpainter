@@ -296,7 +296,7 @@ function lines(out, name, t, { d, credit, sound, still, hover }) {
     const P = out.canvas.width, Q = out.canvas.height, s = Math.max(1, Math.floor(P / 280)), c = Math.max(1, Math.round(P * .7 / 88)), halo = 2 * d;
     const put = (str, x, y, k, col) => { for (const [a, b] of [[-halo, 0], [halo, 0], [0, -halo], [0, halo], [-halo, -halo], [halo, halo], [-halo, halo], [halo, -halo]]) text(out, str, x + a, y + b, '#000', 8, k); text(out, str, x, y, col, 8, k); };
     const game = name === 'city', bios = name.startsWith('bios'), str = bios ? 'Press  Enter  to Continue' : PROMPT[name];          // coins are for the games
-    const z = bios ? P * .86 / 200 : c, fh = bios ? 16 : 8, X = Math.round((P - str.length * 8 * z) / 2), Y = Q - 134 * d;
+    const z = bios ? Math.max(1, Math.floor(P * .86 / 200)) : c, fh = bios ? 16 : 8, X = Math.round((P - str.length * 8 * z) / 2), Y = Math.round(Q - 134 * d);   // whole pixels: part sizes left slivers between the letters' dots on iPhones
     if (bios || still || credit || t % 1 < .75) { if (!bios) for (const [a, b] of [[-halo, 0], [halo, 0], [0, -halo], [0, halo]]) text(out, str, X + a, Y + b, '#000', 8, z); text(out, str, X, Y, bios ? PAL[10] : PAL[14], fh, z); }
     if (bios) {                                                // Enter is drawn as a key that goes down and up, so it asks for a tap
         const down = credit || (!still && t % 1 >= .75), kx = Math.round(X + 50 * z), ky = Math.round(Y - 4 * z), kw = Math.round(52 * z), kh = Math.round(24 * z), lip = Math.round(4 * z), o = down ? lip : 0;
