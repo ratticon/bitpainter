@@ -21,43 +21,70 @@ function pieceCanvas(doc, skip = []) {
     return c;
 }
 function glyphBits(ctx, bits, f, code, color, px, py, s) {
+    const X = i => Math.round(px + i * s), Y = i => Math.round(py + i * s);   // sharp edges at part scales too
     ctx.fillStyle = color;
     for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
-        if (bits[code * f.h + y] & (0x80 >> x)) ctx.fillRect(px + x * s, py + y * s, s, s);
+        if (bits[code * f.h + y] & (0x80 >> x)) ctx.fillRect(X(x), Y(y), X(x + 1) - X(x), Y(y + 1) - Y(y));
     }
 }
 
 function titleLayout() {
     const d = dpr(), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
-    const s = Math.max(1, Math.floor(Math.min(w / 640, h / 400)));
-    return { d, w, h, s, x: Math.floor((w - 640 * s) / 2), y: Math.floor((h - 400 * s) / 2) };
+    const fit = Math.min(w / 640, h / 400), whole = Math.max(1, Math.floor(fit));
+    // Whole screen pixels, unless that leaves a phone's screen half empty: its pixels are too fine to see the difference.
+    const s = fit < 1 || (d >= 2 && whole < fit * 0.8) ? fit : whole;
+    const L = { d, w, h, s, x: Math.floor((w - 640 * s) / 2), y: Math.floor((h - 400 * s) / 2) };
+    // t: screen pixels per pixel of the text. The lines' places are in screen pixels.
+    Object.assign(L, { t: s, left: L.x, right: L.x + 640 * s, coin: L.y + 362 * s, sound: L.y + 388 * s, foot: L.y + 388 * s });
+    if (w < 600 * d && h > w * 1.2) {                          // upright phone: the art across the screen, bigger text under it
+        const t = L.t = Math.max(1, Math.floor(w / 280)), art = 368 * s;
+        L.foot = h - 8 * t - 36 * d;                           // clear of the home bar
+        L.y = Math.max(0, Math.floor((L.foot - art - 60 * t) / 2));
+        L.coin = Math.floor(L.y + art + 14 * t); L.sound = L.coin + 36 * t;
+        L.left = 0; L.right = w;
+    }
+    return L;
+}
+
+/** The art at the layout's scale. Part scales shrink a whole-scale copy, which keeps the pixels even. */
+function titleArt(s) {
+    if (s === Math.floor(s)) return title.art;
+    const k = Math.ceil(s);
+    if (title.big && title.big.of === title.art && title.big.k === k) return title.big.c;
+    const c = document.createElement('canvas'), ctx = c.getContext('2d');
+    c.width = 640 * k; c.height = 400 * k;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(title.art, 0, 0, c.width, c.height);
+    title.big = { of: title.art, k, c };
+    return c;
 }
 
 function drawTitle() {
     const L = titleLayout(), c = $('title').querySelector('canvas'), ctx = c.getContext('2d');
     if (c.width !== L.w || c.height !== L.h) { c.width = L.w; c.height = L.h; }
-    ctx.imageSmoothingEnabled = false;
+    const art = titleArt(L.s);
+    ctx.imageSmoothingEnabled = art !== title.art; ctx.imageSmoothingQuality = 'high';
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, L.w, L.h);
-    ctx.drawImage(title.art, L.x, L.y, 640 * L.s, 400 * L.s);
+    ctx.drawImage(art, L.x, L.y, 640 * L.s, 400 * L.s);
     const f = BP_FONTS['IBM CGA 8x8'], bits = decodeFont(f.data), map = uniMap('IBM CGA 8x8');
-    /** Text at art pixels, k times the normal size; returns its box. inverse: lit up. */
+    /** Text at screen pixels, k times the normal size; returns its box. inverse: lit up. */
     const text = (str, x, y, k, color, inverse) => {
-        const s = L.s, box = { x: L.x + x * s, y: L.y + y * s, w: str.length * 8 * k * s, h: 8 * k * s };
+        const s = L.t, box = { x, y, w: str.length * 8 * k * s, h: 8 * k * s };
         if (inverse) { ctx.fillStyle = color; ctx.fillRect(box.x - 8 * s, box.y - 3 * s, box.w + 16 * s, box.h + 5 * s); }
         [...str].forEach((ch, i) => glyphBits(ctx, bits, f, map.get(ch) ?? 32, inverse ? '#000' : color, box.x + i * 8 * k * s, box.y, k * s));
         return box;
     };
     const [wet, gray] = [title.colors[14], title.colors[7]];
     const lit = title.hover === 'coin' && !title.credit;
-    const coin = 'INSERT COIN', cx = (640 - coin.length * 16) / 2;
-    if (lit || title.credit || title.blink % 4 !== 3) text(coin, cx, 362, 2, wet, lit);
-    place($('title-coin'), { x: L.x + (cx - 8) * L.s, y: L.y + 359 * L.s, w: (coin.length * 16 + 16) * L.s, h: 21 * L.s });
-    text('(C) 1993 X0PTIS', 16, 388, 1, gray);
-    text('CREDIT 0' + title.credit, 552, 388, 1, title.credit ? wet : gray);
-    const sound = `♪ SOUND ${title.sound ? 'ON' : 'OFF'}`, sx = 320 - 5 * 8;
-    place($('title-sound'), text(sound, sx, 388, 1, title.hover === 'sound' ? wet : title.sound ? title.colors[15] : gray));
+    const coin = 'INSERT COIN', mid = (L.left + L.right) / 2, cx = mid - coin.length * 8 * L.t;
+    if (lit || title.credit || title.blink % 4 !== 3) text(coin, cx, L.coin, 2, wet, lit);
+    place($('title-coin'), { x: cx - 8 * L.t, y: L.coin - 3 * L.t, w: (coin.length * 16 + 16) * L.t, h: 21 * L.t });
+    text('(C) 1993 X0PTIS', L.left + 16 * L.t, L.foot, 1, gray);
+    text('CREDIT 0' + title.credit, L.right - 88 * L.t, L.foot, 1, title.credit ? wet : gray);
+    const sound = `♪ SOUND ${title.sound ? 'ON' : 'OFF'}`;
+    place($('title-sound'), text(sound, mid - 5 * 8 * L.t, L.sound, 1, title.hover === 'sound' ? wet : title.sound ? title.colors[15] : gray));
     function place(b, r) {
-        const m = b.id === 'title-sound' ? 6 * L.s : 0;       // a bit of room round the small one
+        const m = b.id === 'title-sound' ? (L.sound === L.foot ? 6 : 10) * L.t : 0;       // a bit of room round the small one
         Object.assign(b.style, { left: (r.x - m) / L.d + 'px', top: (r.y - m) / L.d + 'px', width: (r.w + 2 * m) / L.d + 'px', height: (r.h + 2 * m) / L.d + 'px' });
     }
 }
@@ -118,7 +145,7 @@ function meltTitle(done) {
     const old = document.createElement('canvas');
     old.width = c.width; old.height = c.height; old.getContext('2d').drawImage(c, 0, 0);
     box.classList.add('melting');                              // clicks already reach the editor
-    const sw = 2 * L.s, n = Math.ceil(c.width / sw), offs = [];
+    const px = Math.round(L.s), sw = 2 * px, n = Math.ceil(c.width / sw), offs = [];
     let o = Math.random() * 0.25;
     for (let i = 0; i < n; i++) { o = Math.max(0, Math.min(0.3, o + (Math.random() - 0.5) * 0.07)); offs.push(o); }
     const t0 = performance.now(), T = 1.0;
@@ -127,7 +154,7 @@ function meltTitle(done) {
         if (t >= 1) { done(); return; }
         ctx.clearRect(0, 0, c.width, c.height);
         for (let i = 0; i < n; i++) {
-            const p = Math.max(0, Math.min(1, (t - offs[i]) / 0.7)), dy = Math.round(p * p * c.height / L.s) * L.s;
+            const p = Math.max(0, Math.min(1, (t - offs[i]) / 0.7)), dy = Math.round(p * p * c.height / px) * px;
             if (dy < c.height) ctx.drawImage(old, i * sw, 0, sw, c.height - dy, i * sw, dy, sw, c.height - dy);
         }
         requestAnimationFrame(tick);

@@ -3006,13 +3006,15 @@ function setupSound() {
     BP_SOUND.bootOnLoad();   // power on now if the browser allows audio before a click
 }
 
-/** The "screen too small" note (CSS decides when it shows); "try it anyway" puts it away for this visit. */
+/** The "screen too small" note (CSS decides when it shows); "try it anyway" puts it away for good.
+ *  Opened from the home screen it never shows: whoever put the app there knows. */
 function setupSmallScreen() {
     const ok = () => document.documentElement.classList.add('small-ok');
-    try { if (sessionStorage.getItem('bitpainter.small') === 'ok') ok(); } catch (e) { /* ignore */ }
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) ok();
+    try { if (localStorage.getItem('bitpainter.small') === 'ok') ok(); } catch (e) { /* ignore */ }
     $('small-anyway').addEventListener('click', () => {
         ok();
-        try { sessionStorage.setItem('bitpainter.small', 'ok'); } catch (e) { /* ignore */ }
+        try { localStorage.setItem('bitpainter.small', 'ok'); } catch (e) { /* ignore */ }
         // the editor was hidden until now, so it has to measure itself again
         startPanel(); drawGlyphPicker(); setZoom(fitZoom()); centerView(); renderAll();
         if (!$('title').hidden) { drawTitle(); $('title-coin').focus({ preventScroll: true }); }
