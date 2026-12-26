@@ -6,7 +6,8 @@
 // One of the title screens at random (the green ones, or BitPainter DOS in one of its colors), in whole screen pixels over the entire window.
 // INSERT COIN (or a click anywhere, or any key) starts; that click is also what browsers want before
 // they allow sound. The switch in the bottom line chooses sound or silence.
-const title = { art: null, colors: null, sound: true, credit: 0, blink: 0, hover: '', timer: 0, last: '' };
+// Upright phones get title screens of their own, moving ones that fill the screen: js/phonetitles.js.
+const title = { art: null, colors: null, sound: true, credit: 0, blink: 0, hover: '', timer: 0, last: '', phone: null, t0: 0 };
 
 /** A piece as a canvas, one art pixel per pixel, without the lines in skip. */
 function pieceCanvas(doc, skip = []) {
@@ -60,6 +61,7 @@ function titleArt(s) {
 }
 
 function drawTitle() {
+    if (title.phone) { drawPhoneTitle(); return; }
     const L = titleLayout(), c = $('title').querySelector('canvas'), ctx = c.getContext('2d');
     if (c.width !== L.w || c.height !== L.h) { c.width = L.w; c.height = L.h; }
     const art = titleArt(L.s);
@@ -89,9 +91,42 @@ function drawTitle() {
     }
 }
 
+/** A phone's title screen, at this moment. While its picture is still loading the screen is black. */
+function drawPhoneTitle() {
+    const c = $('title').querySelector('canvas'), ctx = c.getContext('2d'), d = dpr(), k = Math.min(3, d) / d;
+    const w = Math.round(innerWidth * d * k), h = Math.round(innerHeight * d * k), p = title.phone;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    if (!p.draw) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); return; }
+    const still = stillMotion(), t = still ? p.end : Math.max(0, (performance.now() - title.t0) / 1000);
+    const at = p.draw(ctx, t, { d: d * k, credit: title.credit, sound: title.sound, still, hover: title.hover });
+    for (const [id, r] of [['title-coin', at.coin], ['title-sound', at.sound]]) {
+        Object.assign($(id).style, { left: r.x / d / k + 'px', top: r.y / d / k + 'px', width: r.w / d / k + 'px', height: r.h / d / k + 'px' });
+    }
+}
+
+/** Any of the phone's title screens but the last one. Without a network, one that needs no picture. */
+async function startPhoneTitle(name) {
+    const mine = title.phone = { name }, box = $('title');
+    drawTitle();
+    let p;
+    try { p = await BP_PHONE.open(name); } catch (e) { BP_LOG('title', name, String(e)); p = await BP_PHONE.open('rain'); }
+    if (title.phone !== mine || box.hidden || title.credit) return;
+    title.phone = p; title.t0 = performance.now();
+    $('title-coin').setAttribute('aria-label', p.prompt + ': start painting');
+    drawTitle();
+    if (stillMotion()) return;
+    const tick = () => {
+        if (title.phone !== p || box.hidden || title.credit) return;
+        if (document.documentElement.classList.contains('booting') || getComputedStyle($('small-screen')).display !== 'none') title.t0 = performance.now();   // nobody sees it yet
+        else drawTitle();
+        requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+}
+
 /** Any title screen but the last one shown, also after a reload. */
-function pickTitle() {
-    const KEY = 'bitpainter.lastTitle', all = BP_DEMOS.filter(d => d.title || d.name === 'BitPainter DOS');
+function pickTitle(all = BP_DEMOS.filter(d => d.title || d.name === 'BitPainter DOS')) {
+    const KEY = 'bitpainter.lastTitle';
     let last = title.last;
     try { last = localStorage.getItem(KEY) || last; } catch (e) { /* ignore */ }
     const rest = all.filter(d => d.name !== last), pick = rest[Math.floor(Math.random() * rest.length)];
@@ -101,15 +136,21 @@ function pickTitle() {
 }
 
 function showTitle() {
-    const demo = pickTitle(), doc = docFromJSON(JSON.stringify(demoVersion(demo)));
+    const phone = BP_PHONE.fits();
     let heard = null;
     try { heard = localStorage.getItem('bitpainter.sound'); } catch (e) { /* ignore */ }
-    Object.assign(title, { art: pieceCanvas(doc, [46, 47, 48, 49]), colors: doc.meta.palette, sound: heard !== '0', credit: 0, blink: 0, hover: '' });
+    Object.assign(title, { sound: heard !== '0', credit: 0, blink: 0, hover: '', phone: null });
+    if (!phone) {
+        const doc = docFromJSON(JSON.stringify(demoVersion(pickTitle())));
+        Object.assign(title, { art: pieceCanvas(doc, [46, 47, 48, 49]), colors: doc.meta.palette });
+        $('title-coin').setAttribute('aria-label', 'Insert coin: start painting');
+    }
     const box = $('title');
     box.classList.remove('melting');
     box.hidden = false;
     clearInterval(title.timer);
-    if (!stillMotion()) title.timer = setInterval(() => { title.blink++; drawTitle(); }, 250);
+    if (phone) startPhoneTitle(pickTitle(BP_PHONE.NAMES.map(name => ({ name }))).name);
+    else if (!stillMotion()) title.timer = setInterval(() => { title.blink++; drawTitle(); }, 250);
     labelSound(); drawTitle();
     document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (!box.hidden) $('title-coin').focus({ preventScroll: true }); })));
 }
@@ -131,7 +172,7 @@ function insertCoin() {
     clearInterval(title.timer);
     BP_SOUND.enabled = title.sound;
     if (window.drawSoundIcon) drawSoundIcon();
-    if (title.sound) { BP_SOUND.play('coin'); BP_SOUND.announce(); }
+    if (title.sound) { BP_SOUND.play(title.phone && title.phone.name !== 'city' ? 'enter' : 'coin'); BP_SOUND.announce(); }
     drawTitle();
     canvasFocus();
     const done = () => { box.hidden = true; BP_SOUND.boot(); startGhost(); };
@@ -145,7 +186,7 @@ function meltTitle(done) {
     const old = document.createElement('canvas');
     old.width = c.width; old.height = c.height; old.getContext('2d').drawImage(c, 0, 0);
     box.classList.add('melting');                              // clicks already reach the editor
-    const px = Math.round(L.s), sw = 2 * px, n = Math.ceil(c.width / sw), offs = [];
+    const px = Math.max(1, Math.round(L.s)), sw = 2 * px, n = Math.ceil(c.width / sw), offs = [];
     let o = Math.random() * 0.25;
     for (let i = 0; i < n; i++) { o = Math.max(0, Math.min(0.3, o + (Math.random() - 0.5) * 0.07)); offs.push(o); }
     const t0 = performance.now(), T = 1.0;
@@ -215,7 +256,13 @@ function setupStartup() {
         $(id).addEventListener('focus', () => { if ($(id).matches(':focus-visible') && name === 'sound') { title.hover = name; drawTitle(); } });
         $(id).addEventListener('blur', () => { title.hover = ''; if (!title.credit) drawTitle(); });
     }
-    window.addEventListener('resize', () => { if (!box.hidden && !title.credit) drawTitle(); });
+    window.addEventListener('resize', () => {
+        if (box.hidden || title.credit) return;
+        const p = title.phone;
+        if (BP_PHONE.fits() !== !!p) showTitle();              // turned on its side, or upright again
+        else if (p && p.draw && p.rows !== BP_PHONE.rowsNow()) startPhoneTitle(p.name);
+        else drawTitle();
+    });
     // any key inserts the coin, S flips the sound; keys don't reach the editor while this is up
     window.addEventListener('keydown', e => {
         if (box.hidden || title.credit || getComputedStyle($('small-screen')).display !== 'none') return;

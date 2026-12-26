@@ -2,11 +2,13 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.13.0 (2026-12-27)
 
+The first of a series of updates for phones.
+
+- **New:** phones get title screens of their own. They fill the whole upright screen, they move, and a different one greets you each time. Tap anywhere to start. Edit, preferences turns them off, like the big ones.
 - **Changed:** the "screen too small" note no longer shows when bitpainter is opened from the home screen. In a browser, "try it anyway" now puts it away for good, not just for that visit.
 - **Fixed:** opened from an iPhone's home screen, the title bar is no longer blurred.
-- **Changed:** on a phone, the title screen fills the width of the screen, with bigger text under it.
 - **Fixed:** on a phone, the boxes in the save, rename and canvas setup windows no longer run off the right edge, and their buttons no longer touch.
 
 ## 1.12.1 (2026-12-26)
