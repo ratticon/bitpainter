@@ -4,7 +4,9 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 
 ## Unreleased
 
+- **New:** help, show me what you made opens a page on GitHub where you can post your art and see what others painted. It's a plain link: bitpainter still doesn't track anyone.
 - **Fixed:** the "how 2 paint" list on the startup canvas said right-click erases. It now says background, which is what it paints since 1.11.0.
+- **Fixed:** on a phone, the menus on the right no longer run off the edge of the screen.
 
 ## 1.11.0 (2026-12-25)
 

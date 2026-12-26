@@ -51,6 +51,7 @@ const MENUS = {
     ],
     help: [
         ['manual', () => $('manual-link').click(), 'GitHub'],
+        ['show me what you made', () => window.open('https://github.com/ratticon/bitpainter/discussions/categories/show-and-tell', '_blank', 'noopener,noreferrer'), 'GitHub'],
         ['title screen', () => showTitle()],
         ['about', () => $('about').showModal()],
     ],
@@ -107,6 +108,9 @@ function openMenu(m, focusFirst) {
     current = m;
     refresh(m.drop);
     m.drop.hidden = false; m.top.setAttribute('aria-expanded', 'true');
+    m.drop.style.left = '';
+    const r = m.drop.getBoundingClientRect(), wide = Math.min(r.right - innerWidth + 4, r.left - 4);   // too wide for a phone: left to fit
+    if (wide > 0) m.drop.style.left = `${-wide / (r.width / m.drop.offsetWidth)}px`;
     (focusFirst ? m.drop.querySelector('button:not(:disabled)') : m.top).focus();
 }
 function hide(m) { closeSubs(m.drop); m.drop.hidden = true; m.top.setAttribute('aria-expanded', 'false'); }
