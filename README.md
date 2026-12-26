@@ -172,6 +172,7 @@ fonts/              bitpainter-vga.woff2 / .ttf, the webfont as files; NOTICE.md
 tools/fonts/        build_fonts.py: rebuilds charsets.js, glyphnames.js, fonts.js and webfont.js from the original fonts
 tools/demo-art/     the demo artworks: generator scripts and hand-finished .json pieces
 favicon.png         the tab icon (favicon-off.png is its blink)
+icon-*.png          the home screen icons (also apple-touch-icon.png), drawn by tools/icons; manifest.webmanifest names them
 docs/               the README screenshot
 audio/              a few short recordings
 tests/              node tests/formats.test.js
