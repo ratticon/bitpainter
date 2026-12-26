@@ -214,7 +214,7 @@ function placeScreen(force) {
  *  preview, even when it fits on screen. Keeps the view where it was. */
 function padStage() {
     const stage = $('stage'), wrap = $('canvas-wrap');
-    const px = Math.round(stage.clientWidth * 0.6), py = Math.round(stage.clientHeight * 0.6);
+    const px = Math.round(stage.clientWidth * 0.6), py = Math.round(stage.clientHeight * (phone.on ? 0.8 : 0.6));   // small art sits near the top of a tall phone
     const ox = parseFloat(wrap.style.marginLeft) || 0, oy = parseFloat(wrap.style.marginTop) || 0;
     if (px === ox && py === oy) return;
     wrap.style.margin = `${py}px ${px}px`;
@@ -382,11 +382,13 @@ function setPreviewDock(on) {
 /** Docked in a folded panel, the preview is out of sight even when it's on. */
 const previewShown = () => previewOn && (panelOpen || !previewDocked);
 function togglePreview() {
+    if (phone.on) return phone.flip('preview');
     const on = !previewShown();
     if (on && previewDocked && !panelOpen) setPanelOpen(true);
     setPreview(on);
 }
 function togglePreviewDock() {
+    if (phone.on) return phone.flip('preview');   // it has no room to float
     setPreviewDock(!previewDocked);
     if (previewDocked && !panelOpen) setPanelOpen(true);
 }
@@ -937,7 +939,8 @@ overlay.addEventListener('pointerdown', e => {
 });
 
 function startTool(e, p) {
-    const secondary = e.button === 2, erase = secondary && e.shiftKey;
+    const as = phone.finger();   // on a phone, a finger can stand in for the right button
+    const secondary = e.button === 2 || !!as, erase = secondary && (e.shiftKey || as === 'erase');
     if (e.altKey || state.tool === 'pick') { pickFrom(p.x, p.y); return; }
 
     if (state.tool === 'text') {
@@ -1464,7 +1467,7 @@ function moveTextCursor(dx, dy) {
 }
 
 function isFormField(el) {
-    return el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA');
+    return el && el.id !== 'phone-keys' && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA');
 }
 
 document.addEventListener('keydown', e => {
@@ -1786,12 +1789,13 @@ $('rect-filled').addEventListener('change', e => { e.target.blur(); syncOptions(
 // font pixel, so glyphs blur and spacing goes uneven. Zooming the text areas (header, side panel,
 // status bar, pop-ups) by ceil(dpr)/dpr makes it a whole 2 screen pixels per font pixel.
 // The canvas area and toolbar tiles are not zoomed: they do their own pixel snapping.
-const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#options-row', '#pattern-list', '#rect-list', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#prefs-dlg', '#about', '#zoom-bar'];
+const UI_ZOOMED = ['header', '#panel', '#mini', '#panel-tab span', '#status', '#options-row', '#pattern-list', '#rect-list', '#toast', '#confirm', '#name-dlg', '#canvas-dlg', '#prefs-dlg', '#about', '#zoom-bar', '#phone-bar'];
 let uiZoom = 1;
 function applyUiZoom() {
     const d = dpr();
     uiZoom = Math.max(1, Math.ceil(d - 0.001)) / d;
     for (const sel of UI_ZOOMED) { const el = document.querySelector(sel); if (el) el.style.zoom = uiZoom === 1 ? '' : uiZoom; }
+    document.documentElement.style.setProperty('--ui', uiZoom);
     snapUi();
     placeZoomBar();
     if (window.drawSoundIcon) drawSoundIcon();
@@ -1847,6 +1851,7 @@ function setPanelOpen(on) {
     placeZoomBar();
 }
 function togglePanel() {
+    if (phone.on) return phone.flip('glyphs');
     setPanelOpen(!panelOpen);
     try { localStorage.setItem('bitpainter.panel', panelOpen ? '1' : '0'); } catch (e) { /* ignore */ }
 }
@@ -1854,6 +1859,7 @@ $('panel-tab').addEventListener('click', togglePanel);
 /** MORE, under the folded bar's glyphs: opens the panel at the full glyph picker. */
 $('mini-more').addEventListener('click', () => {
     togglePanel();
+    if (phone.on) return;
     const sec = $('glyph-section');
     if (sec.classList.contains('collapsed')) sec.querySelector('h2').click();
     sec.scrollIntoView({ block: 'nearest' });
@@ -1861,6 +1867,7 @@ $('mini-more').addEventListener('click', () => {
 /** How the panel starts: the way you last left it, else open, but folded where the "screen too small"
  *  note shows (the same test as in the CSS), so a phone has room for the art. */
 function startPanel() {
+    if (phone.on) return setPanelOpen(false);
     let saved = null;
     try { saved = localStorage.getItem('bitpainter.panel'); } catch (e) { /* ignore */ }
     const small = matchMedia('(max-width: 900px), (max-height: 500px), (pointer: coarse) and (not (any-pointer: fine))').matches;
@@ -1956,8 +1963,10 @@ function drawToolTiles() {
         }
         let name = b.dataset.tool;
         if (name === 'rect' && $('rect-filled').checked && $('rect-style').value !== 'sparkle') name = 'rectFilled';
-        drawToolTile(c, name, b.dataset.key, b.dataset.tool === state.tool, pal()[state.fg]);
+        const on = b.dataset.tool === state.tool;
+        drawToolTile(c, name, phone.on ? '' : b.dataset.key, on, pal()[state.fg], phone.tileScale());
         snapToDevicePixels(c);
+        if (phone.on && on) phone.toolTile(name);
     });
 }
 
@@ -1979,6 +1988,7 @@ function setTool(t) {
     overlay.style.cursor = t === 'text' ? 'text' : 'crosshair';
     renderOverlay();
     updateStatus();
+    phone.toolChanged();
 }
 
 function setZoom(z, clientX, clientY) {
@@ -2016,6 +2026,7 @@ function onWheelZoom(e) {
 
 /** The biggest whole zoom (1x to 8x) at which the whole canvas fits in the stage with a margin round it. */
 function fitZoom() {
+    if (phone.on) return phone.fitZoom();
     const stage = $('stage'), d = dpr(), { w, h } = state.doc;
     const bar = $('zoom-bar').offsetHeight * uiZoom + 12;                  // keep clear of the zoom buttons
     const room = { w: stage.clientWidth - 2 * 32, h: stage.clientHeight - 2 * 6 - bar };
@@ -2032,6 +2043,7 @@ function centerView() {
     // a piece taller than the view starts at its top, the way you'd read it, not halfway down
     const wrap = $('canvas-wrap'), wr = wrap.getBoundingClientRect(), sr = stage.getBoundingClientRect();
     if (wr.height > sr.height - 2 * 6) stage.scrollTop += wr.top - sr.top - 6;
+    if (phone.on) phone.placeArt();
     snapToDevicePixels(wrap);
     placeScreen();
     requestAnimationFrame(followPreview);   // after the preview has taken the new piece's size
@@ -2051,7 +2063,8 @@ function fillPalette(box) {
         s.title = `${i}: ${c}${ice ? ' (bright: as background this needs iCE colors)' : ''}  ·  shift-click to edit`;
         s.addEventListener('click', e => {
             if (e.shiftKey) return editSwatch(i, s);
-            state.fg = i; updateBrushUI();
+            if (phone.on && phone.aim === 'bg') state.bg = i; else state.fg = i;
+            updateBrushUI();
         });
         s.addEventListener('contextmenu', e => { e.preventDefault(); state.bg = i; updateBrushUI(); });
         box.appendChild(s);
@@ -2094,8 +2107,21 @@ function noteGlyph(code) {
     }
     drawMini();
 }
+/** The buttons of the recent glyphs, made once: the folded bar on a desktop and the row on a phone share them. */
+function miniButtons() {
+    const box = $('mini-glyphs');
+    while (box.children.length < RECENT_MAX) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.appendChild(document.createElement('canvas'));
+        b.addEventListener('click', e => { chooseGlyph(+b.dataset.code); if (e.detail) b.blur(); });
+        box.appendChild(b);
+    }
+    return [...box.children];
+}
 /** Sizes the bar like the toolbar's tiles, and shows as many of the recent glyphs as fit under the swatches. */
 function drawMini() {
+    if (phone.on) return phone.drawGlyphs();
     if (panelOpen) return;
     const bar = $('mini'), box = $('mini-glyphs'), d = dpr(), s = Math.max(1, Math.round(2 * d)), px = v => v * s / d / uiZoom;
     bar.style.setProperty('--mini-w', px(TILE_W) + 'px');
@@ -2106,15 +2132,9 @@ function drawMini() {
         - more.offsetHeight - parseFloat(getComputedStyle(more).marginTop);   // MORE always stays in view
     const n = 2 * Math.max(1, Math.floor((room + px(2) + 0.5) / px(h + 2)));
     const list = recentList(), shown = new Set(list.slice().sort((a, b) => b.used - a.used).slice(0, n));
-    while (box.children.length < RECENT_MAX) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.appendChild(document.createElement('canvas'));
-        b.addEventListener('click', e => { chooseGlyph(+b.dataset.code); if (e.detail) b.blur(); });
-        box.appendChild(b);
-    }
+    const buttons = miniButtons();
     const glyphs = list.filter(g => shown.has(g)), fg = pickerFg();
-    [...box.children].forEach((b, i) => {
+    buttons.forEach((b, i) => {
         b.hidden = i >= glyphs.length;
         if (b.hidden) return;
         const code = glyphs[i].code, on = code === state.glyph, c = b.firstElementChild, ctx = c.getContext('2d');
@@ -2136,7 +2156,7 @@ $('mini').addEventListener('scroll', () => document.querySelectorAll('#mini canv
 
 const glyphCanvas = $('glyphs');
 /** Screen pixels per font pixel in the glyph picker: the same as the canvas at its default 2x zoom. */
-const pickerScale = () => Math.max(2, Math.round(dpr() >= 2 ? dpr() : 2));
+const pickerScale = () => phone.on ? phone.pickerScale() : Math.max(2, Math.round(dpr() >= 2 ? dpr() : 2));
 
 /** The picker lays the 256 glyphs out 32 wide when the panel has room (8 rows, no scrolling), else 16. */
 let pickerCols = 16;
@@ -2665,7 +2685,7 @@ $('affect-fg').addEventListener('change', e => { state.affect.fg = e.target.chec
 $('affect-bg').addEventListener('change', e => { state.affect.bg = e.target.checked; syncOptions(); renderOverlay(); });
 $('zoom-out').addEventListener('click', e => { setZoom(Math.max(1, state.zoom - 1)); e.currentTarget.blur(); });
 $('zoom-in').addEventListener('click', e => { setZoom(Math.min(8, state.zoom + 1)); e.currentTarget.blur(); });
-$('zoom-reset').addEventListener('click', e => { setZoom(1); e.currentTarget.blur(); });
+$('zoom-reset').addEventListener('click', e => { if (phone.on) { setZoom(fitZoom()); centerView(); } else setZoom(1); e.currentTarget.blur(); });
 /** Keeps the zoom buttons in the bottom-right corner of the canvas area, clear of the scrollbars. */
 function placeZoomBar() {
     const bar = $('zoom-bar'), st = $('stage'), r = st.getBoundingClientRect();
@@ -3007,10 +3027,11 @@ function setupSound() {
 }
 
 /** The "screen too small" note (CSS decides when it shows); "try it anyway" puts it away for good.
- *  Opened from the home screen it never shows: whoever put the app there knows. */
+ *  Opened from the home screen it never shows: whoever put the app there knows. Nor on phones held upright,
+ *  which have a layout of their own (js/phone.js). */
 function setupSmallScreen() {
     const ok = () => document.documentElement.classList.add('small-ok');
-    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) ok();
+    if (phone.on || navigator.standalone || matchMedia('(display-mode: standalone)').matches) ok();
     try { if (localStorage.getItem('bitpainter.small') === 'ok') ok(); } catch (e) { /* ignore */ }
     $('small-anyway').addEventListener('click', () => {
         ok();
@@ -3074,6 +3095,7 @@ function init() {
     setupPreferences();
     setupSound();
     setupLogo();
+    setupPhone();
     setupSmallScreen();
     setupFavicon();
     setupPanelSections();
@@ -3093,6 +3115,7 @@ function init() {
     setPreview(showPreview);
     if (previewDocked) setPreviewDock(true);
     applyUiZoom();
+    if (phone.on) foldPhone(phone.folded);
     startPanel();
     new ResizeObserver(() => snapUi()).observe(document.querySelector('main'));
     // the stage also changes size without a window resize (docked preview widening the panel, folding)

@@ -1,0 +1,125 @@
+/* The phone layout: the art on top, everything else under it at the thumbs. js/phone.js puts the class "phone" on
+   the page where it's used (narrow touch screens), so nothing here touches the desktop. --ui is the interface's own
+   zoom (uiZoom in js/app.js): lengths measured on the screen are divided by it inside the zoomed parts. */
+#phone-bar, #phone-finger, #phone-tabs { display: none; }
+#phone-keys { display: none; }
+html.phone #phone-keys { display: block; position: fixed; width: 1px; height: 20px; padding: 0; border: 0; opacity: 0; font-size: 16px; pointer-events: none; }
+#phone-lens { position: fixed; z-index: 40; pointer-events: none; border: 1px solid var(--green); box-shadow: 0 4px 12px #000; }
+#phone-lens[hidden] { display: none; }
+
+/* ------------------------------------------------ the art on top, everything else at the thumbs */
+html.phone, html.phone body { overflow: hidden; overscroll-behavior: none; }
+html.phone body { display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.phone main { display: contents; }
+html.phone header { order: 1; flex: none; min-height: 36px; }
+html.phone #menus .top { padding-top: 8px; padding-bottom: 8px; }
+html.phone header .drop button { padding-top: 7px; padding-bottom: 7px; }
+html.phone #stage { order: 2; flex: 1; min-height: 0; scrollbar-width: none; }
+html.phone #stage::-webkit-scrollbar { display: none; }
+html.phone #options-row { order: 3; flex: none; height: auto; border-top: 1px solid #333; }
+html.phone #status, html.phone #panel-tab, html.phone #mini hr { display: none; }
+html.phone #toast { bottom: auto; top: 48px; width: max-content; max-width: 92vw; z-index: 90; }
+html.phone #zoom-bar button { min-width: 40px; height: 32px; }
+html.phone #undo-redo button { width: 42px; }
+/* every option in sight: they wrap onto a second or third line, nothing scrolls sideways */
+html.phone #tool-options { flex-wrap: wrap; overflow: visible; padding: 3px 8px; gap: 0 14px; }
+html.phone #tool-options .opts { flex: 0 1 auto; flex-wrap: wrap; gap: 0 14px; min-height: 36px; }
+html.phone #tool-options .opts .say { white-space: normal; }
+html.phone #tool-options .seg { min-height: 36px; }
+html.phone #tool-options .opts[data-for=select] .seg button:first-of-type { margin-left: 0; }
+html.phone #tool-options h2 { display: none; }                       /* the lit tile says it */
+html.phone #tool-options .seg button, html.phone #tool-options select, html.phone .gallery-button { height: 32px; min-width: 34px; }
+html.phone #tool-options label { min-height: 36px; }
+html.phone #tool-options #affects { flex: 1 0 100%; height: 36px; padding: 0; border: 0; }
+html.phone #affect-say { display: none; }
+html.phone .gallery { left: 0 !important; right: 0; top: auto !important; bottom: var(--gal, 200px); grid-template-columns: repeat(4, 1fr); padding: 4px; gap: 0; }
+html.phone .gallery canvas { zoom: .66667; }
+html.phone .gallery { max-height: calc(100% - 36px - var(--gal, 200px)); overflow-y: auto; }
+html.phone .gallery button { padding: 5px 0; }
+
+/* the finger as the other mouse button */
+html.phone #phone-finger { display: flex; flex-direction: column; gap: 3px; }
+#phone-finger button { flex: 1; padding: 0 3px; background: #000; color: #ccc; border: 1px solid #444; }
+#phone-finger button.on { background: var(--green); color: #000; border-color: var(--green); }
+#phone-finger button:disabled { opacity: .35; }
+/* the chip the swatches fill */
+html.phone .chips-bg .bg-chip, html.phone :not(.chips-bg) > .fg-chip { outline: 2px solid var(--green); outline-offset: 1px; }
+html.phone .chips-bg .bg-chip { z-index: 2; }
+
+/* the big sheet: the side panel, one part at a time */
+html.phone main #panel { display: none; }
+html.phone[data-sheet=glyphs] main #panel, html.phone[data-sheet=colors] main #panel, html.phone[data-sheet=preview] main #panel, html.phone[data-sheet=info] main #panel {
+    display: flex; position: fixed; z-index: 55; left: 0; right: 0; bottom: calc(var(--sheet-bottom, 0px) / var(--ui));
+    width: auto !important; max-width: none !important; height: auto !important; max-height: 62%; transform: none !important;
+    padding: 0 12px 12px; border-top: 1px solid var(--green); box-shadow: 0 -8px 24px #000;
+}
+html.phone #phone-tabs { display: flex; order: -1; flex: none; margin: 0 -12px 10px; background: #000; position: sticky; top: 0; z-index: 3; }
+#panel #phone-tabs button { flex: 1; height: 40px; padding: 0; border: 0; border-bottom: 1px solid #333; color: var(--text); }
+#panel #phone-tabs button.on { background: var(--green); color: #000; }
+#panel #phone-tabs button:last-child { flex: 0 0 48px; border-left: 1px solid #333; color: var(--green); }
+html.phone #panel > section, html.phone #panel > section#glyph-section, html.phone #panel > #preview-box, html.phone #preview-stub { display: none; }
+html.phone[data-sheet=glyphs] #panel > section#glyph-section { display: flex; min-height: 0; margin: 0; flex: 1 1 auto; }
+html.phone[data-sheet=colors] #panel > #sec-colors, html.phone[data-sheet=info] #panel > #sec-info { display: block; margin: 0; }
+html.phone[data-sheet=preview] #panel > #preview-box { display: block; margin: 0 auto 0 0; }
+html.phone #panel section.collapsed > :not(h2) { display: revert !important; }
+html.phone #panel h2 { display: none; }
+html.phone #glyph-scroll { overscroll-behavior: contain; }
+html.phone #preview-box .preview-head { display: none; }
+html.phone #preview-box.docked #preview-scroll { max-height: 46vh; }
+html.phone #panel .swatch { height: 38px; }
+html.phone #panel select, html.phone #panel input[type=text], html.phone #pal-button { height: 36px; }
+html.phone #pal-button::after { top: 12px; }
+html.phone #pal-list { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(var(--sheet-bottom, 0px) / var(--ui) + 12px); width: auto; max-height: 56%; }
+html.phone .pal-item { padding: 9px 8px; }
+
+/* ------------------------------------------------ the bar at the bottom: always there, always in the same place.
+   --phone-edge and --phone-side (js/phone.js) keep it out of the screen's rounded corners and off the home line,
+   where the page reaches that far down: opened from an iPhone's home screen */
+html.phone { --bar: 42px; }
+html.phone #phone-bar { order: 6; flex: none; display: flex; align-items: center; gap: 7px; height: calc(var(--bar) + max(var(--phone-edge, 0px), env(safe-area-inset-bottom, 0px))); padding: 0 var(--phone-side, 6px) max(var(--phone-edge, 0px), env(safe-area-inset-bottom, 0px)); background: #000; border-top: 1px solid #333; }
+#phone-bar > button { flex: none; padding: 0; border: 0; }
+#phone-bar canvas { display: block; }
+#phone-bar #phone-fold { align-self: stretch; margin: 4px 0; padding: 0 8px; border: 1px solid #444; background: #000; color: var(--green); }
+html.phone #phone-bar #phone-finger { flex: 1; flex-direction: row; align-self: stretch; margin: 4px 0; gap: 5px; }
+html.phone #phone-bar #undo-redo { align-self: stretch; }
+html.phone:not(.phone-folded) #phone-bar > :is(#phone-tool, #phone-colors, #phone-glyph) { display: none; }
+#phone-colors { position: relative; width: 48px; height: 42px; }
+#phone-colors span { position: absolute; width: 31px; height: 28px; border: 1px solid #888; box-shadow: 0 0 0 1px #000; }
+#phone-colors .fg-chip { left: 0; top: 0; z-index: 1; }
+#phone-colors .bg-chip { right: 0; bottom: 0; }
+
+/* ------------------------------------------------ open: everything in reach, under the art */
+html.phone main #mini {
+    order: 4; flex: none; display: grid; align-items: stretch; width: auto; height: auto !important; overflow: visible; transform: none !important;
+    grid-template: "chips pal" 34px "swap pal" 24px "glyphs glyphs" auto / 48px 1fr; gap: 4px 8px; padding: 6px;
+}
+html.phone #mini > * { width: auto; }
+html.phone #mini-fgbg { grid-area: chips; height: 34px; }
+html.phone #mini #mini-swap { grid-area: swap; margin: 0; }
+html.phone #mini-palette { grid-area: pal; grid-template-columns: repeat(8, 1fr); grid-auto-rows: 1fr; gap: 3px; }
+html.phone #mini .swatch { height: auto; line-height: 1; }
+html.phone #mini-glyphs { grid-area: glyphs; display: flex; gap: 3px; margin-right: 51px; }
+html.phone #mini-glyphs button { flex: 1; }
+html.phone #mini #mini-more { grid-area: glyphs; justify-self: end; width: 48px; margin: 0; }
+html.phone main #toolbar { order: 5; flex: none; flex-direction: row; gap: 0; padding: 3px 2px 5px; overflow: hidden; }
+html.phone #toolbar button.tool { flex: 1; display: flex; justify-content: center; }
+
+/* ------------------------------------------------ folded: only the bar, the rest slides up when you ask */
+html.phone-folded { --bar: 54px; }
+html.phone-folded #phone-bar #phone-finger { flex: 0 0 84px; flex-direction: column; gap: 3px; }
+html.phone-folded #phone-bar #phone-finger button { padding: 0 1px; }
+html.phone-folded #phone-bar #undo-redo { margin-left: auto; }
+html.phone-folded #phone-bar #phone-fold { width: 32px; padding: 0; margin: 7px 0; }
+html.phone-folded #undo-redo button { width: 36px; }
+html.phone-folded main #mini, html.phone-folded main #toolbar, html.phone-folded #options-row { display: none; }
+html.phone-folded[data-sheet=tools] main #toolbar {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 0; position: fixed; z-index: 50; left: 0; right: 0; bottom: var(--sheet-bottom); height: 152px; padding: 8px 4px; overflow: hidden; justify-items: center;
+}
+html.phone-folded[data-sheet=tools] #options-row { display: flex; position: fixed; z-index: 50; left: 0; right: 0; bottom: calc((var(--sheet-bottom) + 152px) / var(--ui)); border-top: 1px solid var(--green); }
+
+/* typing: the keyboard takes the lower half, so only the glyphs and the bar stay, and the corners are covered anyway */
+html.phone.phone-typing #phone-bar { height: var(--bar); padding-bottom: 0; }
+html.phone.phone-typing main #toolbar, html.phone.phone-typing #options-row, html.phone.phone-typing #mini-fgbg, html.phone.phone-typing #mini #mini-swap, html.phone.phone-typing #mini-palette { display: none; }
+html.phone.phone-typing main #mini { grid-template: "glyphs" auto / 1fr; }
+html.phone.phone-folded.phone-typing main #mini { display: none; }
+#phone-tool canvas { zoom: calc(1 / var(--ui)); }   /* drawn on the screen's own pixels, like the toolbar's tiles */

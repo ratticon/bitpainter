@@ -235,7 +235,8 @@ function syncSelect() {
     const s = state.sel;
     for (const id of ['select-copy', 'select-cut', 'select-delete']) $(id).disabled = !s;
     $('select-paste').disabled = !state.clip;
-    $('select-say').textContent = s ? `${s.w}×${s.h} · drag it to move · Ctrl+drag leaves a copy · arrow keys nudge`
+    if (phone.on) $('select-say').textContent = s ? `${s.w}×${s.h} · drag it to move` : 'drag a box';
+    else $('select-say').textContent = s ? `${s.w}×${s.h} · drag it to move · Ctrl+drag leaves a copy · arrow keys nudge`
         : 'drag a box around what you want to move, copy or delete';
 }
 

@@ -227,9 +227,9 @@ const TILE_COLOURS = {
 };
 
 /** Draws one tool tile on a canvas: 24x26 art pixels, each a whole number of screen pixels. */
-function drawToolTile(canvas, tool, key, active, fgColour = '#33ff33') {
+function drawToolTile(canvas, tool, key, active, fgColour = '#33ff33', scale) {
     const d = window.devicePixelRatio || 1;
-    const s = Math.max(1, Math.round(2 * d));          // screen pixels per art pixel
+    const s = scale || Math.max(1, Math.round(2 * d)); // screen pixels per art pixel
     canvas.width = TILE_W * s; canvas.height = TILE_H * s;
     canvas.style.width = (TILE_W * s / d) + 'px';
     canvas.style.height = (TILE_H * s / d) + 'px';

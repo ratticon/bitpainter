@@ -13,6 +13,7 @@
     <meta name="theme-color" content="#000000">
     <!-- ?v= is the version: it makes browsers fetch the new files with each release, not mix in saved ones -->
     <link rel="stylesheet" href="css/bitpainter.css?v=1.13.0">
+    <link rel="stylesheet" href="css/phone.css?v=1.13.0">
     <script src="js/debug.js?v=1.13.0"></script>
     <script src="js/cp437.js?v=1.13.0"></script>
     <script src="js/charsets.js?v=1.13.0"></script>
@@ -31,6 +32,7 @@
     <script src="js/phonetitles.js?v=1.13.0" defer></script>
     <script src="js/startup.js?v=1.13.0" defer></script>
     <script src="js/select.js?v=1.13.0" defer></script>
+    <script src="js/phone.js?v=1.13.0" defer></script>
     <script src="js/app.js?v=1.13.0" defer></script>
     <script src="js/menu.js?v=1.13.0" defer></script>
 </head>
@@ -201,8 +203,9 @@
 
         <button type="button" id="panel-tab" aria-controls="panel" aria-label="side panel" aria-expanded="true"><span><svg width="6" height="35" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h2v1h-2zM1 1h2v1h-2zM2 2h2v1h-2zM3 3h2v1h-2zM4 4h2v1h-2zM3 5h2v1h-2zM2 6h2v1h-2zM1 7h2v1h-2zM0 8h2v1h-2zM0 13h2v1h-2zM1 14h2v1h-2zM2 15h2v1h-2zM3 16h2v1h-2zM4 17h2v1h-2zM3 18h2v1h-2zM2 19h2v1h-2zM1 20h2v1h-2zM0 21h2v1h-2zM0 26h2v1h-2zM1 27h2v1h-2zM2 28h2v1h-2zM3 29h2v1h-2zM4 30h2v1h-2zM3 31h2v1h-2zM2 32h2v1h-2zM1 33h2v1h-2zM0 34h2v1h-2z"/></svg></span></button>
         <aside id="panel">
+            <div id="phone-tabs" role="group" aria-label="panel parts"><button type="button" data-sheet="glyphs">glyphs</button><button type="button" data-sheet="colors">colors</button><button type="button" data-sheet="preview">preview</button><button type="button" data-sheet="info">info</button><button type="button" data-sheet="" aria-label="close">x</button></div>
             <button type="button" id="preview-stub" hidden title="Show the 1× preview (P)"><span>1× preview</span><small>P</small></button>
-            <section>
+            <section id="sec-colors">
                 <h2>font &amp; colors<button type="button" class="help-btn" aria-expanded="false" aria-controls="colour-help" title="click: foreground · right-click: background · shift-click: edit the color">?</button></h2>
                 <div class="row">
                     <label title="The font picks the machine too: PC, Amiga, C64, Atari ST, Atari 8-bit, Apple II or ZX Spectrum">font <select id="font-select"></select></label>
@@ -230,7 +233,7 @@
                 <div id="glyph-line"></div>
             </section>
 
-            <section>
+            <section id="sec-info">
                 <h2>info <small>.ans SAUCE + html</small></h2>
                 <label>title <input type="text" id="meta-title" maxlength="35"></label>
                 <label>author <input type="text" id="meta-author" maxlength="20"></label>
@@ -249,6 +252,16 @@
     </main>
     <input type="color" id="color-edit" tabindex="-1" aria-hidden="true">
 
+    <!-- the bar at the bottom of the phone layout (js/phone.js); undo and redo move into it -->
+    <div id="phone-bar">
+        <button type="button" id="phone-fold"></button>
+        <button type="button" id="phone-tool" aria-label="tools"><canvas></canvas></button>
+        <button type="button" id="phone-colors" aria-label="colors"><span class="bg-chip"></span><span class="fg-chip"></span></button>
+        <button type="button" id="phone-glyph" aria-label="glyphs"><canvas></canvas></button>
+        <div id="phone-finger" role="group" aria-label="what the finger does"><button type="button" data-as="back">background</button><button type="button" data-as="erase">erase</button></div>
+    </div>
+    <input id="phone-keys" aria-label="type on the canvas" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+    <canvas id="phone-lens" hidden aria-hidden="true"></canvas>
     <footer id="status"></footer>
 
     <dialog id="confirm">
