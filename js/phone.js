@@ -173,6 +173,14 @@ function setupPhone() {
         try { localStorage.setItem('bitpainter.phoneFolded', phone.folded ? '1' : '0'); } catch (e) { /* ignore */ }
     });
 
+    // The same for what gets tapped between strokes, but when the finger lifts: it does the click, and the browser's own never comes
+    for (const id of ['toolbar', 'mini', 'undo-redo', 'phone-tool', 'phone-colors', 'phone-glyph']) $(id).addEventListener('touchend', e => {
+        if (!phone.on || e.touches.length) return;
+        e.preventDefault();
+        const b = e.target.closest('button') || e.target, { clientX, clientY } = e.changedTouches[0];
+        if (!b.disabled && b.contains(document.elementFromPoint(clientX, clientY))) e.target.click();   // lifted elsewhere: no tap
+    }, { passive: false });
+
     for (const id of ['mini-fgbg', 'fgbg']) $(id).addEventListener('click', e => { if (phone.on) aimSwatches(e.target.classList.contains('bg-chip') ? 'bg' : 'fg'); });
     document.querySelectorAll('#phone-tabs button').forEach(b => b.addEventListener('click', () => phone.sheet(b.dataset.sheet)));
     $('phone-tool').addEventListener('click', () => phone.flip('tools'));

@@ -2,6 +2,10 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **Fixed:** on a phone, a tap on a tool, a color, a glyph or undo right after a stroke was sometimes ignored.
+
 ## 1.14.2 (2026-12-27)
 
 - **Changed:** on a phone, the text options (BIG blocks, 1337 5p34k, drop shadow and case) stay in sight above the keyboard while you type, instead of the background and erase buttons, which do nothing there.
