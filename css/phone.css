@@ -117,9 +117,8 @@ html.phone-folded[data-sheet=tools] main #toolbar {
 }
 html.phone-folded[data-sheet=tools] #options-row { display: flex; position: fixed; z-index: 50; left: 0; right: 0; bottom: calc((var(--sheet-bottom) + 152px) / var(--ui)); border-top: 1px solid var(--green); }
 
-/* typing: the keyboard takes the lower half, so only the glyphs and the bar stay, and the corners are covered anyway */
+/* typing: the keyboard takes the lower half, so only the colors and the bar stay, and the corners are covered anyway */
 html.phone.phone-typing #phone-bar { height: var(--bar); padding-bottom: 0; }
-html.phone.phone-typing main #toolbar, html.phone.phone-typing #options-row, html.phone.phone-typing #mini-fgbg, html.phone.phone-typing #mini #mini-swap, html.phone.phone-typing #mini-palette { display: none; }
-html.phone.phone-typing main #mini { grid-template: "glyphs" auto / 1fr; }
-html.phone.phone-folded.phone-typing main #mini { display: none; }
+html.phone.phone-typing main #toolbar, html.phone.phone-typing #options-row, html.phone.phone-typing #mini-glyphs, html.phone.phone-typing #mini #mini-more, html.phone.phone-typing #zoom-bar { display: none; }
+html.phone.phone-typing main #mini { display: grid; grid-template: "chips pal" 34px "swap pal" 24px / 48px 1fr; }
 #phone-tool canvas { zoom: calc(1 / var(--ui)); }   /* drawn on the screen's own pixels, like the toolbar's tiles */

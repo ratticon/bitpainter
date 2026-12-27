@@ -215,6 +215,8 @@ function setupPhoneTyping() {
         else if (e.inputType === 'deleteContentBackward') pressKey('Backspace');
         else if (e.inputType === 'insertLineBreak') pressKey('Enter');
     });
+    // picking a color, or undo, leaves the keyboard open
+    for (const id of ['mini', 'undo-redo']) $(id).addEventListener('mousedown', e => { if (document.activeElement === keys) e.preventDefault(); });
     keys.addEventListener('focus', () => { document.documentElement.classList.add('phone-typing'); requestAnimationFrame(cursorInView); });
     keys.addEventListener('blur', () => keepArt(() => document.documentElement.classList.remove('phone-typing')));
     function cursorInView() {

@@ -2,6 +2,11 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **Changed:** on a phone, the color palette sits above the keyboard while you type, instead of the glyphs, so you can switch colors between letters.
+- **Fixed:** the zoom buttons no longer cover the art while you type on a phone.
+
 ## 1.14.0 (2026-12-27)
 
 - **New:** a painting screen made for phones held upright. The art gets the full width, and the colors, your last ten glyphs and all nine tools sit under it, by your thumbs. Tap "fold" and it all drops to one slim bar, so the art gets the room.
