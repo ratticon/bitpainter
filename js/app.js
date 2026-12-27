@@ -883,9 +883,11 @@ function readAutosave() {
     return null;
 }
 
-// A demo with color versions opens in a random one, never the same one twice running.
+// A demo with color versions opens in a random one, never the same one twice running. The startup canvas has
+// another piece for the phone layout, always in the same colors.
 const lastVersion = new Map();
 function demoVersion(d) {
+    if (phone.on && d.phone) return d.phone;
     const all = [d.doc, ...(d.variants || [])];
     const rest = all.filter(v => all.length === 1 || v !== lastVersion.get(d));
     const pick = rest[Math.floor(Math.random() * rest.length)];
@@ -894,7 +896,7 @@ function demoVersion(d) {
 }
 
 // What everyone starts with: a canvas that is plainly made of typed characters, with an empty box to draw in,
-// in one of its four palettes, and a smiley in that palette's gold (slot 14) on the brush, so the first click is a fun one.
+// in one of its four palettes (a phone held upright gets its own, with a big b), and a smiley in that palette's gold (slot 14) on the brush, so the first click is a fun one.
 const START = { demo: 'Your tag here', fg: 14, glyph: 2 };   // 2 = ☻
 
 function defaultDoc() {

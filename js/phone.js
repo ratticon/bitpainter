@@ -105,10 +105,10 @@ function foldPhone(on) {
     });
 }
 
-// ---- zoom: the art fills the width, even if a few columns hang over the edge
+// ---- zoom: the art fills the width, even if a few columns hang over the edge (narrow art has none to spare)
 phone.fitZoom = () => {
     const fit = $('stage').clientWidth * dpr() / (state.doc.w * CW), up = Math.ceil(fit);
-    return Math.max(1, Math.min(8, up <= fit * 1.12 ? up : Math.floor(fit)));
+    return Math.max(1, Math.min(8, up <= fit * (state.doc.w > 60 ? 1.12 : 1.05) ? up : Math.floor(fit)));
 };
 /** After centerView: art wider than the screen starts at its left edge, and art with room to spare sits near the top. */
 phone.placeArt = () => {

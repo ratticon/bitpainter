@@ -46,6 +46,10 @@ for name, title, mod in DEMOS:
         arts = mod.variants()
         docs = [a.to_bitpainter(name) for a in arts]
         out.append({'name': name, 'doc': docs[0], 'variants': docs[1:]})
+        if hasattr(mod, 'phone'):   # another piece for phones held upright
+            out[-1]['phone'] = mod.phone().to_bitpainter(name)
+            if '--png' in sys.argv:
+                mod.phone().render(os.path.join(HERE, f'{mod.__name__}-phone.png'))
         if '--png' in sys.argv:
             for i, a in enumerate(arts, 1):
                 a.render(os.path.join(HERE, f'{mod.__name__}-{i}.png'))

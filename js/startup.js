@@ -206,18 +206,20 @@ function meltTitle(done) {
 // ------------------------------------------------------------------ 2. the canvas that invites you in
 // Until the mouse reaches the art, a ghost brush draws in the empty box and its trail fades again. It is
 // only an overlay: nothing of it lands in the art or in undo.
-const GHOST_BOX = { x: 3, y: 12, w: 48, h: 11 };                    // the inside of the frame, in cells
+const GHOST_BOXES = { 80: { x: 3, y: 12, w: 48, h: 11 }, 46: { x: 2, y: 18, w: 42, h: 8 } };   // the inside of the frame, in cells, on the canvas that wide: 46 is the phone's
 let ghost = null;
 function startGhost() {
     stopGhost();
     if (state.doc.meta.title !== START.demo || state.undo.length) return;   // never over someone's own work
-    const c = document.createElement('canvas'), path = [];
+    const GHOST_BOX = GHOST_BOXES[state.doc.w];
+    if (!GHOST_BOX) return;                                    // resized: the box could be anywhere
+    const c = document.createElement('canvas'), path = [], mid = (GHOST_BOX.h - 1) / 2;
     c.id = 'ghost'; c.setAttribute('aria-hidden', 'true');
     c.width = GHOST_BOX.w * CW; c.height = GHOST_BOX.h * CH;
     $('canvas-wrap').append(c);
     // a loose double loop, like a signature
     for (let i = 0; i <= 600; i++) {
-        const t = i / 600, x = Math.round(6 + t * 34 + 5 * Math.sin(t * 6 * Math.PI)), y = Math.round(5 - 3.6 * Math.cos(t * 6 * Math.PI) * (1 - t * 0.35));
+        const t = i / 600, x = Math.round(6 + t * (GHOST_BOX.w - 14) + 5 * Math.sin(t * 6 * Math.PI)), y = Math.round(mid - 0.72 * mid * Math.cos(t * 6 * Math.PI) * (1 - t * 0.35));
         const last = path[path.length - 1];
         if (!last || last[0] !== x || last[1] !== y) path.push([x, y]);
     }

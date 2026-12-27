@@ -1,4 +1,5 @@
-"""The startup canvas, 80x25: a slanted line logo to color in, an empty box to draw in, and how to paint."""
+"""The startup canvas, 80x25: a slanted line logo to color in, an empty box to draw in, and how to paint.
+Phones held upright get their own, phone()."""
 import os
 import re
 from lib import Art
@@ -62,12 +63,75 @@ def build():
     return a
 
 
+# The b of the home screen icon, big.
+B = ['.########.............',
+     '.########.............',
+     '...######.............',
+     '...######.............',
+     '...######.............',
+     '...##############.....',
+     '...#################..',
+     '...##################.',
+     '...#######.....#######',
+     '...######.......######',
+     '...######.......######',
+     '...#######.....#######',
+     '...##################.',
+     '...#################..',
+     '...##############.....']
+
+
+def frame(a, x0, y0, x1, y1, title):
+    a.box(x0, y0, x1, y1, 'single', TEAL)
+    a.text(x0 + 2, y0, '[ ', TEAL); a.text(x0 + 4, y0, title, WHITE); a.text(x0 + 4 + len(title), y0, ' ]', TEAL)
+
+
+def hints(a, x0, x1, y0, rows):
+    for i, (k, v) in enumerate(rows):
+        a.text(x0, y0 + i, '.' * (x1 - x0 + 1), DIM)
+        a.text(x0, y0 + i, k + ' ', GRAY); a.text(x1 - len(v), y0 + i, ' ' + v, WHITE)
+
+
+def phone():
+    """The startup canvas for a phone held upright, 46x28: the b cut into stripes that each wait for a color, and a box
+    to draw in. 46 columns fill the width of most phones; the last one stays empty, because some cut it off. A phone's
+    browser shows about 20 rows with the controls open."""
+    a = Art(46, 28)
+    cells = {(2 + x, 1 + y) for y, r in enumerate(B) for x, c in enumerate(r) if c == '#'}
+    shade = lambda y: WHITE if y < 5 else CYAN if y < 11 else TEAL
+    edge = {(x + i, y + j) for x, y in cells for i in (-1, 0, 1) for j in (-1, 0, 1)} - cells
+    for x, y in edge:                                         # a thin line all the way round, inside and out
+        at = lambda i, j: (x + i, y + j) in cells
+        n, s, w, e = at(0, -1), at(0, 1), at(-1, 0), at(1, 0)
+        c = ('┘' if s and e else '└' if s and w else '┐' if n and e else '┌' if n and w else '─' if n or s else '│' if w or e
+             else '┌' if at(1, 1) else '┐' if at(-1, 1) else '└' if at(1, -1) else '┘')
+        a.put(x, y, c, shade(y))
+    inks = [('▓', RED), ('♥', ORANGE)] + [('▒', DIM)] * 9
+    for x, y in cells:                                        # stripes, with a slash between each and the next
+        k, r = divmod(x + y - 2, 7)
+        a.put(x, y, *(('/', shade(y)) if r == 6 else inks[k]))
+    x = 27
+    a.text(x, 1, 'the dark stripes', GRAY); a.text(x, 2, 'need color.', GRAY)
+    a.text(x, 4, '1', YELLOW); a.text(x + 2, 4, 'pick a color', WHITE)
+    a.text(x, 5, '2', YELLOW); a.text(x + 2, 5, 'pick FILL', WHITE)
+    a.text(x, 6, '3', YELLOW); a.text(x + 2, 6, 'tap a stripe', WHITE)
+    hints(a, x, 43, 9, [('drag', 'paint'), ('pinch', 'zoom'), ('TEXT', 'type'), ('MORE', 'glyphs'), ('fold', 'more room')])
+    frame(a, 1, 17, 44, 26, 'your tag here')
+    a.text(1, 27, 'every mark here is a character.', GRAY); a.text(35, 27, 'rtc!x0ptis', DIM)
+    a.palette_name, a.palette = 'Ice and ember', palette('Ice and ember')
+    return a
+
+
+def palette(name):
+    js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'js', 'palettes.js'), encoding='utf-8').read()
+    return re.findall(r'#[0-9a-f]{6}', js[js.index("'" + name + "': ["):])[:16]
+
+
 def variants():
     """The same canvas in each palette Ben picked: the app opens one at random."""
     out = []
     for name in ('Ice and ember', 'Gold and oxblood', 'Rust and verdigris', 'Pastel'):
         a = build()
-        js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'js', 'palettes.js'), encoding='utf-8').read()
-        a.palette_name, a.palette = name, re.findall(r'#[0-9a-f]{6}', js[js.index("'" + name + "': ["):])[:16]
+        a.palette_name, a.palette = name, palette(name)
         out.append(a)
     return out
