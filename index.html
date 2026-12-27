@@ -259,6 +259,12 @@
         <button type="button" id="phone-colors" aria-label="colors"><span class="bg-chip"></span><span class="fg-chip"></span></button>
         <button type="button" id="phone-glyph" aria-label="glyphs"><canvas></canvas></button>
         <div id="phone-finger" role="group" aria-label="what the finger does"><button type="button" data-as="back">background</button><button type="button" data-as="erase">erase</button></div>
+        <div id="phone-checks" role="group" aria-label="text">
+            <label data-for="text-font"><input type="checkbox"> BIG blocks</label><label data-for="text-leet"><input type="checkbox"> 1337 5p34k</label><label data-for="text-shadow"><input type="checkbox"> drop shadow</label>
+        </div>
+        <div id="phone-case" role="group" aria-label="case">case
+            <button type="button" data-case="typed" aria-label="as typed">typed</button><button type="button" data-case="upper">UPPER</button><button type="button" data-case="lower">lower</button><button type="button" data-case="elite">eLiTE</button>
+        </div>
     </div>
     <input id="phone-keys" aria-label="type on the canvas" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
     <canvas id="phone-lens" hidden aria-hidden="true"></canvas>

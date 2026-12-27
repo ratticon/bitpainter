@@ -2,7 +2,7 @@
    the page where it's used (narrow touch screens), so nothing here touches the desktop. --ui is the interface's own
    zoom (uiZoom in js/app.js): lengths measured on the screen are divided by it inside the zoomed parts. */
 #phone-bar, #phone-finger, #phone-tabs { display: none; }
-#phone-keys { display: none; }
+#phone-keys, #phone-checks, #phone-case { display: none; }
 html.phone #phone-keys { display: block; position: fixed; width: 1px; height: 20px; padding: 0; border: 0; opacity: 0; font-size: 16px; pointer-events: none; }
 #phone-lens { position: fixed; z-index: 40; pointer-events: none; border: 1px solid var(--green); box-shadow: 0 4px 12px #000; }
 #phone-lens[hidden] { display: none; }
@@ -30,6 +30,11 @@ html.phone #tool-options .opts[data-for=select] .seg button:first-of-type { marg
 html.phone #tool-options h2 { display: none; }                       /* the lit tile says it */
 html.phone #tool-options .seg button, html.phone #tool-options select, html.phone .gallery-button { height: 32px; min-width: 34px; }
 html.phone #tool-options label { min-height: 36px; }
+/* an iPhone draws its own round menus without an arrow unless told not to */
+html.phone #tool-options select, html.phone #panel select {
+    -webkit-appearance: none; appearance: none; border-radius: 0; padding: 0 26px 0 8px;
+    background: #000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' shape-rendering='crispEdges'%3E%3Cpath fill='%2300ee00' d='M0 0h10v2H8v2H6v2H4V4H2V2H0z'/%3E%3C/svg%3E") no-repeat right 8px center;
+}
 html.phone #tool-options #affects { flex: 1 0 100%; height: 36px; padding: 0; border: 0; }
 html.phone #affect-say { display: none; }
 html.phone .gallery { left: 0 !important; right: 0; top: auto !important; bottom: var(--gal, 200px); grid-template-columns: repeat(4, 1fr); padding: 4px; gap: 0; }
@@ -117,8 +122,18 @@ html.phone-folded[data-sheet=tools] main #toolbar {
 }
 html.phone-folded[data-sheet=tools] #options-row { display: flex; position: fixed; z-index: 50; left: 0; right: 0; bottom: calc((var(--sheet-bottom) + 152px) / var(--ui)); border-top: 1px solid var(--green); }
 
-/* typing: the keyboard takes the lower half, so only the colors and the bar stay, and the corners are covered anyway */
-html.phone.phone-typing #phone-bar { height: var(--bar); padding-bottom: 0; }
+/* typing: the keyboard takes the lower half, so only the colors and the bar stay, and the corners are covered
+   anyway. The bar trades its buttons for the text options, which would be out of sight otherwise */
+html.phone.phone-typing #phone-bar { height: 74px; padding-bottom: 0; flex-wrap: wrap; align-content: stretch; gap: 0 7px; }
+html.phone.phone-typing #phone-bar > :is(#phone-fold, #phone-tool, #phone-colors, #phone-glyph, #phone-finger) { display: none; }
+html.phone.phone-typing #phone-checks { display: flex; flex: 1 0 100%; height: 34px; align-items: stretch; justify-content: space-between; border-bottom: 1px solid #333; }
+#phone-checks label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+#phone-checks input { pointer-events: none; }
+html.phone.phone-typing #phone-case { display: flex; flex: 1 1 0; height: 39px; align-items: center; min-width: 0; }
+#phone-case button { flex: 1; height: 31px; margin-left: -1px; padding: 0; background: #000; color: #ccc; border: 1px solid #444; }
+#phone-case button:first-of-type { margin-left: 8px; }
+#phone-case button.on { background: var(--green); color: #000; border-color: var(--green); }
+html.phone.phone-typing #phone-bar #undo-redo { height: 39px; margin-left: 0; }
 html.phone.phone-typing main #toolbar, html.phone.phone-typing #options-row, html.phone.phone-typing #mini-glyphs, html.phone.phone-typing #mini #mini-more, html.phone.phone-typing #zoom-bar { display: none; }
 html.phone.phone-typing main #mini { display: grid; grid-template: "chips pal" 34px "swap pal" 24px / 48px 1fr; }
 #phone-tool canvas { zoom: calc(1 / var(--ui)); }   /* drawn on the screen's own pixels, like the toolbar's tiles */

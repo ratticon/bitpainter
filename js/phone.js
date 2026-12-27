@@ -215,9 +215,22 @@ function setupPhoneTyping() {
         else if (e.inputType === 'deleteContentBackward') pressKey('Backspace');
         else if (e.inputType === 'insertLineBreak') pressKey('Enter');
     });
-    // picking a color, or undo, leaves the keyboard open
-    for (const id of ['mini', 'undo-redo']) $(id).addEventListener('mousedown', e => { if (document.activeElement === keys) e.preventDefault(); });
-    keys.addEventListener('focus', () => { document.documentElement.classList.add('phone-typing'); requestAnimationFrame(cursorInView); });
+    // The text options again, in the bar while the keyboard is up: a menu would close it. They work the real ones.
+    const checks = [...$('phone-checks').children], cases = [...$('phone-case').children];
+    const isOn = o => o.type === 'checkbox' ? o.checked : o.value === 'big';
+    const syncText = () => {
+        for (const l of checks) l.firstElementChild.checked = isOn($(l.dataset.for));
+        for (const b of cases) { const on = b.dataset.case === $('text-case').value; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+    };
+    const change = (id, set) => { const o = $(id); set(o); o.dispatchEvent(new Event('change')); syncText(); };
+    for (const l of checks) l.addEventListener('click', e => {
+        e.preventDefault();                                 // a label would hand the focus to its box
+        change(l.dataset.for, o => { if (o.type === 'checkbox') o.checked = !o.checked; else o.value = isOn(o) ? 'normal' : 'big'; });
+    });
+    for (const b of cases) b.addEventListener('click', () => change('text-case', o => { o.value = b.dataset.case; }));
+    // picking a color, an option, or undo, leaves the keyboard open
+    for (const id of ['mini', 'phone-bar']) $(id).addEventListener('mousedown', e => { if (document.activeElement === keys) e.preventDefault(); });
+    keys.addEventListener('focus', () => { syncText(); document.documentElement.classList.add('phone-typing'); requestAnimationFrame(cursorInView); });
     keys.addEventListener('blur', () => keepArt(() => document.documentElement.classList.remove('phone-typing')));
     function cursorInView() {
         const tc = state.textCursor, r = overlay.getBoundingClientRect(), s = $('stage').getBoundingClientRect();
