@@ -2,7 +2,7 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.14.0 (2026-12-27)
 
 - **New:** a painting screen made for phones held upright. The art gets the full width, and the colors, your last ten glyphs and all nine tools sit under it, by your thumbs. Tap "fold" and it all drops to one slim bar, so the art gets the room.
 - **New:** on a phone, "background" and "erase" buttons stand in for the right mouse button, and tapping one of the two color chips picks which one the swatches set.
