@@ -2,7 +2,7 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.14.3 (2026-12-27)
 
 - **Fixed:** on a phone, a tap on a tool, a color, a glyph or undo right after a stroke was sometimes ignored.
 
