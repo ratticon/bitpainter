@@ -2,7 +2,7 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
-## Unreleased
+## 1.15.0 (2026-12-27)
 
 - **New:** phones held upright start on a canvas of their own: a big b with stripes to color in, a box for your tag, and tips for fingers instead of a mouse. It fits the screen, where the old one ran off the side.
 
