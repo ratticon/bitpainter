@@ -232,7 +232,7 @@ function insertCoin() {
     clearInterval(title.timer);
     BP_SOUND.enabled = title.sound;
     if (window.drawSoundIcon) drawSoundIcon();
-    if (title.sound) { BP_SOUND.play((title.phone ? title.phone.name === 'city' : title.prompt === 'INSERT COIN') ? 'coin' : 'enter'); BP_SOUND.announce(); }
+    if (title.sound) BP_SOUND.play((title.phone ? title.phone.name === 'city' : title.prompt === 'INSERT COIN') ? 'coin' : 'enter');
     drawTitle();
     canvasFocus();
     const done = () => { box.hidden = true; BP_TOWERS.close(); BP_SOUND.boot(); startGhost(); };
