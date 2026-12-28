@@ -6,8 +6,8 @@
 // One of the title screens at random (the green ones, or BitPainter DOS in one of its colors), in whole screen pixels over the entire window.
 // INSERT COIN or the screen's own line (or a click anywhere, or any key) starts; that click is also what browsers want before
 // they allow sound. The switch in the bottom line chooses sound or silence.
-// Upright phones get title screens of their own, moving ones that fill the screen: js/phonetitles.js.
-const title = { art: null, colors: null, sound: true, credit: 0, blink: 0, hover: '', timer: 0, last: '', phone: null, t0: 0, prompt: '', light: null };
+// The green ones move: js/titlemotion.js. Upright phones get title screens of their own, moving ones that fill the screen: js/phonetitles.js.
+const title = { art: null, colors: null, sound: true, credit: 0, blink: 0, hover: '', timer: 0, last: '', phone: null, t0: 0, prompt: '', light: null, motion: null };
 
 /** A piece as a canvas, one art pixel per pixel, without the lines in skip. */
 function pieceCanvas(doc, skip = []) {
@@ -49,14 +49,15 @@ function titleLayout() {
 
 /** The art at the layout's scale. Part scales shrink a whole-scale copy, which keeps the pixels even. */
 function titleArt(s) {
-    if (s === Math.floor(s)) return title.art;
-    const k = Math.ceil(s);
-    if (title.big && title.big.of === title.art && title.big.k === k) return title.big.c;
-    const c = document.createElement('canvas'), ctx = c.getContext('2d');
-    c.width = 640 * k; c.height = 400 * k;
+    const art = title.motion ? title.motion.canvas : title.art;
+    if (s === Math.floor(s)) return art;
+    const k = Math.ceil(s), kept = title.big && title.big.of === art && title.big.k === k;
+    if (kept && !title.motion) return title.big.c;
+    const c = kept ? title.big.c : document.createElement('canvas'), ctx = c.getContext('2d');
+    if (!kept) { c.width = 640 * k; c.height = 400 * k; }
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(title.art, 0, 0, c.width, c.height);
-    title.big = { of: title.art, k, c };
+    ctx.drawImage(art, 0, 0, c.width, c.height);
+    title.big = { of: art, k, c };
     return c;
 }
 
@@ -91,7 +92,7 @@ function drawTitle() {
     const L = titleLayout(), c = $('title').querySelector('canvas'), ctx = c.getContext('2d');
     if (c.width !== L.w || c.height !== L.h) { c.width = L.w; c.height = L.h; }
     const art = titleArt(L.s);
-    ctx.imageSmoothingEnabled = art !== title.art; ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = L.s !== Math.floor(L.s); ctx.imageSmoothingQuality = 'high';
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, L.w, L.h);
     ctx.drawImage(art, L.x, L.y, 640 * L.s, 400 * L.s);
     const at = lightAt();
@@ -171,6 +172,7 @@ function showTitle() {
     if (!phone) {
         const pick = pickTitle(), doc = docFromJSON(JSON.stringify(demoVersion(pick)));
         Object.assign(title, { art: pieceCanvas(doc, [46, 47, 48, 49]), colors: doc.meta.palette, prompt: pick.prompt || 'INSERT COIN', light: titleLight(pick), t0: performance.now() });
+        title.motion = stillMotion() ? null : BP_MOTION.open(pick, doc, title.art);
         const said = title.prompt.toLowerCase();
         $('title-coin').setAttribute('aria-label', said[0].toUpperCase() + said.slice(1) + ': start painting');
     }
@@ -179,19 +181,23 @@ function showTitle() {
     box.hidden = false;
     clearInterval(title.timer);
     if (phone) startPhoneTitle(pickTitle(BP_PHONE.NAMES.map(name => ({ name }))).name);
-    else if (!stillMotion()) { title.timer = setInterval(() => { title.blink++; drawTitle(); }, 250); runLight(); }
+    else if (!stillMotion()) { title.timer = setInterval(() => { title.blink++; if (!title.motion) drawTitle(); }, 250); runTitle(); }
     labelSound(); drawTitle();
     document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (!box.hidden) $('title-coin').focus({ preventScroll: true }); })));
 }
-/** Redraws often enough for the light, and only while it runs. */
-function runLight() {
-    const mine = title.light, box = $('title');
-    if (!mine) return;
+/** Redraws a title screen that moves 20 times a second, and one that doesn't only while the light runs. */
+function runTitle() {
+    const mine = title.art, box = $('title');
+    if (!title.motion && !title.light) return;
     let last = 0, was = false;
     const tick = now => {
-        if (title.light !== mine || title.phone || box.hidden || title.credit) return;
+        if (title.art !== mine || title.phone || box.hidden || title.credit) return;
         const on = lightAt() !== null;
-        if ((on || was) && now - last > 40) { last = now; was = on; drawTitle(); }
+        if ((title.motion || on || was) && now - last > 45) {
+            last = now; was = on;
+            if (title.motion) title.motion.draw((now - title.t0) / 1000);
+            drawTitle();
+        }
         requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

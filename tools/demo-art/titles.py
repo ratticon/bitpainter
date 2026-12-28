@@ -2,6 +2,7 @@
 import base64
 from brand import *
 from titlekit import _box
+V = ''                                                                 # the version being drawn: '' is the picture, the others are what its motion needs (VERSIONS, below)
 MARK = {}                                                              # the b, or the name, that light runs over (js/startup.js)
 
 BLANK = Screen(80, 50, 'IBM CGA 8x8', 'VGA (default)', 7, 0)
@@ -62,7 +63,7 @@ def hallway():
     p.shade(lambda x, y: NEON if (y % 88) > 20 else LIME, mask=logo)
     p.fill(ImageChops.subtract(logo, shift(logo, 0, 4)), WHITE)
     # the brush, in a gloved fist
-    at = turn(548, 196, 112, .9)
+    at = turn(548, 196, 112, .9); clean = p.im.copy()
     p.p(K, at(-14, -38), at(92, -38), at(120, -20), at(200, -20), at(200, 20), at(120, 20), at(92, 38), at(-14, 38))
     bristles(p, at)
     ox = 84
@@ -71,6 +72,7 @@ def hallway():
     for i, x in enumerate((500, 520, 540, 560)):
         p.r(G6, x, 256 + (i in (0, 3)) * 4, x + 16, 280); p.r(LIME, x, 256 + (i in (0, 3)) * 4, x + 12, 260 + (i in (0, 3)) * 4)
     for x, y in ((516, 236), (528, 208), (492, 216)): p.r(AMBER, x, y, x + 8, y + 12)
+    if V: p.im.paste(clean)
     # the status bar
     p.r(G3, 0, 288, 640, 360); p.r(G5, 0, 288, 640, 292)
     for x0, x1 in ((8, 136), (144, 264), (272, 368), (376, 496), (504, 632)):
@@ -112,8 +114,10 @@ def tubewar():
     names = []; hit = (344, 236)
     for x, n, hp, team, f in ((112, 'MAGENTA', 100, 0, 0), (160, 'COBALT', 64, 0, 0), (248, 'TEAL', 91, 0, 0), (416, 'OCHRE', 12, 1, 1), (496, 'UMBER', 87, 1, 1), (568, 'SIENNA', 55, 1, 1)):
         y = round(ground(x + 8) / 8) * 8; names.append((x, y, n, hp, team, f)); p.r(K, x - 4, y - 28, x + 20, y); p.r(NEON, x, y, x + 16, y + 4)
+    clean = p.im.copy()
     for r, c in ((30, G6), (22, NEON), (12, PALE)): p.e(c, *hit, r, r * .85)
     for i in range(26): a, r = rnd.uniform(-3.3, .1), rnd.uniform(32, 54); a, b = hit[0] + math.cos(a) * r, hit[1] + math.sin(a) * r; p.r(NEON, a // 4 * 4, b // 4 * 4, a // 4 * 4 + 4, b // 4 * 4 + 4)
+    if V: p.im.paste(clean)
     m = name(296, 48); p.fill(grow(m, 8), K); two(p, m, 72, WHITE, NEON)
     # the health bars, draining toward the outside
     for x0, x1, part, c, hi in ((24, 288, .74, NEON, PALE), (352, 616, .45, ORANGE, AMBER)):
@@ -130,7 +134,7 @@ def tubewar():
         for t, r in ((n, cy - 6), (str(hp), cy - 5)): s.text(cx + 1 - (len(t) + 1) // 2, r, t, 14 if team else 10, 0)
         if n == 'COBALT':                                              # spray can on the shoulder, just used
             s.put(cx + 2, cy - 2, '▬', 15, 0); s.put(cx + 3, cy - 2, '►', 14, 0)
-            for i in range(1, 11): t = i / 11; s.put(int((x + 34 + t * 140) / 8), int((y - 14 - 110 * t + 156 * t * t) / 8), '·' if i % 2 else '•', 15, 0)
+            for i in range(1, 1 if V else 11): t = i / 11; s.put(int((x + 34 + t * 140) / 8), int((y - 14 - 110 * t + 156 * t * t) / 8), '·' if i % 2 else '•', 15, 0)
     s.text(2, 43, 'SPRAY CAN (2)', 15, 2); s.text(24, 43, '0:45', 14, 2); s.text(49, 43, 'WIND', 10, 2)
     return s
 
@@ -165,7 +169,7 @@ def script(x=12, y=128, u=4.15, w=10, up=.1, lean=.14):
 def advert():
     """A cheerful ad from a tomorrow that never came, on a sunburst."""
     p = Pic()
-    p.shade(lambda x, y: G4 if int((math.degrees(math.atan2(y - 178, x - 470)) + 366) // 12) % 2 else G2)      # a sunburst from behind the can to every edge
+    p.shade(lambda x, y: G4 if int((math.degrees(math.atan2(y - 178, x - 470)) + 366) // 12) % 2 != (V == 'rays') else G2)      # a sunburst from behind the can to every edge
     # the mascot: a paint can with a lot of confidence
     back, p = p, Pic(); p.r((255, 0, 255), 0, 0, 640, 400)
     cx = 470
@@ -218,7 +222,7 @@ AGENT = ['.....kkkk.....', '....kGGGGk....', '...kGGGGGGk...', '...kpppppPk...',
 
 def city():
     """Four agents in long coats and a city that needs a coat of paint. Night, rain, seen from a corner office."""
-    p, rnd = Pic(), random.Random(21)
+    p, rnd, flip = Pic(), random.Random(21), random.Random(V)
     P = lambda x, y, z=0: (320 + (x - y) * 32, 96 + (x + y) * 16 - z)
     def quad(c, *pts): p.p(c, *[P(*q) for q in pts])
     def tower(sx, sy, n, h, lit):
@@ -232,7 +236,7 @@ def city():
             for k in range(n * 2):
                 for side in (0, 1):
                     a, b = P(x + k / 2 + .25, y + n, z) if side == 0 else P(x + n, y + k / 2 + .25, z)
-                    on = rnd.random() < lit; a, b = round(a / 4) * 4 - 4, round(b / 4) * 4 - 4
+                    on = (rnd.random() < lit) != (V[:1] == 'w' and flip.random() < .05); a, b = round(a / 4) * 4 - 4, round(b / 4) * 4 - 4
                     p.r((rnd.choice((NEON, NEON, LIME, PALE)) if side == 0 else G6) if on else K, a, b, a + 8, b + 12)
     p.shade(lambda x, y: .10 + .05 * (y - 104) / 250)
     for sx, sy, n, h in ((60, 150, 2, 90), (320, 140, 2, 60), (580, 150, 2, 90), (190, 180, 2, 96), (450, 180, 2, 96), (70, 262, 3, 100), (570, 262, 3, 100)): tower(sx, sy, n, h, .62)
@@ -244,7 +248,7 @@ def city():
         p.sprite(AGENT, x, y // 4 * 4, 4, {'G': G2, 'P': GRAY}, flip=i > 1)
         t = turn(x + (4 if i < 2 else 52), y + 36, -112 if i < 2 else -68, .5)      # a wide brush over the shoulder
         if i in (0, 3): p.p(K, t(-4, -10), t(62, -14), t(62, -36), t(108, -36), t(108, 36), t(62, 36), t(62, 14), t(-4, 10)); p.p(BROWN, t(0, -6), t(62, -6), t(62, 6), t(0, 6)); p.p(GRAY, t(62, -28), t(74, -28), t(74, 28), t(62, 28)); p.p(AMBER, t(74, -28), t(102, -28), t(102, 28), t(74, 28))
-    for _ in range(60):                                                # rain
+    for _ in range(0 if V else 60):                                    # rain
         x, y = rnd.randrange(160) * 4, rnd.randrange(27, 80) * 4; p.r(G5, x, y, x + 4, y + 8)
     # cold, wide company lettering with a slot cut through it
     p.r(K, 0, 0, 640, 104); p.r(G4, 0, 104, 640, 108)
@@ -411,6 +415,7 @@ def machine():
     for c, u0, u1, v in ((G5, 0, 58, 29), (G3, 58, 84, 31), (G4, 84, 98, 24), (G4, 98, 128, 10)): p.p(c, t(u0, -v), t(u1, -v), t(u1, v), t(u0, v))
     for v in (-16, 0, 16): p.p(G2, t(14, v), t(54, v), t(54, v + 4), t(14, v + 4))
     for x, y in ((428, 150), (458, 150)): p.e(WHITE, x, y, 7, 5)
+    clean = p.im.copy()
     # brackets and a crosshair
     def bracket(x0, y0, x1, y1, c, n=24):
         for x, sx in ((x0, 1), (x1, -1)):
@@ -422,6 +427,8 @@ def machine():
     p.shade(lambda x, y: (ORANGE if near[x, y] > 170 else AMBER) if inside[x, y] else bands[min(6, int(near[x, y] / 255 * 11))] if near[x, y] > 20 else None, (8, 8, 200, 220))
     bracket(24, 16, 168, 208, WHITE, 16)
     two(p, name(184, 24), 48, PALE, NEON)
+    if V:                                                              # only what is warm, and the b
+        q, p = p, Pic(); p.im.paste(clean); p.shade(lambda x, y: q.im.getpixel((x, y)) if near[x, y] > 20 else None, (28, 20, 164, 204)); return screen(p)
     s = screen(p)
     for x, y in ((49, 10),): s.text(x, y, 'PAINT ON NOSE', 15, 0)
     s.text(67, 19, 'BRUSH, WIDE', 14, 0)
@@ -509,7 +516,7 @@ def desert():
     # dunes, near ones darker, each with a lit crest and a slip face
     for ridge, a, crest in ((spline((-20, 286), (110, 270), (250, 296), (400, 282), (520, 296), (660, 276)), .40, .62), (spline((-20, 300), (90, 316), (230, 296), (380, 322), (540, 300), (660, 318)), .30, .62), (spline((-20, 338), (120, 318), (300, 344), (470, 324), (660, 348)), .20, .5)):
         p.shade(lambda x, y: None if y < ridge(x) else crest if y - ridge(x) < 5 else a * (.87 + max(-.27, min(.27, (ridge(x) - ridge(x + 8)) * .16))) - (y - ridge(x)) / 500 + (.03 if math.sin(y / 4.2 + x / 30 + math.sin(x / 50)) > .7 else 0), (0, 250, 640, 360))
-    for i, x in enumerate((432, 460, 488, 516)):                      # a painting party on its way, with a ladder
+    for i, x in enumerate(() if V else (432, 460, 488, 516)):                      # a painting party on its way, with a ladder
         y = int(spline((-20, 300), (90, 316), (230, 296), (380, 322), (540, 300), (660, 318))(x)) // 4 * 4 + 4
         p.r(K, x, y - 20, x + 8, y); p.r(K, x - 4, y - 8, x + 12, y); p.r(AMBER if i == 0 else PALE, x, y - 24, x + 8, y - 20)
     m, _ = big_name(40, 8); MARK['desert'] = m                       # the name, as tall as the old one, in the letters of the b
@@ -524,6 +531,8 @@ def eye():
     # the lids: tear duct low on the left, highest point left of the middle, outer corner a little higher
     top = spline((22, 220), (48, 202), (90, 152), (150, 104), (230, 72), (310, 64), (400, 80), (490, 118), (560, 160), (612, 192))
     bot = spline((22, 220), (60, 228), (110, 236), (190, 258), (290, 274), (380, 276), (470, 262), (550, 230), (612, 192))
+    shut = int(V[1:]) / 4 if V[:1] == 'l' else 0; turned = int(V[1:]) if V[:1] == 'i' else 0      # the lid, 0 to 1, and the iris, in sixteenths
+    if shut: up = top; top = lambda x: up(x) + (bot(x) - 3 - up(x)) * shut
     crease = spline((40, 168), (100, 104), (180, 58), (290, 32), (400, 42), (500, 78), (580, 128), (630, 168))
     def look(x, y):
         a, b = top(x), bot(x); r, q = math.hypot(x - cx, y - cy), math.atan2(y - cy, x - cx)
@@ -541,11 +550,11 @@ def eye():
         if r < 54: return K
         if r < 58: return PALE
         if r < 80:                                                     # shutter blades
-            blade = (q / 6.283 * 9 + (r - 58) / 34) % 1
+            blade = (q / 6.283 * 9 + (r - 58) / 34 + turned / 4) % 1
             return K if blade < .14 else LIME if blade < .26 else (NEON if blade < .5 else G6 if blade < .78 else G5) if shadow > .6 else G5
         if r < 84: return K
         if r < 98:                                                     # sixteen lamps
-            lamp = (q / 6.283 * 16 + 4.5) % 16
+            lamp = (q / 6.283 * 16 + 4.5 + turned) % 16
             return K if lamp % 1 < .16 or lamp % 1 > .84 else (G6, G6, NEON, NEON, LIME, LIME, PALE, WHITE, AMBER, AMBER, ORANGE, ORANGE, ORANGE, BROWN, BROWN, G5)[int(lamp)]
         if r < 104: return G3
         if r < 110: return G1
@@ -553,7 +562,11 @@ def eye():
         vein = abs(y - (196 + 9 * math.sin(x / 19) + (x - cx) * .05)) < 2.5 and (x < 130 or x > 530) or abs(y - (214 + 6 * math.sin(x / 13) - (x - cx) * .08)) < 2.5 and (x < 110 or 520 < x < 575)
         return (ball - .2 * vein) * shadow
     p.shade(look)
-    b = bee(304, 120, 8); MARK['eye'] = b; p.fill(b, WHITE); p.r(WHITE, 256, 92, 276, 108); p.r(WHITE, 280, 80, 288, 88)
+    b = bee(304, 120, 8); MARK['eye'] = b; lid = p.im.copy(); p.fill(b, WHITE); p.r(WHITE, 256, 92, 276, 108); p.r(WHITE, 280, 80, 288, 88)
+    if shut:                                                           # the b goes under the lid with the rest
+        under = Image.new('L', (640, 400)); d = ImageDraw.Draw(under)
+        for x in range(0, 640, 4): d.rectangle([x, 0, x + 3, top(x + 2)], fill=255)
+        p.im.paste(lid, (0, 0), under)
     # lashes: they grow from the edge of the lid, fan out, curl up and come in uneven clumps
     p.d.line([(x, top(x) + 2) for x in range(24, 613, 4)], fill=K, width=9)
     def lash(x, y, dx, dy, w):
@@ -668,3 +681,20 @@ def light(f):
     """The mark of a drawing as 160 x 90 bits in base64, four pixels a dot."""
     m = MARK[f.__name__].load(); bits = ''.join('01'[m[x * 4 + 1, y * 4 + 1] > 127] for y in range(90) for x in range(160))
     return base64.b64encode(int(bits, 2).to_bytes(1800, 'big')).decode()
+
+
+# What moves on the title screens needs a few more pictures of the same thing: the city without rain and with other windows lit, the eye turning
+# and shutting, the desert without the party, only the warm things the machine sees, the hall without the brush, the tubes without the bang, the sunburst turned.
+VERSIONS = {'city': ['dry', 'w0', 'w1', 'w2'], 'eye': [f'i{n}' for n in range(1, 16)] + [f'l{n}' for n in range(1, 5)], 'desert': ['empty'], 'machine': ['heat'], 'hallway': ['bare'], 'tubewar': ['bare'], 'advert': ['rays']}
+
+
+def moves(f, still):
+    """Those pictures, as the cells that are different: x, y, character and colors, four bytes each, in base64. The windows are compared with the dry city."""
+    global V
+    out, base = {}, still
+    for v in VERSIONS.get(f.__name__, []):
+        V = v; s = f(); V = ''
+        cells = [(x, y, s.ch[y][x] or 32, s.fg[y][x] << 4 | s.bg[y][x]) for y in range(45) for x in range(80) if (s.ch[y][x], s.fg[y][x], s.bg[y][x]) != (base.ch[y][x], base.fg[y][x], base.bg[y][x])]
+        out[v] = base64.b64encode(bytes(b for c in cells for b in c)).decode()
+        if v == 'dry': base = s
+    return out

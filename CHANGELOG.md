@@ -4,6 +4,7 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 
 ## Unreleased
 
+- **New:** the thirteen green title screens on the desktop move: code falls, stars sparkle over the desert, the thermal camera is a noisy live feed, it rains on the city, and more. The animations switch in edit, preferences holds them still.
 - **Changed:** the eye title screen on phones says TAP TO BEGIN.
 
 ## 1.16.0 (2026-12-28)

@@ -67,8 +67,8 @@ for name, title, mod in DEMOS:
 
 # The green title screens. "title" keeps them out of the demo menu proper: they have their own, and the start picks one.
 for name, draw, prompt in titles.TITLES:
-    s = titlekit.finish(draw(), prompt)
-    out.append({'name': name, 'title': True, 'prompt': prompt, 'light': titles.light(draw), 'white': draw.__name__ in titles.WHITE_MARKS, 'doc': s.to_bitpainter(name)})
+    s = titlekit.finish(draw(), prompt); lit = titles.light(draw)
+    out.append({'name': name, 'title': True, 'prompt': prompt, 'light': lit, 'white': draw.__name__ in titles.WHITE_MARKS, 'moves': titles.moves(draw, s), 'doc': s.to_bitpainter(name)})
     if '--png' in sys.argv:
         titlekit.preview(s, os.path.join(HERE, f'title-{draw.__name__}.png'), prompt=prompt)
 
