@@ -206,20 +206,20 @@ def screen(pic, smooth=True):
     return s
 
 
-def finish(s):
+def finish(s, prompt='INSERT COIN'):
     """The lines the app draws itself, as plain text in the piece."""
     s.fill_rows = None
     for y in range(45, 50):
         for x in range(80):
             s.put(x, y, 32, 7, 0)
-    s.ctext(46, 'INSERT COIN', 14)
+    s.ctext(46, prompt, 14)
     s.text(2, 48, '(C) 1993 X0PTIS', 7)
-    s.text(69, 48, 'CREDIT 00', 7)
+    if prompt == 'INSERT COIN': s.text(69, 48, 'CREDIT 00', 7)
     return s
 
 
-def preview(s, path, scale=2):
-    """The piece the way the title screen shows it: INSERT COIN twice as large, and the sound switch."""
+def preview(s, path, scale=2, prompt='INSERT COIN'):
+    """The piece the way the title screen shows it: its prompt twice as large, and the sound switch."""
     im = s.image().convert('RGB'); d = ImageDraw.Draw(im)
     d.rectangle([0, 360, 639, 399], fill=K)
 
@@ -229,8 +229,8 @@ def preview(s, path, scale=2):
                 if v:
                     X, Y = x + (i * 8 + n % 8) * k, y + n // 8 * k
                     d.rectangle([X, Y, X + k - 1, Y + k - 1], fill=c)
-    text('INSERT COIN', 232, 362, 2, AMBER)
-    text('(C) 1993 X0PTIS', 16, 388, 1, GRAY); text('CREDIT 00', 552, 388, 1, GRAY); text('♪ SOUND ON', 280, 388, 1, WHITE)
+    text(prompt, 320 - len(prompt) * 8, 362, 2, AMBER)
+    text('(C) 1993 X0PTIS', 16, 388, 1, GRAY); text('CREDIT 00' if prompt == 'INSERT COIN' else '', 552, 388, 1, GRAY); text('♪ SOUND ON', 280, 388, 1, WHITE)
     im.resize((640 * scale, 400 * scale), Image.NEAREST).save(path)
     return im
 

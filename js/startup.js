@@ -4,10 +4,10 @@
 
 // ------------------------------------------------------------------ 1. the title screen
 // One of the title screens at random (the green ones, or BitPainter DOS in one of its colors), in whole screen pixels over the entire window.
-// INSERT COIN (or a click anywhere, or any key) starts; that click is also what browsers want before
+// INSERT COIN or the screen's own line (or a click anywhere, or any key) starts; that click is also what browsers want before
 // they allow sound. The switch in the bottom line chooses sound or silence.
 // Upright phones get title screens of their own, moving ones that fill the screen: js/phonetitles.js.
-const title = { art: null, colors: null, sound: true, credit: 0, blink: 0, hover: '', timer: 0, last: '', phone: null, t0: 0 };
+const title = { art: null, colors: null, sound: true, credit: 0, blink: 0, hover: '', timer: 0, last: '', phone: null, t0: 0, prompt: '', light: null };
 
 /** A piece as a canvas, one art pixel per pixel, without the lines in skip. */
 function pieceCanvas(doc, skip = []) {
@@ -60,6 +60,32 @@ function titleArt(s) {
     return c;
 }
 
+/** Where light runs over a title screen: the b or the name, from 160 x 90 bits, as a white shape. */
+function titleLight(demo) {
+    if (!demo.light) return null;
+    const bits = atob(demo.light), mask = document.createElement('canvas'), band = document.createElement('canvas'), ctx = mask.getContext('2d');
+    mask.width = band.width = 640; mask.height = band.height = 360;
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 160 * 90; i++) if (bits.charCodeAt(i >> 3) & (0x80 >> (i & 7))) ctx.fillRect(i % 160 * 4, Math.floor(i / 160) * 4, 4, 4);
+    return { mask, band, white: demo.white };
+}
+/** How far the light is now, in art pixels, or null between two runs. */
+function lightAt() {
+    if (!title.light || title.credit || stillMotion()) return null;
+    const t = (performance.now() - title.t0) / 1000 % 6 - 1.2;
+    return t < 0 || t > 1.5 ? null : t / 1.5 * 900 - 40;
+}
+function drawLight(ctx, L, at) {
+    const { mask, band, white } = title.light, b = band.getContext('2d');
+    b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, 640, 360);
+    b.fillStyle = title.colors[white ? 9 : 7];
+    for (let y = 0; y < 360; y += 8) b.fillRect(Math.round((at - y / 2) / 8) * 8, y, 40, 8);
+    b.globalCompositeOperation = 'destination-in'; b.drawImage(mask, 0, 0);
+    ctx.globalCompositeOperation = white ? 'multiply' : 'lighter';
+    ctx.drawImage(band, L.x, L.y, 640 * L.s, 360 * L.s);
+    ctx.globalCompositeOperation = 'source-over';
+}
+
 function drawTitle() {
     if (title.phone) { drawPhoneTitle(); return; }
     const L = titleLayout(), c = $('title').querySelector('canvas'), ctx = c.getContext('2d');
@@ -68,6 +94,8 @@ function drawTitle() {
     ctx.imageSmoothingEnabled = art !== title.art; ctx.imageSmoothingQuality = 'high';
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, L.w, L.h);
     ctx.drawImage(art, L.x, L.y, 640 * L.s, 400 * L.s);
+    const at = lightAt();
+    if (at !== null) drawLight(ctx, L, at);
     const f = BP_FONTS['IBM CGA 8x8'], bits = decodeFont(f.data), map = uniMap('IBM CGA 8x8');
     /** Text at screen pixels, k times the normal size; returns its box. inverse: lit up. */
     const text = (str, x, y, k, color, inverse) => {
@@ -78,11 +106,11 @@ function drawTitle() {
     };
     const [wet, gray] = [title.colors[14], title.colors[7]];
     const lit = title.hover === 'coin' && !title.credit;
-    const coin = 'INSERT COIN', mid = (L.left + L.right) / 2, cx = mid - coin.length * 8 * L.t;
+    const coin = title.prompt, mid = (L.left + L.right) / 2, cx = mid - coin.length * 8 * L.t;
     if (lit || title.credit || title.blink % 4 !== 3) text(coin, cx, L.coin, 2, wet, lit);
     place($('title-coin'), { x: cx - 8 * L.t, y: L.coin - 3 * L.t, w: (coin.length * 16 + 16) * L.t, h: 21 * L.t });
     text('(C) 1993 X0PTIS', L.left + 16 * L.t, L.foot, 1, gray);
-    text('CREDIT 0' + title.credit, L.right - 88 * L.t, L.foot, 1, title.credit ? wet : gray);
+    if (coin === 'INSERT COIN') text('CREDIT 0' + title.credit, L.right - 88 * L.t, L.foot, 1, title.credit ? wet : gray);
     const sound = `♪ SOUND ${title.sound ? 'ON' : 'OFF'}`;
     place($('title-sound'), text(sound, mid - 5 * 8 * L.t, L.sound, 1, title.hover === 'sound' ? wet : title.sound ? title.colors[15] : gray));
     function place(b, r) {
@@ -141,18 +169,32 @@ function showTitle() {
     try { heard = localStorage.getItem('bitpainter.sound'); } catch (e) { /* ignore */ }
     Object.assign(title, { sound: heard !== '0', credit: 0, blink: 0, hover: '', phone: null });
     if (!phone) {
-        const doc = docFromJSON(JSON.stringify(demoVersion(pickTitle())));
-        Object.assign(title, { art: pieceCanvas(doc, [46, 47, 48, 49]), colors: doc.meta.palette });
-        $('title-coin').setAttribute('aria-label', 'Insert coin: start painting');
+        const pick = pickTitle(), doc = docFromJSON(JSON.stringify(demoVersion(pick)));
+        Object.assign(title, { art: pieceCanvas(doc, [46, 47, 48, 49]), colors: doc.meta.palette, prompt: pick.prompt || 'INSERT COIN', light: titleLight(pick), t0: performance.now() });
+        const said = title.prompt.toLowerCase();
+        $('title-coin').setAttribute('aria-label', said[0].toUpperCase() + said.slice(1) + ': start painting');
     }
     const box = $('title');
     box.classList.remove('melting');
     box.hidden = false;
     clearInterval(title.timer);
     if (phone) startPhoneTitle(pickTitle(BP_PHONE.NAMES.map(name => ({ name }))).name);
-    else if (!stillMotion()) title.timer = setInterval(() => { title.blink++; drawTitle(); }, 250);
+    else if (!stillMotion()) { title.timer = setInterval(() => { title.blink++; drawTitle(); }, 250); runLight(); }
     labelSound(); drawTitle();
     document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (!box.hidden) $('title-coin').focus({ preventScroll: true }); })));
+}
+/** Redraws often enough for the light, and only while it runs. */
+function runLight() {
+    const mine = title.light, box = $('title');
+    if (!mine) return;
+    let last = 0, was = false;
+    const tick = now => {
+        if (title.light !== mine || title.phone || box.hidden || title.credit) return;
+        const on = lightAt() !== null;
+        if ((on || was) && now - last > 40) { last = now; was = on; drawTitle(); }
+        requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
 }
 function labelSound() {
     $('title-sound').setAttribute('aria-label', 'Sound'); $('title-sound').setAttribute('aria-pressed', title.sound);
@@ -172,7 +214,7 @@ function insertCoin() {
     clearInterval(title.timer);
     BP_SOUND.enabled = title.sound;
     if (window.drawSoundIcon) drawSoundIcon();
-    if (title.sound) { BP_SOUND.play(title.phone && title.phone.name !== 'city' ? 'enter' : 'coin'); BP_SOUND.announce(); }
+    if (title.sound) { BP_SOUND.play((title.phone ? title.phone.name === 'city' : title.prompt === 'INSERT COIN') ? 'coin' : 'enter'); BP_SOUND.announce(); }
     drawTitle();
     canvasFocus();
     const done = () => { box.hidden = true; BP_SOUND.boot(); startGhost(); };

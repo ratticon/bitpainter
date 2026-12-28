@@ -1,10 +1,26 @@
-"""The green title screens: fourteen pictures for the start of the app, which are demos too. All words, letters and characters are our own."""
-from titlekit import *
+"""The green title screens: thirteen pictures for the start of the app, which are demos too. All words, letters and characters are our own."""
+import base64
+from brand import *
 from titlekit import _box
+MARK = {}                                                              # the b, or the name, that light runs over (js/startup.js)
 
 BLANK = Screen(80, 50, 'IBM CGA 8x8', 'VGA (default)', 7, 0)
 CAN = ['....GG........GG....', '..GGyyyyyyyyyyyyGG..', '..Gyyyyyyyyyyyyyy6..', '..lnyynnyyynnnyn56..', '..lnynnnnynnnnyn56..', '..lnnnkknnnnnnnn56..', '..lnnnkknnnnkkkn56..',
        '..lnnnkknnnknnnn56..', '..lnnnnnnnnnnnnn56..', '..lnnkkkkkkkkknn56..', '..lnnkwwwwwwwknn56..', '..lnnnkkookkknnn56..', '..lnnnnkkkknnnnn56..', '...lnnnnnnnnnnn56...']
+
+
+STAMP = {7: '##.. .#.. .### .#.# .#.# .#.# .###', 11: '##.. ##.. .#.. .#.. .##. .### .#.# .#.# .#.# .### .##.'}
+
+
+def stamp(p, x, y, c, rows=7, clear=None):
+    """A small b, 32 pixels wide, in columns a whole character wide so half blocks can draw it. x: a multiple of 8, y: of 4. clear: a mask it must stay out of."""
+    m = Image.new('L', (640, 400)); d = ImageDraw.Draw(m)
+    for j, row in enumerate(STAMP[rows].split()):
+        for i, v in enumerate(row):
+            if v == '#': d.rectangle([x + i * 8, y + j * 4, x + i * 8 + 7, y + j * 4 + 3], fill=255)
+    free = not clear or not ImageChops.multiply(m, clear).getbbox()
+    if free: p.fill(m, c)
+    return free
 
 
 def hallway():
@@ -33,7 +49,14 @@ def hallway():
     d = ImageDraw.Draw(logo)
     for x, y, n in ((90, 183, 44), (152, 183, 22), (238, 183, 30), (292, 183, 14), (346, 183, 40), (396, 183, 20), (440, 183, 26), (536, 183, 14)):
         d.rectangle([x, y, x + 7, y + n], fill=255)
-    logo = coarse(logo)
+    logo = coarse(logo); MARK['hallway'] = logo
+    wet = ImageChops.lighter(grow(logo, 4), shift(logo, 8, 8))
+    for n in range(5):                                                # a mason's mark in the middle of every stone the paint leaves free
+        for c in range(-3, 4):
+            x = 322 + (c + .5 * (n % 2 == 1)) * 103.8                 # the middle of the stone
+            if abs(x - 320) > 262: continue
+            x = round((max(82, min(566, x)) - 16) / 8) * 8
+            any(stamp(p, x + by, (28, 68, 124, 172, 220)[n], G1, 7, wet) for by in (0, 8, -8, 16, -16))      # a step aside from a drip
     p.fill(grow(logo, 4), K)
     p.fill(logo, K, 8, 8)
     p.shade(lambda x, y: NEON if (y % 88) > 20 else LIME, mask=logo)
@@ -60,7 +83,6 @@ def hallway():
     for t, x in (('LEVEL', 6), ('PAINT %', 22), ('GLYPHS', 51), ('COLORS', 68)): s.text(x, 43, t, 9, 1)
     return s
 
-
 def tubewar():
     """Two teams of very small paint tubes on a very large rock."""
     p, rnd = Pic(), random.Random(11)
@@ -76,38 +98,23 @@ def tubewar():
     hill = lambda x: 246 - 44 * math.exp(-((x - 150) / 90) ** 2) - 58 * math.exp(-((x - 500) / 70) ** 2) + 5 * math.sin(x / 13) + 4 * math.sin(x / 29)
     d.polygon([(24, 336), (12, 300), (30, 262)] + [(x, hill(x)) for x in range(40, 604, 4)] + [(622, 268), (632, 300), (616, 336)], fill=255)
     for x, y, r in ((322, 236, 36), (396, 262, 20), (604, 306, 26), (30, 316, 20), (246, 318, 26), (282, 326, 22)): d.ellipse([x - r, y - r, x + r, y + r], fill=0)
-    land = coarse(land)
+    land = coarse(land); b = bee(88, 72, 16); MARK['tubewar'] = b; hills = land; land = ImageChops.lighter(land, b)
     stones = [(rnd.randrange(0, 640), rnd.randrange(180, 340)) for _ in range(230)]
     def rock(x, y):
         a, b = sorted((math.hypot(x - u, (y - v) * 1.3), i) for i, (u, v) in enumerate(stones))[:2]
         if b[0] - a[0] < 3: return G1
         u, v = stones[a[1]]; t = (u - x) + (v - y) * 1.3
         return G6 if t > 9 else G4 if t > -2 else G3 if t > -10 else G2
-    p.shade(rock, (0, 160, 640, 340), land)
-    p.fill(ImageChops.subtract(land, shift(land, 0, 8)), NEON); p.fill(ImageChops.subtract(land, shift(land, 0, 4)), LIME)
-    L = land.load(); ground = lambda x: next(y for y in range(150, 336) if L[x, y]) // 4 * 4
+    p.shade(rock, (0, 160, 640, 340), hills)
+    p.fill(ImageChops.subtract(hills, shift(hills, 0, 8)), NEON); p.fill(ImageChops.subtract(hills, shift(hills, 0, 4)), LIME)
+    p.fill(grow(b, 8), K); p.shade(lambda x, y: NEON if y < 152 else G6, mask=b); p.fill(ImageChops.subtract(b, shift(b, 0, 8)), PALE)        # the b: the best cover on the map
+    L = land.load(); ground = lambda x: next(y for y in range(60, 336) if L[x, y]) // 4 * 4
     names = []; hit = (344, 236)
-    for x, n, hp, team, f in ((88, 'MAGENTA', 100, 0, 0), (152, 'COBALT', 64, 0, 0), (232, 'TEAL', 91, 0, 0), (416, 'OCHRE', 12, 1, 1), (496, 'UMBER', 87, 1, 1), (568, 'SIENNA', 55, 1, 1)):
+    for x, n, hp, team, f in ((112, 'MAGENTA', 100, 0, 0), (160, 'COBALT', 64, 0, 0), (248, 'TEAL', 91, 0, 0), (416, 'OCHRE', 12, 1, 1), (496, 'UMBER', 87, 1, 1), (568, 'SIENNA', 55, 1, 1)):
         y = round(ground(x + 8) / 8) * 8; names.append((x, y, n, hp, team, f)); p.r(K, x - 4, y - 28, x + 20, y); p.r(NEON, x, y, x + 16, y + 4)
     for r, c in ((30, G6), (22, NEON), (12, PALE)): p.e(c, *hit, r, r * .85)
     for i in range(26): a, r = rnd.uniform(-3.3, .1), rnd.uniform(32, 54); a, b = hit[0] + math.cos(a) * r, hit[1] + math.sin(a) * r; p.r(NEON, a // 4 * 4, b // 4 * 4, a // 4 * 4 + 4, b // 4 * 4 + 4)
-    # fat round letters that can't sit still
-    m, x = [], 34
-    for i, c in enumerate('BIT PAINTER'):
-        if c == ' ': x += 22; continue
-        w, lines = LINE[c]; a = (-7, 6, -5, 0, 6, -6, 5, -7, 6, -5, 7)[i]; dy = (0, 8, -2, 0, 6, -2, 8, 0, 7, -2, 5)[i]
-        im = Image.new('L', (640, 400)); dr = Pic(); dr.im = im; dr.d = ImageDraw.Draw(im)
-        k = 4.0; cs, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
-        for line in lines:
-            pts = [((u - w / 2) * k, (v - 7) * 4.5) for u, v in line]
-            pts = [(x + w * k / 2 + u * cs - v * sn, 84 + dy + u * sn + v * cs) for u, v in pts]
-            dr.l(255, 18, *pts)
-            for q in pts: dr.e(255, *q, 8.5, 8.5)
-        m.append(im); x += w * k + 32
-    for im in m:
-        im = coarse(im); p.fill(coarse(grow(im, 6)), K, 4, 8); p.fill(coarse(grow(im, 6)), G2); p.fill(coarse(grow(im, 4)), K)
-        p.shade(lambda x, y: NEON if y < 94 else G6, mask=im)
-        p.fill(ImageChops.subtract(im, shift(im, 0, 8)), LIME); p.fill(ImageChops.subtract(im, shift(im, 0, 4)), WHITE)
+    m = name(296, 48); p.fill(grow(m, 8), K); two(p, m, 72, WHITE, NEON)
     # the health bars, draining toward the outside
     for x0, x1, part, c, hi in ((24, 288, .74, NEON, PALE), (352, 616, .45, ORANGE, AMBER)):
         p.r(WHITE, x0 - 4, 4, x1 + 4, 24); p.r(UMBER, x0, 8, x1, 20); w = int((x1 - x0) * part) // 4 * 4
@@ -128,13 +135,37 @@ def tubewar():
     return s
 
 
+VGA_Y = ['##..##', '##..##', '##..##', '##..##', '##..##', '.#####', '....##', '...##.', '####..']
+# joined-up letters, as the middle of a brush stroke: x-height 10, baseline 0, up is negative. width, strokes
+SCRIPT = {'b': (10.5, [[(1, -20), (1, -10), (1, -3), (4, 0), (8, -2.5), (8, -7.5), (4.5, -9.5), (1.5, -6)], [(8, -7), (10.5, -8)]]),
+          'i': (6, [[(0, -9), (0, -3), (2, 0), (6, -4)]]), 't': (6.5, [[(0, -17), (0, -3), (2.2, 0), (6.5, -4)], [(-3, -11), (4.5, -11.6)]]),
+          'p': (11, [[(0, -9), (0, 0), (0, 9)], [(0, -6), (4, -9.8), (8, -7), (7.5, -1.5), (3.5, 0), (0, -2)], [(8, -5), (11, -7)]]),
+          'a': (12, [[(8, -8), (4, -9.8), (0, -5), (2.6, 0), (8, -4)], [(8, -9.4), (8, -3), (9.6, 0), (12, -4)]]), 'n': (11.5, [[(0, -9), (0, 0)], [(0, -5), (4, -9.8), (7.4, -7), (7.4, -3), (9, 0), (11.5, -4)]]),
+          'e': (12.5, [[(.4, -4.8), (4, -5), (7.6, -6), (7, -9), (4, -10.4), (.8, -8.6), (0, -4.6), (1.4, -.8), (4.6, .4), (8.4, -.2), (12.5, -2.4)]]), 'r': (8, [[(0, -9), (0, 0)], [(0, -5), (2.4, -9), (4.8, -9.8), (6.6, -8.4)]])}
+
+
+def script(x=12, y=128, u=4.15, w=10, up=.1, lean=.14):
+    """The name in one go of the brush, climbing to the right, with a tail under it."""
+    k = 4; m = Image.new('L', (640 * k, 400 * k)); d = ImageDraw.Draw(m); pen = 0
+    def at(a, b): X = x + a * u - b * u * lean; return X * k, (y + b * u - (X - x) * up) * k
+    def dot(a, b, r): X, Y = at(a, b); d.ellipse([X - r * k, Y - r * k, X + r * k, Y + r * k], fill=255)
+    for c in 'bitpainter':
+        wide, lines = SCRIPT[c]
+        for q in lines:
+            q = [q[0]] + q + [q[-1]]
+            for a, b, c1, e in zip(q, q[1:], q[2:], q[3:]):
+                for i in range(41): t = i / 40; dot(*[pen * (n == 0) + .5 * (2 * b[n] + (c1[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c1[n] - e[n]) * t * t + (3 * b[n] - a[n] - 3 * c1[n] + e[n]) * t ** 3) for n in (0, 1)], w / 2)
+        if c == 'i': dot(pen + .4, -15.5, w / 2 + 1)
+        pen += wide
+    top = [at(pen * (.44 + .56 * i / 20), 4.6 + 1.6 * math.sin(i / 20 * 3.14)) for i in range(21)]; low = [at(pen * (.44 + .56 * i / 20), 5 + 1.6 * math.sin(i / 20 * 3.14) + 3.4 * math.sin(i / 20 * 3.14) ** .7) for i in range(21)]
+    d.polygon(top + low[::-1], fill=255)
+    return coarse(m.resize((640, 400), Image.BOX))
+
+
 def advert():
-    """A cheerful ad from a tomorrow that never came, on a test card."""
+    """A cheerful ad from a tomorrow that never came, on a sunburst."""
     p = Pic()
-    p.shade(lambda x, y: (G2 if y // 4 % 2 else G1))
-    for x in range(0, 641, 40): p.r(G3, x - x % 4, 0, x - x % 4 + 4, 360)
-    for y in range(20, 360, 40): p.r(G3, 0, y - y % 4, 640, y - y % 4 + 4)
-    p.e(G5, 470, 178, 172, 172); p.e(K, 470, 178, 164, 164); p.shade(lambda x, y: 0.5 if (int(math.degrees(math.atan2(y - 178, x - 470)) + 366) // 12) % 2 else 0.36, mask=_disc(470, 178, 158))
+    p.shade(lambda x, y: G4 if int((math.degrees(math.atan2(y - 178, x - 470)) + 366) // 12) % 2 else G2)      # a sunburst from behind the can to every edge
     # the mascot: a paint can with a lot of confidence
     back, p = p, Pic(); p.r((255, 0, 255), 0, 0, 640, 400)
     cx = 470
@@ -159,17 +190,12 @@ def advert():
         v = (y - 60) / 260; wide = 1.10 - .16 * math.sin(math.pi * min(1, max(0, v)) * 1.25); dx = 15 * math.sin((v - .1) * 3.4) - 6
         row = src.crop((0, y, 640, y + 4)).transform((640, 4), Image.AFFINE, (1 / wide, 0, cx - (cx + dx) / wide, 0, 1, 0), Image.NEAREST)
         p.im.paste(row, (0, y), Image.composite(Image.new('L', (640, 4)), Image.new('L', (640, 4), 255), ImageChops.multiply(ImageChops.multiply(row.getchannel('R').point(lambda q: 255 * (q == 255)), row.getchannel('G').point(lambda q: 255 * (q == 0))), row.getchannel('B').point(lambda q: 255 * (q == 255)))))
-    # the name on plates, like a motel sign
-    def plate(c, x, y, w, h, a, face, ink, k):
-        t = turn(x, y, a); q = lambda s, *u: p.p(s, *[t(*v) for v in u])
-        q(K, (-w / 2 - 6, -h / 2 - 2), (w / 2 + 6, -h / 2 - 6), (w / 2 + 2, h / 2 + 8), (-w / 2 - 2, h / 2 + 10))
-        q(face, (-w / 2, -h / 2 + 4), (w / 2, -h / 2), (w / 2 - 4, h / 2), (-w / 2 + 4, h / 2 + 4))
-        lw = SLAB[c][0] * k; m = slab(c, x - lw / 2, y - 7 * k * 1.12, k, k * 1.12, warp=lambda u, v: t(u - x, v - y)); p.fill(m, ink)
-    for i, c in enumerate('BIT'): plate(c, 84 + i * 84, 66 + (i % 2) * 8, 70, 88, (-6, 4, -4)[i], (NEON, AMBER, NEON)[i], K, 4.4)
-    skew = lambda x, y: (x, y - (x - 176) * 0.07)
-    q = lambda c, *u: p.p(c, *[skew(*v) for v in u])
-    q(K, (4, 126), (352, 126), (340, 172), (352, 220), (4, 220), (16, 172)); q(PALE, (12, 132), (344, 132), (332, 172), (344, 212), (12, 212), (24, 172))
-    p.fill(coarse(slab('PAINTER', 178 - width('PAINTER', 3.95, 1.3) / 2, 143, 3.95, 4.3, 1.3, skew)), K)
+    # the name in a sign painter's script, on the kind of shape every diner had
+    m = script(); MARK['advert'] = m
+    p.p(K, (0, 34), (150, 20), (392, 0), (404, 0), (352, 74), (372, 128), (330, 172), (170, 178), (30, 226), (0, 226)); p.p(G5, (0, 44), (150, 30), (384, 8), (342, 74), (360, 126), (324, 162), (166, 168), (28, 214), (0, 214))
+    p.fill(coarse(grow(m, 6)), K); p.fill(m, K, 4, 8); p.fill(m, AMBER)
+    for x, y, r in ((38, 180, 18), (326, 206, 16)):         # atomic stars
+        for c, g in ((K, 6), (PALE, 0)): p.p(c, *[(x + math.cos(i * math.pi / 4) * (r + g if i % 2 == 0 else r / 4 + g), y + math.sin(i * math.pi / 4) * (r + g if i % 2 == 0 else r / 4 + g)) for i in range(8)])
     # a burst with the hard facts
     pts = [(590 + math.cos(i / 24 * 6.283) * (44 if i % 2 else 33), 312 + math.sin(i / 24 * 6.283) * (44 if i % 2 else 33)) for i in range(24)]
     p.p(K, *[(590 + (x - 590) * 1.14, 312 + (y - 312) * 1.14) for x, y in pts]); p.p(ORANGE, *pts)
@@ -180,7 +206,6 @@ def advert():
     for x in range(2, 39): s.put(x, 30, '═', 6); s.put(x, 42, '═', 6)
     for y, t, c in ((32, 'THE PAINT OF TOMORROW, TODAY', 10), (34, '√ 256 characters in every can', 8), (35, '√ Dries instantly on glass', 8), (36, '√ Safe near most monitors', 8), (38, 'Ask for it by name at your', 6), (39, 'nearest X0PTIS HOME CENTER', 6), (40, '█', 9)): s.text(4, y, t, c, 0)
     return s
-
 
 def _disc(x, y, r):
     m = Image.new('L', (640, 400)); ImageDraw.Draw(m).ellipse([x - r, y - r, x + r, y + r], fill=255); return m
@@ -222,14 +247,11 @@ def city():
     for _ in range(60):                                                # rain
         x, y = rnd.randrange(160) * 4, rnd.randrange(27, 80) * 4; p.r(G5, x, y, x + 4, y + 8)
     # cold, wide company lettering with a slot cut through it
-    ux = 5.3; m = ImageChops.lighter(slab('BIT', 0, 24, ux, 4, 1.4), Image.new('L', (640, 400)))
-    total = width('BIT', ux, 1.4) + 30 + width('PAINTER', ux, 1.4); x0 = 320 - total / 2
-    m = coarse(ImageChops.lighter(slab('BIT', x0, 24, ux, 4.3, 1.4), slab('PAINTER', x0 + width('BIT', ux, 1.4) + 30, 24, ux, 4.3, 1.4)))
     p.r(K, 0, 0, 640, 104); p.r(G4, 0, 104, 640, 108)
-    p.shade(lambda x, y: WHITE if y < 36 else PALE if y < 48 else NEON if y < 72 else G6, mask=m)
-    p.r(K, 0, 56, 640, 60)
+    MARK['city'] = tile(p, 88, 0, 8, 15, 13, 4, 2); m = name(224, 16)
+    two(p, m, 40, WHITE, NEON)
     s = screen(p)
-    s.ctext(11, 'A   X 0 P T I S   A C Q U I S I T I O N', 8)
+    s.text(30, 10, 'A  X 0 P T I S  A C Q U I S I T I O N', 8)
     for y, t in ((36, '┌─ AGENTS ───────┐'), (37, '│ 1 BRUSH  ■■■■· │'), (38, '│ 2 SPRAY  ■■■·· │'), (39, '│ 3 FILL   ■■■■■ │'), (40, '│ 4 PICK   ■■··· │'), (41, '└────────────────┘')): s.text(1, y, t, 8, 0)
     for y, t, c in ((36, '┌─ ORDERS ─────────┐', 8), (37, '│ Paint the town.  │', 10), (38, '│ All of it.       │', 10), (39, '│ Leave no blank   │', 10), (40, '│ cells.           │', 10), (41, '└──────────────────┘', 8)): s.text(59, y, t, c, 0)
     return s
@@ -288,33 +310,22 @@ def glow(p, m, c=WHITE, k=.5):
 
 
 def card():
-    """An episode card: enormous serif type, wedged into the corners, and nothing else."""
-    p = Pic()
-    glow(p, coarse(ImageChops.lighter(serif('BIT', 24, 16, 8.35, 11), serif('PAINTER', 24, 196, 8.35, 11))))
-    p.fill(katakana('ビット', 276, 20, 8.6, 116, 15), NEON); p.fill(katakana('ペインター', 276, 116, 4.6, 68, 9), NEON)
+    """An episode card: one enormous letter, wedged into the corner, and nothing else."""
+    p = Pic(); b = bee(24, 24, 32); MARK['card'] = b
+    glow(p, ImageChops.lighter(b, name(280, 280)))
+    p.fill(katakana('ビット', 290, 28, 8.6, 116, 15), NEON); p.fill(katakana('ペインター', 290, 132, 4.6, 66, 9), NEON)
     s = screen(p)
-    s.text(51, 21, 'FILE:16  ' + 'The canvas is empty,', 15, 0) if False else None
-    for i, t in enumerate(('FILE:16', 'The canvas is empty, and so are you.')): s.text(35, 21 + i, t, 15, 0)
-    return s
-
-
-def green():
-    """The same type in black on a wall of green."""
-    p = Pic(); p.r(NEON, 0, 0, 640, 360)
-    p.fill(coarse(ImageChops.lighter(serif('PAINTER', 24, 20, 8.35, 11), serif('BIT', 616 - serif_width('BIT', 8.35), 188, 8.35, 11))), K)
-    p.fill(katakana('ビットペインター', 32, 208, 3.6, 43, 8), K)
-    s = screen(p)
-    for i, t in enumerate(('FILE:02', 'Paint dries. You had one job.', '', 'NEXT: The Fill Tool Spills')): s.text(4, 34 + i * 2, t, 0, 8)
+    for i, t in enumerate(('FILE:16', 'The canvas is empty,', 'and so are you.')): s.text(37, 25 + i * 2, t, 15, 0)
     return s
 
 
 def kana():
-    """The Japanese title takes over. The other one sits in the corner."""
-    p = Pic()
-    glow(p, ImageChops.lighter(katakana('ビット', 40, 24, 14, 150, 30, thin=.5), katakana('ペインター', 36, 196, 11, 118, 24, thin=.5)))
-    m = coarse(ImageChops.lighter(serif('BIT', 476, 24, 3.6, 4.6, .9), serif('PAINTER', 476, 100, 1.75, 2.2))) if False else None
+    """The Japanese title takes over. The b holds the corner."""
+    p = Pic(); b = bee(504, 24, 16); MARK['kana'] = b
+    glow(p, ImageChops.lighter(katakana('ビット', 32, 20, 13, 146, 28, thin=.5), katakana('ペインター', 36, 188, 10.4, 118, 23, thin=.5)))
+    p.fill(b, NEON)
     s = screen(p)
-    for i, (t, c) in enumerate((('BIT PAINTER', 8), ('', 0), ('FILE:08', 15), ('Sixteen colors.', 15), ('No way out.', 15))): s.text(60, 5 + i * 2, t, c, 0)
+    s.text(4, 42, 'bitpainter', 8, 0); s.text(19, 42, 'FILE:08', 15, 0); s.text(31, 42, 'Sixteen colors. No way out.', 15, 0)
     return s
 
 
@@ -324,13 +335,12 @@ def cross():
     x0 = 200; tx = x0 + sum(SERIF[c][0] + gap for c in 'PAIN') * ux + 5 * ux                 # the middle of the T
     m = serif('PAINTER', x0, 240, ux, uy, gap)
     for i, c in enumerate('BI'): m = ImageChops.lighter(m, serif(c, tx - SERIF[c][0] * ux / 2, 8 + i * 116, ux, uy))
-    m = coarse(m); glow(p, m)
+    m = coarse(m); MARK['cross'] = m; glow(p, m)
     p.fill(coarse(serif('T', tx - 5 * ux, 240, ux, uy)), NEON)
     p.fill(katakana('ビット', 32, 20, 7.2, 92, 13, down=True), NEON); p.fill(katakana('ペインター', 126, 20, 4.4, 57, 9, down=True), NEON)
     s = screen(p)
-    for i, t in enumerate(('FILE:04', 'Two words.', 'One brush.', 'Nobody rinsed it.')): s.text(26, 21 + i * 2, t, 15, 0)
+    for i, t in enumerate(('FILE:04', 'Two words.', 'One T.', 'No spaces.')): s.text(26, 21 + i * 2, t, 15, 0)
     return s
-
 
 def metal():
     """Riveted plate, chrome letters and someone who sprays for a living."""
@@ -341,6 +351,7 @@ def metal():
             p.r(K, x, y, x + 4, y + 120); p.r(G5, x + 4, y + 4, x + 160, y + 8); p.r(G5, x + 4, y + 4, x + 8, y + 120); p.r(G1, x + 8, y + 112, x + 160, y + 116); p.r(K, x, y + 116, x + 160, y + 120)
             for rx in (20, 76, 136):
                 for ry in (18, 98): p.e(K, x + rx + 2, y + ry + 3, 7, 7); p.e(G5, x + rx, y + ry, 6, 6); p.r(PALE, x + rx - 4, y + ry - 4, x + rx, y + ry)
+    for x, y in ((56, 36), (536, 36), (488, 156), (592, 156)): stamp(p, x, y, G5, 11)      # the maker's mark, on every plate with room for it, clear of the rivets
     M = lambda c, *q: (p.p(c, *q), p.p(c, *[(639 - x, y) for x, y in q]))
     # hood and shoulders, light from the upper left
     M(K, (320, 0), (262, 4), (206, 44), (180, 120), (176, 214), (110, 246), (62, 300), (50, 360), (320, 360))
@@ -369,7 +380,7 @@ def metal():
     ux = 6.1; total = width('BIT', ux, 1.1); y1, y2 = 160, 264
     skew = lambda x, y: (x + (300 - y) * .16 - 16, y)
     m = coarse(ImageChops.lighter(slab('BIT', 34, 172, 7.4, 5.6, 1.0, skew), slab('PAINTER', 320 - width('PAINTER', 8.3, 1.0) / 2, 260, 8.3, 6.2, 1.0, skew)))
-    body = m
+    body = m; MARK['metal'] = m
     for i in (4, 8): body = ImageChops.lighter(body, shift(m, i, i))
     p.fill(grow(body, 4), K); p.fill(body, G2)
     def chrome(x, y):
@@ -379,7 +390,6 @@ def metal():
     s = screen(p)
     return s
 
-
 def machine():
     """What a machine sees when it looks at a painter."""
     p, rnd = Pic(), random.Random(9)
@@ -388,6 +398,7 @@ def machine():
     d.polygon([(322, 236), (394, 210), (426, 210), (498, 236), (510, 360), (310, 360)], fill=235)
     for a in ([(486, 246), (540, 262), (548, 190)], [(328, 246), (292, 310), (300, 370)]): d.line(a, fill=225, width=36, joint='curve')
     d.ellipse([528, 160, 570, 204], fill=255)
+    body = shift(body, 32, 0)
     a, b = body.filter(ImageFilter.GaussianBlur(5)).load(), body.filter(ImageFilter.GaussianBlur(26)).load()
     bands = [None, G2, G3, G4, G5, G6, NEON, LIME, AMBER, ORANGE]
     leaf = [(rnd.randrange(640), rnd.randrange(360), rnd.uniform(0, 6)) for _ in range(60)]
@@ -396,26 +407,28 @@ def machine():
         v = (a[x, y] * .62 + b[x, y] * .38) / 255 + math.sin(x / 13 + math.sin(y / 17) * 2) * .035
         return bands[min(9, int(v * 10.6))] if v > .1 else None
     p.shade(heat)
-    t = turn(540, 50, 84, .95)
+    t = turn(572, 50, 84, .95)
     for c, u0, u1, v in ((G5, 0, 58, 29), (G3, 58, 84, 31), (G4, 84, 98, 24), (G4, 98, 128, 10)): p.p(c, t(u0, -v), t(u1, -v), t(u1, v), t(u0, v))
     for v in (-16, 0, 16): p.p(G2, t(14, v), t(54, v), t(54, v + 4), t(14, v + 4))
-    for x, y in ((396, 150), (426, 150)): p.e(WHITE, x, y, 7, 5)
+    for x, y in ((428, 150), (458, 150)): p.e(WHITE, x, y, 7, 5)
     # brackets and a crosshair
     def bracket(x0, y0, x1, y1, c, n=24):
         for x, sx in ((x0, 1), (x1, -1)):
             for y, sy in ((y0, 1), (y1, -1)):
                 p.r(c, min(x, x + n * sx), min(y, y + 4 * sy), max(x, x + n * sx), max(y, y + 4 * sy)); p.r(c, min(x, x + 4 * sx), min(y, y + n * sy), max(x, x + 4 * sx), max(y, y + n * sy))
-    bracket(360, 100, 464, 212, WHITE); bracket(500, 36, 588, 144, AMBER, 16); bracket(8, 8, 632, 352, G5, 40)
-    p.r(WHITE, 412, 84, 416, 100); p.r(WHITE, 412, 212, 416, 228); p.r(WHITE, 340, 156, 360, 160); p.r(WHITE, 464, 156, 484, 160)
-    m = coarse(ImageChops.lighter(slab('BIT', 32, 28, 3.8, 5.7, 2.1), slab('PAINTER', 32, 124, 3.8, 5.7, 2.1)))
-    p.fill(grow(m, 4), K); p.fill(m, G1); p.fill(ImageChops.subtract(m, grow(m, -4)), NEON)
+    bracket(392, 100, 496, 212, WHITE); bracket(532, 36, 620, 144, AMBER, 16); bracket(8, 4, 632, 352, G5, 40)
+    p.r(WHITE, 444, 92, 448, 100); p.r(WHITE, 444, 212, 448, 228); p.r(WHITE, 372, 156, 392, 160); p.r(WHITE, 496, 156, 516, 160)
+    b = bee(40, 32, 16); MARK['machine'] = b; near = b.filter(ImageFilter.GaussianBlur(9)).load(); inside = b.load()       # the b is warm too
+    p.shade(lambda x, y: (ORANGE if near[x, y] > 170 else AMBER) if inside[x, y] else bands[min(6, int(near[x, y] / 255 * 11))] if near[x, y] > 20 else None, (8, 8, 200, 220))
+    bracket(24, 16, 168, 208, WHITE, 16)
+    two(p, name(184, 24), 48, PALE, NEON)
     s = screen(p)
-    for x, y in ((45, 9),): s.text(x, y, 'PAINT ON NOSE', 15, 0)
-    s.text(63, 19, 'BRUSH, WIDE', 14, 0)
-    for i, (k, v, c) in enumerate((('SUBJECT', 'HUMAN', 10), ('TOOL', 'BRUSH, WIDE, LOADED', 14), ('TEMP', '36.9 C', 10), ('CANVAS', 'UNPROTECTED', 10), ('UNDO', 'AVAILABLE', 10), ('INTENT', 'ART', 14))):
-        s.text(4, 28 + i, k, 6, 0); s.text(12, 28 + i, v, c, 0)
-    for i, (t, c) in enumerate((('SUGGESTED RESPONSE:', 6), ('> STAND STILL', 8), ('> OFFER A BLANK WALL', 8), ('■ ASK FOR A PORTRAIT', 15))): s.text(4, 36 + i, t, c, 0)
-    for i in range(9): s.text(70, 28 + i, ''.join(rnd.choice('0123456789ABCDEF') for _ in range(7)), 5, 0)
+    for x, y in ((49, 10),): s.text(x, y, 'PAINT ON NOSE', 15, 0)
+    s.text(67, 19, 'BRUSH, WIDE', 14, 0)
+    s.text(4, 27, 'MARK FOUND: b', 15, 0)
+    for i, (k, v, c) in enumerate((('SUBJECT', 'HUMAN', 10), ('TOOL', 'BRUSH, WIDE', 14), ('TEMP', '36.9 C', 10), ('CANVAS', 'UNPROTECTED', 10), ('UNDO', 'AVAILABLE', 10), ('INTENT', 'ART', 14))):
+        s.text(23, 12 + i * 2, k, 6, 0); s.text(31, 12 + i * 2, v, c, 0)
+    for i, (t, c) in enumerate((('SUGGESTED RESPONSE:', 6), ('> STAND STILL', 8), ('> OFFER A BLANK WALL', 8), ('■ ASK FOR A PORTRAIT', 15))): s.text(4, 37 + i, t, c, 0)
     return s
 
 
@@ -423,10 +436,7 @@ def rain():
     """Characters falling in the dark. Some of them know where they are going."""
     s, rnd = Screen(80, 50, 'IBM CGA 8x8', 'VGA (default)', 7, 0), random.Random(16)
     s.palette, s.palette_name = PAL[:], 'custom'
-    m = Image.new('L', (640, 400))
-    for word, cx, y in (('BIT', 3, 24), ('PAINTER', 3, 198)):
-        for c in word: m = ImageChops.lighter(m, slab(c, cx * 8, y, 8, 10.4)); cx += math.ceil(SLAB[c][0] - .3) + 2
-    m = m.resize((80, 50), Image.BOX).load()
+    b = bee(32, 16, 32); MARK['rain'] = b; m = b.resize((80, 50), Image.BOX).load()
     thin = '01<>[]{}=+*?!$%&/\\|;:¿¡«»≡±≥≤⌠⌡÷≈°∙√ⁿ²■αßΓπΣσµτΦΘΩδ∞φε∩'; fat = '#@%&$8BRWMNQDOGASEXΣΩΦΘ¥£Æ█▓▒'
     for x in range(80):
         y = -rnd.randrange(40)
@@ -439,12 +449,18 @@ def rain():
         light = rnd.randrange(0, 18)
         for y in range(45):
             if m[x, y] > 120:
-                k = (y + light) % 18; s.put(x, y, rnd.choice(fat[:-3]), 15 if k == 17 else 10 if k > 14 else 9 if k > 9 else 8, 3)
+                k = (y + light) % 18; s.put(x, y, rnd.choice(fat[:-3]), 15 if k == 17 else 10 if k > 14 else 9 if k > 9 else 8, 4)
             elif m[x, max(0, y - 1)] > 120 and rnd.random() < .5:                  # letters that run, like wet paint
                 for i in range(rnd.randrange(1, 6)):
                     if y + i < 45 and m[x, y + i] <= 120: s.put(x, y + i, rnd.choice(thin), 6 if i < 2 else 5, 0)
-    for i, t in enumerate(("the wall", "is blank.", "fix that.")): s.text(44, 8 + i * 2, ' ' + t + ' ', 15, 0)
-    s.put(54, 12, '☻', 14, 0)
+    plate = name(296, 128).load()
+    for y in range(15, 24):
+        for x in range(36, 80): s.put(x, y, 32, 7, 0)
+        for x in range(36, 78):
+            hi, lo = plate[x * 8 + 6, y * 8 + 2], plate[x * 8 + 6, y * 8 + 6]; g = '▐' if hi and not plate[x * 8 + 2, y * 8 + 2] else '█' if hi and lo else '▀' if hi else '▄' if lo else None
+            if g: s.put(x, y, g, 10, 0)
+    for i, t in enumerate(("the wall", "is blank.", "fix that.")): s.text(37, 27 + i * 2, ' ' + t + ' ', 15, 0)
+    s.put(47, 31, '☻', 14, 0)
     return s
 
 
@@ -496,12 +512,10 @@ def desert():
     for i, x in enumerate((432, 460, 488, 516)):                      # a painting party on its way, with a ladder
         y = int(spline((-20, 300), (90, 316), (230, 296), (380, 322), (540, 300), (660, 318))(x)) // 4 * 4 + 4
         p.r(K, x, y - 20, x + 8, y); p.r(K, x - 4, y - 8, x + 12, y); p.r(AMBER if i == 0 else PALE, x, y - 24, x + 8, y - 20)
-    ux = 4.7; x0 = 320 - (serif_width('BIT', ux, 1.6) + 30 + serif_width('PAINTER', ux, 1.6)) / 2
-    m = coarse(ImageChops.lighter(serif('BIT', x0, 20, ux, 4.2, 1.6), serif('PAINTER', x0 + serif_width('BIT', ux, 1.6) + 30, 20, ux, 4.2, 1.6)))
-    p.fill(coarse(grow(m, 4)), K); p.shade(lambda x, y: WHITE if y < 48 else PALE, mask=m)
+    m, _ = big_name(40, 8); MARK['desert'] = m                       # the name, as tall as the old one, in the letters of the b
+    p.fill(grow(m, 4), K); two(p, m, 56)
     s = screen(p)
     return s
-
 
 def eye():
     """A wet eye, a wet city, and a window with nothing painted on it yet."""
@@ -524,21 +538,22 @@ def eye():
             return max(.03, t)
         shadow = min(1, .25 + (y - a) / 44)
         if x < 62 and r > 100: return (.62 + .1 * math.sin(y / 3)) * shadow                                 # tear duct
-        if r < 40: return K
-        if r < 104:
-            ray = math.sin(q * 34 + math.sin(q * 7) * 3) * .5 + math.sin(q * 61) * .5
-            if r < 54 + ray * 6: return AMBER if shadow > .8 else ORANGE
-            if r < 66 + ray * 8: return ORANGE if shadow > .8 else BROWN
-            return (G2 if r > 97 else NEON if ray > .35 else G6 if ray > -.3 else G4) if shadow > .7 else G3 if ray > 0 else G2
+        if r < 54: return K
+        if r < 58: return PALE
+        if r < 80:                                                     # shutter blades
+            blade = (q / 6.283 * 9 + (r - 58) / 34) % 1
+            return K if blade < .14 else LIME if blade < .26 else (NEON if blade < .5 else G6 if blade < .78 else G5) if shadow > .6 else G5
+        if r < 84: return K
+        if r < 98:                                                     # sixteen lamps
+            lamp = (q / 6.283 * 16 + 4.5) % 16
+            return K if lamp % 1 < .16 or lamp % 1 > .84 else (G6, G6, NEON, NEON, LIME, LIME, PALE, WHITE, AMBER, AMBER, ORANGE, ORANGE, ORANGE, BROWN, BROWN, G5)[int(lamp)]
+        if r < 104: return G3
         if r < 110: return G1
         ball = .93 - ((x - cx) / 330) ** 2 * .42 - max(0, 16 - (b - y)) / 60
         vein = abs(y - (196 + 9 * math.sin(x / 19) + (x - cx) * .05)) < 2.5 and (x < 130 or x > 530) or abs(y - (214 + 6 * math.sin(x / 13) - (x - cx) * .08)) < 2.5 and (x < 110 or 520 < x < 575)
         return (ball - .2 * vein) * shadow
     p.shade(look)
-    for x, h, w in ((264, 44, 12), (280, 68, 16), (300, 52, 12), (352, 60, 12), (366, 82, 16), (386, 48, 12)):
-        p.r(G1, x, 220 - h, x + w, 224)
-        for _ in range(5): a, b = x + rnd.randrange(w // 4) * 4, 220 - rnd.randrange(1, h // 4) * 4; p.r(PALE, a, b, a + 4, b + 4)
-    p.p(WHITE, (280, 104), (320, 96), (320, 132), (280, 138)); p.r(WHITE, 284, 144, 296, 152)
+    b = bee(304, 120, 8); MARK['eye'] = b; p.fill(b, WHITE); p.r(WHITE, 256, 92, 276, 108); p.r(WHITE, 280, 80, 288, 88)
     # lashes: they grow from the edge of the lid, fan out, curl up and come in uneven clumps
     p.d.line([(x, top(x) + 2) for x in range(24, 613, 4)], fill=K, width=9)
     def lash(x, y, dx, dy, w):
@@ -551,20 +566,16 @@ def eye():
     for i in range(3): p.d.line([(x, top(x) - 2 * i) for x in range(150 + 60 * i, 606, 4)], fill=K, width=7)
     for x, dx, dy in ((470, 40, -58), (506, 54, -56), (540, 62, -48), (570, 62, -36), (596, 52, -20)): lash(x, top(x), dx, dy, 15)
     for x in (430, 474, 512, 548, 580): lash(x, bot(x) + 2, 8 + (x - 430) / 12, 13, 6)
-    m = Image.new('L', (640, 400)); d = ImageDraw.Draw(m); x = 24
-    p.r(K, 0, 296, 640, 360)
-    for c in 'BIT PAINTER':                                            # narrow letters across the bottom, like credits
-        if c == ' ': x += 34; continue
-        for line in LINE[c][1]: d.line([(x + 5 + a * 4.4, 308 + b * 2.9) for a, b in line], fill=255, width=10, joint='curve')
-        x += LINE[c][0] * 4.4 + 27
-    m = m.transform(m.size, Image.AFFINE, (1, 0, -(640 - x + 3) / 2, 0, 1, 0)); m = coarse(m)
-    p.shade(lambda x, y: PALE if y < 324 else NEON, mask=m)
+    p.r(K, 0, 296, 640, 360); two(p, name(160, 304), 328, PALE, NEON)
     s = screen(p)
     return s
 
 
 # Heavy slab letters with feet, for slugfest() only: width, outline, holes, 14 units high.
 FEET = {
+    '!': (5.2, [(0, 0), (5.2, 0), (3.9, 7.6), (1.3, 7.6)], []), '.': (5.2, [(.7, 10.6), (4.5, 10.6), (4.5, 14), (.7, 14)], []),      # the mark and its dot
+    'M': (15, [(0, 0), (5, 0), (7.5, 6), (10, 0), (15, 0), (15, 3), (13.9, 3), (13.9, 11), (15, 11), (15, 14), (9.4, 14), (9.4, 11), (10.3, 11), (10.3, 6.6), (8.4, 11), (6.6, 11), (4.7, 6.6), (4.7, 11), (5.6, 11), (5.6, 14), (0, 14), (0, 11), (1.1, 11), (1.1, 3), (0, 3)], []),
+    'E': (10, [(0, 0), (10, 0), (10, 5), (7.4, 5), (6.8, 3.2), (4.8, 3.2), (4.8, 5.6), (7.6, 5.6), (7.6, 8.4), (4.8, 8.4), (4.8, 10.8), (6.8, 10.8), (7.4, 9), (10, 9), (10, 14), (0, 14), (0, 11), (1.1, 11), (1.1, 3), (0, 3)], []),
     'A': (11.6, [(2.2, 0), (7.6, 0), (10.4, 10.8), (11.6, 10.8), (11.6, 14), (6, 14), (6, 11), (6.9, 11), (6.6, 9.7), (4.2, 9.7), (3.9, 11), (4.8, 11), (4.8, 14), (0, 14), (0, 10.8), (.7, 10.8), (3, 3), (2.2, 3)], [[(5.1, 4), (5.7, 4), (6.3, 7), (4.6, 7)]]),
     'S': (10, [(0, 2), (2, 0), (9.6, 0), (9.6, 4.8), (6.8, 4.8), (6.2, 3.2), (3.8, 3.2), (3.8, 5.2), (8, 5.2), (10, 7.2), (10, 12), (8, 14), (.2, 14), (.2, 9.2), (3, 9.2), (3.6, 10.8), (6.2, 10.8), (6.2, 8.6), (2, 8.6), (0, 6.6)], []),
     'C': (9.8, [(2.4, 0), (9.8, 0), (9.8, 5.2), (7, 5.2), (6.4, 3.4), (3.9, 3.4), (3.9, 10.6), (6.4, 10.6), (7, 8.8), (9.8, 8.8), (9.8, 12), (7.8, 14), (2.4, 14), (0, 11.6), (0, 2.4)], []),
@@ -578,14 +589,14 @@ DOTS = {'S': '### ### #.. ### ### ..# ### ###', 'U': '#.# #.# #.# #.# #.# #.# ##
 
 
 def slugfest():
-    """The attract screen of a run-and-gun: SUPER MACHINE, and ASCII ART in cracked slabs on a wall something came through."""
+    """The attract screen of a run-and-gun: SUPER MACHINE, and ASCII TIME in cracked slabs on a wall something came through."""
     p, rnd = Pic(), random.Random(7)
     grain = [rnd.uniform(-.025, .025) for _ in range(100)]
     p.shade(lambda x, y: .34 - math.hypot((x - 320) / 640, (y - 180) / 400) * .32 + grain[y // 4])
     # the hole, with the wall peeled back round it and wet paint inside
     def star(cx, cy, r, thin, n, seed):
         q = random.Random(seed); return [(cx + math.cos(i / n * 6.283) * r * (q.uniform(.85, 1.15) if i % 2 else .55), cy + math.sin(i / n * 6.283) * r * thin * (q.uniform(.85, 1.15) if i % 2 else .55)) for i in range(n)]
-    p.p(G2, *star(334, 246, 262, .52, 34, 3)); p.p(G6, *star(330, 240, 246, .52, 34, 3)); p.p(K, *star(332, 244, 222, .52, 34, 3))
+    p.p(G2, *star(334, 246, 312, .46, 34, 3)); p.p(G6, *star(330, 240, 296, .46, 34, 3)); p.p(K, *star(332, 244, 264, .46, 34, 3))
     for x, y in ((40, 120), (606, 140), (590, 330), (60, 320), (130, 60)):                    # cracks running out of it
         a, b = 334, 204; q = [(a, b)]
         for i in range(1, 7): t = i / 6 * 1.35; q.append((a + (x - a) * t / 1.35 + rnd.uniform(-9, 9), b + (y - b) * t / 1.35 + rnd.uniform(-9, 9)))
@@ -595,12 +606,12 @@ def slugfest():
         out = []
         for i, c in enumerate(word):
             w, outer, holes = FEET[c]; k = u * (first if i == 0 else 1); m = Image.new('L', (640, 400)); d = ImageDraw.Draw(m); top = y + 14 * u * .92 - 14 * k * .92
-            for poly, v in [(outer, 255)] + [(h, 0) for h in holes]: d.polygon([(x + a * k, top + b * k * .92) for a, b in poly], fill=v)
+            for poly, v in [(outer, 255)] + [(h, 0) for h in holes] + ([(FEET['.'][1], 255)] if c == '!' else []): d.polygon([(x + a * k, top + b * k * .92) for a, b in poly], fill=v)
             out.append(coarse(m)); x += w * k + gap * u
         return out
     size = lambda word, u, first=1.0: sum(FEET[c][0] * u * (first if i == 0 else 1) + .7 * u for i, c in enumerate(word)) - .7 * u
     U = 9.4
-    lines = [(letters('ASCII', 322 - size('ASCII', U, 1.36) / 2, 88, U, 1.36), 88), (letters('ART', 322 - size('ART', U) / 2, 222, U), 222)]
+    lines = [(letters('ASCII', 322 - size('ASCII', U, 1.36) / 2, 88, U, 1.36), 88), (letters('TIME!', 322 - size('TIME!', U) / 2 - 8, 222, U, gap=1.27), 222)]
     for ms, y0 in lines:
         whole = ms[0]
         for m in ms[1:]: whole = ImageChops.lighter(whole, m)
@@ -611,7 +622,7 @@ def slugfest():
         p.fill(ImageChops.subtract(whole, shift(whole, 4, 4)), PALE); p.fill(ImageChops.subtract(whole, shift(whole, -4, -4)), G4)
         # cracks in the slabs: a dark line with a lit lip under it, only where there is letter
         crack, lip = Image.new('L', (640, 400)), Image.new('L', (640, 400)); dc, dl = ImageDraw.Draw(crack), ImageDraw.Draw(lip)
-        for m in ms:
+        for m in ms[:-1] if len(ms) == 5 and y0 == 222 else ms:              # the ! stays whole, so it reads at a glance
             x0, t0, x1, b0 = m.getbbox()
             for _ in range(3):
                 side = rnd.random() < .5; x, y = (x0 if side else x1), rnd.uniform(t0 + 10, b0 - 14); q = [(x, y)]
@@ -633,17 +644,27 @@ def slugfest():
     for ms, _ in lines:
         for q in ms: solid = ImageChops.lighter(solid, q)
     solid = grow(solid, 16).load()
-    for _ in range(90):
-        a, r = rnd.uniform(0, 6.283), rnd.uniform(170, 330); x, y = 334 + math.cos(a) * r, 236 + math.sin(a) * r * .5
+    for _ in range(150):
+        a, r = rnd.uniform(0, 6.283), rnd.uniform(200, 330); x, y = 334 + math.cos(a) * r, 236 + math.sin(a) * r * .5
         if 84 < y < 332 and 8 < x < 624 and not solid[int(x), int(y)]: n = rnd.choice((4, 4, 8)); p.r(rnd.choice((AMBER, ORANGE)), x // 4 * 4, y // 4 * 4, x // 4 * 4 + n, y // 4 * 4 + n)
+    MARK['slugfest'] = lines[0][0][0]
+    for ms, _ in lines:
+        for q in ms: MARK['slugfest'] = ImageChops.lighter(MARK['slugfest'], q)
     s = screen(p)
-    s.text(37, 43, 'TIME 30', 14, 0); s.text(2, 43, 'BIT PAINTER', 10, 0); s.text(71, 43, 'LEVEL-4', 10, 0)
+    s.text(36, 43, 'PAINT 30', 14, 0); s.text(2, 43, 'bitpainter', 10, 0); s.text(71, 43, 'LEVEL-4', 10, 0)
     return s
 
-
-# Name in the menu, drawing.
+# Name in the menu, drawing, and what the title screen says: INSERT COIN is for the ones that look like games.
 TITLES = [
-    ('Paint the town', city), ('Wet eye', eye), ('Painted desert', desert), ('Fumes', metal), ('Episode 16', card),
-    ('Subject: human', machine), ('Green rain', rain), ('Hallway', hallway), ('Paint of tomorrow', advert), ('Tube war', tubewar),
-    ('Paint dries', green), ('Katakana', kana), ('Two words, one T', cross), ('Super machine', slugfest),
+    ('Paint the town', city, 'INSERT COIN'), ('Wet eye', eye, 'CLICK TO LOOK'), ('Painted desert', desert, 'CLICK TO TRAVEL'), ('Fumes', metal, 'INSERT COIN'),
+    ('Episode 16', card, 'CLICK TO BEGIN'), ('Subject: human', machine, 'CLICK TO COMPLY'), ('Green rain', rain, 'CLICK TO ENTER'), ('Hallway', hallway, 'INSERT COIN'),
+    ('Paint of tomorrow', advert, 'CLICK TO ORDER'), ('Tube war', tubewar, 'INSERT COIN'), ('Katakana', kana, 'CLICK TO BEGIN'), ('Two words, one T', cross, 'CLICK TO BEGIN'),
+    ('Super machine', slugfest, 'INSERT COIN'),
 ]
+WHITE_MARKS = ('city', 'eye', 'card', 'cross')                         # white already, so their light is green
+
+
+def light(f):
+    """The mark of a drawing as 160 x 90 bits in base64, four pixels a dot."""
+    m = MARK[f.__name__].load(); bits = ''.join('01'[m[x * 4 + 1, y * 4 + 1] > 127] for y in range(90) for x in range(160))
+    return base64.b64encode(int(bits, 2).to_bytes(1800, 'big')).decode()

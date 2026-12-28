@@ -2,6 +2,12 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **Changed:** the green title screens on the desktop are redrawn around the b of the icon and the name in lowercase. Some keep their old lettering, with small b marks in the bricks and the steel. Light runs over the b or the name now and then.
+- **Changed:** only the title screens that look like games say INSERT COIN. The others have a line of their own, such as CLICK TO LOOK.
+- **Removed:** the title screen "Paint dries".
+
 ## 1.15.0 (2026-12-27)
 
 - **New:** phones held upright start on a canvas of their own: a big b with stripes to color in, a box for your tag, and tips for fingers instead of a mouse. It fits the screen, where the old one ran off the side.
