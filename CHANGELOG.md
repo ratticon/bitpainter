@@ -2,6 +2,10 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **New:** three title screens of glowing data towers made of text, standing on a circuit board, on the desktop and on phones: a street of them, a city that forms the b, and a b painted on a tower that runs down into the circuits. They are drawn live and need WebGL 2; without it they don't come up.
+
 ## 1.17.0 (2026-12-28)
 
 - **New:** the thirteen green title screens on the desktop move: code falls, stars sparkle over the desert, the thermal camera is a noisy live feed, it rains on the city, and more. The animations switch in edit, preferences holds them still.

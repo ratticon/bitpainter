@@ -6,7 +6,7 @@
 // One of the title screens at random (the green ones, or BitPainter DOS in one of its colors), in whole screen pixels over the entire window.
 // INSERT COIN or the screen's own line (or a click anywhere, or any key) starts; that click is also what browsers want before
 // they allow sound. The switch in the bottom line chooses sound or silence.
-// The green ones move: js/titlemotion.js. Upright phones get title screens of their own, moving ones that fill the screen: js/phonetitles.js.
+// The green ones move: js/titlemotion.js. The data towers are drawn live: js/towers.js. Upright phones get title screens of their own, moving ones that fill the screen: js/phonetitles.js.
 const title = { art: null, colors: null, sound: true, credit: 0, blink: 0, hover: '', timer: 0, last: '', phone: null, t0: 0, prompt: '', light: null, motion: null };
 
 /** A piece as a canvas, one art pixel per pixel, without the lines in skip. */
@@ -153,8 +153,13 @@ async function startPhoneTitle(name) {
     requestAnimationFrame(tick);
 }
 
+/** The title screens for desktops: the ones among the demos, and the data towers where the machine can draw them. */
+function deskTitles() {
+    const all = BP_DEMOS.filter(d => d.title || d.name === 'BitPainter DOS');
+    return BP_TOWERS.ok() ? [...all, ...BP_TOWERS.NAMES.map(name => ({ name, towers: true, prompt: 'CLICK TO BEGIN' }))] : all;
+}
 /** Any title screen but the last one shown, also after a reload. */
-function pickTitle(all = BP_DEMOS.filter(d => d.title || d.name === 'BitPainter DOS')) {
+function pickTitle(all = deskTitles()) {
     const KEY = 'bitpainter.lastTitle';
     let last = title.last;
     try { last = localStorage.getItem(KEY) || last; } catch (e) { /* ignore */ }
@@ -170,9 +175,16 @@ function showTitle() {
     try { heard = localStorage.getItem('bitpainter.sound'); } catch (e) { /* ignore */ }
     Object.assign(title, { sound: heard !== '0', credit: 0, blink: 0, hover: '', phone: null });
     if (!phone) {
-        const pick = pickTitle(), doc = docFromJSON(JSON.stringify(demoVersion(pick)));
-        Object.assign(title, { art: pieceCanvas(doc, [46, 47, 48, 49]), colors: doc.meta.palette, prompt: pick.prompt || 'INSERT COIN', light: titleLight(pick), t0: performance.now() });
-        title.motion = stillMotion() ? null : BP_MOTION.open(pick, doc, title.art);
+        let pick = pickTitle(), towers = null;
+        if (pick.towers) { try { towers = BP_TOWERS.open(pick.name, false, 400); } catch (e) { BP_LOG('title', pick.name, String(e)); pick = pickTitle(); } }
+        if (towers) {
+            if (stillMotion()) towers.draw(9);
+            Object.assign(title, { art: towers.canvas, colors: BP_DEMOS.find(d => d.title).doc.meta.palette, prompt: pick.prompt, light: null, motion: stillMotion() ? null : towers, t0: performance.now() });
+        } else {
+            const doc = docFromJSON(JSON.stringify(demoVersion(pick)));
+            Object.assign(title, { art: pieceCanvas(doc, [46, 47, 48, 49]), colors: doc.meta.palette, prompt: pick.prompt || 'INSERT COIN', light: titleLight(pick), t0: performance.now() });
+            title.motion = stillMotion() ? null : BP_MOTION.open(pick, doc, title.art);
+        }
         const said = title.prompt.toLowerCase();
         $('title-coin').setAttribute('aria-label', said[0].toUpperCase() + said.slice(1) + ': start painting');
     }
@@ -185,7 +197,7 @@ function showTitle() {
     labelSound(); drawTitle();
     document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (!box.hidden) $('title-coin').focus({ preventScroll: true }); })));
 }
-/** Redraws a title screen that moves 20 times a second, and one that doesn't only while the light runs. */
+/** Redraws a title screen that moves 20 times a second (the data towers 30), and one that doesn't only while the light runs. */
 function runTitle() {
     const mine = title.art, box = $('title');
     if (!title.motion && !title.light) return;
@@ -193,7 +205,7 @@ function runTitle() {
     const tick = now => {
         if (title.art !== mine || title.phone || box.hidden || title.credit) return;
         const on = lightAt() !== null;
-        if ((title.motion || on || was) && now - last > 45) {
+        if ((title.motion || on || was) && now - last > (title.motion && title.motion.gap || 45)) {
             last = now; was = on;
             if (title.motion) title.motion.draw((now - title.t0) / 1000);
             drawTitle();
@@ -223,7 +235,7 @@ function insertCoin() {
     if (title.sound) { BP_SOUND.play((title.phone ? title.phone.name === 'city' : title.prompt === 'INSERT COIN') ? 'coin' : 'enter'); BP_SOUND.announce(); }
     drawTitle();
     canvasFocus();
-    const done = () => { box.hidden = true; BP_SOUND.boot(); startGhost(); };
+    const done = () => { box.hidden = true; BP_TOWERS.close(); BP_SOUND.boot(); startGhost(); };
     if (stillMotion()) { setTimeout(done, 300); return; }
     setTimeout(() => meltTitle(done), 250);                    // long enough to see CREDIT 01
 }

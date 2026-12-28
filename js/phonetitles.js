@@ -253,9 +253,9 @@ const PLAY = {
 };
 
 // ---- the stage
-const NAMES = ['bios-b', 'bios-badge', 'rain', 'hand', 'city', 'eye'], LAYERED = ['hand', 'city'];
+const OWN = ['bios-b', 'bios-badge', 'rain', 'hand', 'city', 'eye'], LAYERED = ['hand', 'city'];
 const ROWS = [68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116];      // screen heights there are pictures for, in rows of 8 (48 columns)
-const PROMPT = { city: 'INSERT COIN', rain: 'TAP TO ENTER', hand: 'TAP TO CONNECT', eye: 'TAP TO BEGIN' };
+const PROMPT = { city: 'INSERT COIN', rain: 'TAP TO ENTER', hand: 'TAP TO CONNECT', eye: 'TAP TO BEGIN', ...Object.fromEntries(BP_TOWERS.NAMES.map(n => [n, 'TAP TO BEGIN'])) };
 const stills = {};
 
 /** An upright phone: narrow, tall, and worked with a finger. A narrow window on a desktop doesn't count. */
@@ -274,6 +274,12 @@ function load(rows) {
 }
 const layers = {};
 
+/** The data towers have a canvas of their own (js/towers.js). */
+function towers(name, S) {
+    const p = BP_TOWERS.open(name, true, S.h);
+    return { end: 9, draw(t) { p.draw(t); A.drawImage(p.canvas, 0, 0); } };
+}
+
 /** Gets one ready: { name, rows, draw(ctx, t, opt) }. Rejects if its picture can't be loaded. */
 async function open(name) {
     F8 ??= decodeFont(BP_FONTS['IBM CGA 8x8'].data); F16 ??= decodeFont(BP_FONTS['IBM VGA 8x16'].data);
@@ -283,7 +289,7 @@ async function open(name) {
         S.img = new Image(); S.img.src = 'data:image/png;base64,' + S.m.png; await S.img.decode();
     }
     art.width = W; art.height = S.h;
-    const p = PLAY[name](S);
+    const p = BP_TOWERS.NAMES.includes(name) ? towers(name, S) : PLAY[name](S);
     return { name, rows, end: p.end + 0.2, prompt: PROMPT[name] || 'Press Enter to Continue', draw(ctx, t, opt) {
         const c = ctx.canvas; p.draw(t);
         ctx.imageSmoothingEnabled = false; ctx.drawImage(art, 0, 0, c.width, c.height);
@@ -310,5 +316,5 @@ function lines(out, name, t, { d, credit, sound, still, hover }) {
     return { coin: { x: X, y: Y - 8 * d, w: str.length * 8 * z, h: fh * z + 12 * d }, sound: { x: sx - 16 * d, y: sy - 8 * d, w: 80 * s + 32 * d, h: 8 * s + 18 * d } };
 }
 
-return { NAMES, fits, rowsNow, open, layers };
+return { get NAMES() { return BP_TOWERS.ok() ? [...OWN, ...BP_TOWERS.NAMES] : OWN; }, fits, rowsNow, open, layers };
 })();
