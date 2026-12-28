@@ -5,7 +5,7 @@ Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH:
 ## Unreleased
 
 - **Changed:** the green title screens on the desktop are redrawn around the b of the icon and the name in lowercase. Some keep their old lettering, with small b marks in the bricks and the steel. Light runs over the b or the name now and then.
-- **Changed:** only the title screens that look like games say INSERT COIN. The others have a line of their own, such as CLICK TO LOOK.
+- **Changed:** only the title screens that look like games say INSERT COIN. The others have a line of their own, such as CLICK TO ENTER.
 - **Removed:** the title screen "Paint dries".
 
 ## 1.15.0 (2026-12-27)

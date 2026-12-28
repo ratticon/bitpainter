@@ -656,7 +656,7 @@ def slugfest():
 
 # Name in the menu, drawing, and what the title screen says: INSERT COIN is for the ones that look like games.
 TITLES = [
-    ('Paint the town', city, 'INSERT COIN'), ('Wet eye', eye, 'CLICK TO LOOK'), ('Painted desert', desert, 'CLICK TO TRAVEL'), ('Fumes', metal, 'INSERT COIN'),
+    ('Paint the town', city, 'INSERT COIN'), ('Wet eye', eye, 'CLICK TO BEGIN'), ('Painted desert', desert, 'CLICK TO TRAVEL'), ('Fumes', metal, 'INSERT COIN'),
     ('Episode 16', card, 'CLICK TO BEGIN'), ('Subject: human', machine, 'CLICK TO COMPLY'), ('Green rain', rain, 'CLICK TO ENTER'), ('Hallway', hallway, 'INSERT COIN'),
     ('Paint of tomorrow', advert, 'CLICK TO ORDER'), ('Tube war', tubewar, 'INSERT COIN'), ('Katakana', kana, 'CLICK TO BEGIN'), ('Two words, one T', cross, 'CLICK TO BEGIN'),
     ('Super machine', slugfest, 'INSERT COIN'),
