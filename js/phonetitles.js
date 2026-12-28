@@ -255,7 +255,7 @@ const PLAY = {
 // ---- the stage
 const NAMES = ['bios-b', 'bios-badge', 'rain', 'hand', 'city', 'eye'], LAYERED = ['hand', 'city'];
 const ROWS = [68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116];      // screen heights there are pictures for, in rows of 8 (48 columns)
-const PROMPT = { city: 'INSERT COIN', rain: 'TAP TO ENTER', hand: 'TAP TO CONNECT', eye: 'TAP TO LOOK' };
+const PROMPT = { city: 'INSERT COIN', rain: 'TAP TO ENTER', hand: 'TAP TO CONNECT', eye: 'TAP TO BEGIN' };
 const stills = {};
 
 /** An upright phone: narrow, tall, and worked with a finger. A narrow window on a desktop doesn't count. */

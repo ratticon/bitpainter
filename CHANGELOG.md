@@ -2,6 +2,10 @@
 
 Every version of bitpainter, newest first. Version numbers go MAJOR.MINOR.PATCH: a patch fixes things, a minor release adds things, a major release rebuilds things.
 
+## Unreleased
+
+- **Changed:** the eye title screen on phones says TAP TO BEGIN.
+
 ## 1.16.0 (2026-12-28)
 
 - **Changed:** the green title screens on the desktop are redrawn around the b of the icon and the name in lowercase. Some keep their old lettering, with small b marks in the bricks and the steel. Light runs over the b or the name now and then.
